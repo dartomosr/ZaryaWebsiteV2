@@ -36,6 +36,9 @@ AGENTS.md
 *.pubxml.user
 *.publishsettings
 
+# Local work notes
+/WORK_NOTES.md
+
 # Logs and temporary files
 *.log
 *.tmp

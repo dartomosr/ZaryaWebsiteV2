@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';
 import { server } from '../../../../../../mocks/server.js';
 import { newsHandlers } from '../../../../../../mocks/news.js';
@@ -36,4 +37,39 @@ test('ошибка последних новостей допускает пов
   fireEvent.click(screen.getByRole('button', { name: 'Повторить попытку' }));
   await screen.findByText('Тестовая новость 001');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('главная показывает три обновления с версиями и датами', async () => {
+  renderWithProviders(<HomePage />);
+  const updates = within(screen.getByRole('region', { name: 'Обновления' }));
+  await updates.findByText('0.4.2');
+  expect(updates.getAllByRole('listitem')).toHaveLength(3);
+  expect(updates.getByText('26.10.2026')).toHaveAttribute(
+    'datetime',
+    '2026-10-26T12:00:00.000Z',
+  );
+  expect(updates.getByRole('link', { name: 'Все обновления' })).toHaveAttribute(
+    'href',
+    '/updates',
+  );
+});
+
+test('ответ текущего сервера отображается без придуманного номера версии', async () => {
+  server.use(
+    http.get(`${base}updates`, () =>
+      HttpResponse.json([
+        {
+          id: '42',
+          title: 'Обновление сервера',
+          summary: 'Краткая сводка',
+          publishedAt: '2026-10-26T12:00:00Z',
+          urlToImage: '/api/images/42',
+        },
+      ]),
+    ),
+  );
+  renderWithProviders(<HomePage />);
+  const updates = within(screen.getByRole('region', { name: 'Обновления' }));
+  await updates.findByRole('heading', { name: 'Обновление сервера' });
+  expect(updates.queryByText('Версия')).not.toBeInTheDocument();
 });

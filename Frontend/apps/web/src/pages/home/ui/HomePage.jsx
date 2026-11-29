@@ -1,10 +1,11 @@
-import { Link } from 'react-router';
 import {
   LOAD_ERROR,
   NewsCard,
   useLatestNews,
 } from '../../../entities/news/index.js';
 import heroArt from '../assets/zarya-hero-flag.png';
+import HomeSectionLink from './HomeSectionLink.jsx';
+import HomeUpdates from './HomeUpdates.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
 
@@ -43,73 +44,54 @@ export default function HomePage() {
 
       <WorldMachineTerminal />
 
-      <section
-        className="container home-news"
-        aria-labelledby="latest-title"
-        aria-busy={loading}
-      >
-        <div className="home-news__heading">
-          <h2 id="latest-title">Последние новости</h2>
-          <Link
-            className="home-news__link"
-            to="/news"
+      <div className="home-content">
+        <section
+          className="container home-news"
+          aria-labelledby="latest-title"
+          aria-busy={loading}
+        >
+          <h2
+            className="home-section-heading"
+            id="latest-title"
           >
-            Все новости
-          </Link>
-        </div>
-        <div className="news-grid">
-          {items.map((item) => (
-            <NewsCard
-              key={item.id}
-              item={item}
-            />
-          ))}
-        </div>
-        {loading && (
-          <p
-            className="state-message"
-            role="status"
-          >
-            Загрузка новостей…
-          </p>
-        )}
-        {!loading && !error && items.length === 0 && (
-          <p className="state-message">Опубликованных новостей пока нет.</p>
-        )}
-        {error && (
-          <div className="state-message state-message--error">
-            <p role="alert">{LOAD_ERROR}</p>
-            <button
-              className="button button--outline"
-              onClick={retry}
+            Новости
+          </h2>
+          <div className="news-grid">
+            {items.map((item) => (
+              <NewsCard
+                key={item.id}
+                item={item}
+                dateAtBottom
+              />
+            ))}
+          </div>
+          {loading && (
+            <p
+              className="state-message"
+              role="status"
             >
-              Повторить попытку
-            </button>
-          </div>
-        )}
-      </section>
-
-      <section
-        className="home-about"
-        aria-labelledby="about-title"
-      >
-        <div className="container home-about__inner">
-          <div>
-            <h2 id="about-title">О проекте</h2>
-            <p>
-              Это официальный сайт игры «ЗАРЯ: Марш Революции». Сайт находится в
-              разработке. Следить за публикациями проекта можно в разделе
-              новостей.
+              Загрузка новостей…
             </p>
-          </div>
-          <Link
-            className="button zarya-button"
-            to="/news"
-          >
-            Читать новости
-          </Link>
-        </div>
-      </section>
+          )}
+          {!loading && !error && items.length === 0 && (
+            <p className="state-message">Опубликованных новостей пока нет.</p>
+          )}
+          {error && (
+            <div className="state-message state-message--error">
+              <p role="alert">{LOAD_ERROR}</p>
+              <button
+                className="button button--outline"
+                onClick={retry}
+              >
+                Повторить попытку
+              </button>
+            </div>
+          )}
+          <HomeSectionLink to="/news">Все новости</HomeSectionLink>
+        </section>
+
+        <HomeUpdates />
+      </div>
     </main>
   );
 }
