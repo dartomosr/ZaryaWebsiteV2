@@ -81,11 +81,17 @@ test('карточка новости открывает статью с Markdow
       level: 1,
       name: 'Новая ЗАРЯ',
     });
+    expect(await screen.findByText(/^Да, не все смогли/)).toBeVisible();
+    expect(screen.getAllByText(/^Летний перерыв позади/)).toHaveLength(1);
+    expect(screen.getByText('Что интересно именно вам?')).toBeVisible();
+    const related = await screen.findByRole('region', {
+      name: 'Другие новости',
+    });
     expect(
-      await screen.findByText('разработка жива и идет дальше', {
-        selector: 'strong',
-      }),
-    ).toBeVisible();
+      within(related)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href')),
+    ).toEqual(['/news/telegram-73', '/news/telegram-72', '/news/telegram-70']);
     expect(screen.getByRole('link', { name: 'Новости' })).toHaveAttribute(
       'aria-current',
       'page',

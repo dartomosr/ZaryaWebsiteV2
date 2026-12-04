@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { uniquePublications } from './publication.js';
 
 export const publicationQueryOptions = /** @type {const} */ ({
@@ -16,13 +16,25 @@ const FEED_PAGE_SIZE = 12;
  * @param {'news' | 'updates'} collection
  * @param {(page: number, pageSize: number, signal: AbortSignal) =>
  *   Promise<{ items: T[], nextPage: number | null }>} loadPage
- * @param {{ gcTime?: number }} [options]
+ * @param {{ gcTime?: number, isolated?: boolean }} [options]
  */
-export function usePublicationFeed(collection, loadPage, options) {
+export function usePublicationFeed(
+  collection,
+  loadPage,
+  { gcTime, isolated = false } = {},
+) {
+  const queryClient = useQueryClient();
+  const feedKey = [collection, 'feed', FEED_PAGE_SIZE];
+  /** @type {import('@tanstack/react-query').InfiniteData<{ items: T[], nextPage: number | null }, number> | undefined} */
+  const cachedFeed = isolated ? queryClient.getQueryData(feedKey) : undefined;
   const query = useInfiniteQuery({
     ...publicationQueryOptions,
-    queryKey: [collection, 'feed', FEED_PAGE_SIZE],
-    ...options,
+    queryKey: isolated ? [...feedKey, 'continuation'] : feedKey,
+    gcTime,
+    initialData: cachedFeed,
+    initialDataUpdatedAt: isolated
+      ? () => queryClient.getQueryState(feedKey)?.dataUpdatedAt
+      : undefined,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       loadPage(pageParam, FEED_PAGE_SIZE, signal),

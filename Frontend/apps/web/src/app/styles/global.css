@@ -12,6 +12,13 @@
   --zarya-paper: #fffaf2;
   --zarya-muted: #c6bfb2;
   --zarya-line: #403b32;
+  --zarya-news-glow: radial-gradient(
+    ellipse 66% 128% at 58% -28%,
+    rgb(255 148 45 / 32%),
+    rgb(242 120 27 / 15%) 52%,
+    rgb(231 96 24 / 4.5%) 78%,
+    transparent
+  );
   --site-header-height: clamp(4.25rem, 5.9vw, 6.25rem);
 }
 
@@ -131,6 +138,18 @@ h2 {
   display: grid;
   grid-template-columns: repeat(var(--news-grid-columns, 1), minmax(0, 1fr));
   gap: 24px;
+}
+
+@media (min-width: 600px) {
+  .news-grid--three {
+    --news-grid-columns: 2;
+  }
+}
+
+@media (min-width: 960px) {
+  .news-grid--three {
+    --news-grid-columns: 3;
+  }
 }
 
 @media (min-width: 768px) {

@@ -23,14 +23,15 @@ export function useLatestNews() {
   };
 }
 
-export function useNewsFeed() {
+/** @param {{ forPublication?: boolean }} [options] */
+export function useNewsFeed({ forPublication = false } = {}) {
   return usePublicationFeed(
     'news',
     async (page, pageSize, signal) => {
       const items = await getNews({ page, pageSize, signal });
       return { items, nextPage: items.length === pageSize ? page + 1 : null };
     },
-    // Scroll restoration needs the loaded pages even after a long read.
-    { gcTime: Infinity },
+    // Keep the list's loaded pages intact while the article looks up its neighbors.
+    forPublication ? { isolated: true } : { gcTime: Infinity },
   );
 }

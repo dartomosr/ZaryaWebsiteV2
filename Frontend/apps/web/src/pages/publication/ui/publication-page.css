@@ -42,7 +42,7 @@
   font-size: clamp(1.05rem, 2vw, 1.35rem);
 }
 
-.publication-page article {
+.publication-page:not(.publication-page--news) .publication-page__article {
   padding: clamp(0.75rem, 3vw, 2rem);
   border: 1px solid var(--zarya-line);
   border-inline-start: 3px solid var(--zarya-amber);
@@ -58,7 +58,7 @@
   border: 1px solid var(--zarya-line);
 }
 
-.publication-page article > .markdown-content,
+.publication-page__article > .markdown-content,
 .publication-page__section {
   margin-block-start: clamp(1.5rem, 4vw, 2.5rem);
 }
@@ -66,4 +66,238 @@
 .publication-page__section h2 {
   margin-block-end: 0.75rem;
   color: var(--zarya-amber);
+}
+
+.publication-page--news {
+  position: relative;
+  isolation: isolate;
+  --accent: var(--zarya-amber);
+  padding-block: clamp(1.25rem, 3.2vw, 3rem) clamp(3rem, 7vw, 6rem);
+  background-color: #19171b;
+  background-image:
+    radial-gradient(ellipse 42% 34rem at 100% 0, #52374b, transparent),
+    radial-gradient(ellipse 36% 30rem at 0% 0, #513421, transparent),
+    radial-gradient(ellipse 32% 48% at 104% 58%, #302430, transparent),
+    radial-gradient(ellipse 26% 36% at -4% 88%, #302522, transparent);
+  background-repeat: no-repeat;
+}
+
+.publication-page--news::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: 30rem;
+  z-index: -1;
+  pointer-events: none;
+  background: conic-gradient(
+    at 104% -12%,
+    transparent 238deg,
+    rgb(255 203 147 / 5%) 245deg,
+    transparent 250deg
+  );
+  mask-image: linear-gradient(to bottom, black 45%, transparent);
+}
+
+.publication-page--news .publication-page__inner {
+  max-inline-size: 68rem;
+}
+
+.publication-page--news .publication-page__back {
+  display: flex;
+  align-items: center;
+  inline-size: fit-content;
+  min-block-size: 2.75rem;
+  margin-block-end: 0.75rem;
+  color: #d3cbc3;
+}
+
+.publication-page--news .publication-page__article {
+  display: flow-root;
+  margin-inline: auto;
+  border-block-start: 1px solid #655448;
+  padding-block-start: clamp(1.5rem, 4vw, 3rem);
+}
+
+.publication-page--news .publication-page__meta {
+  align-items: center;
+  margin-block-end: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.publication-page--news .publication-page__meta::before {
+  content: '';
+  inline-size: 2rem;
+  block-size: 0.28rem;
+  background: currentColor;
+  transform: skewX(-14deg);
+}
+
+.publication-page--news .publication-page__header h1 {
+  margin-block: 0 1rem;
+  font-size: clamp(2.4rem, 5.3vw, 4.65rem);
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.publication-page--news .publication-page__summary {
+  color: #f0dfc8;
+  font-size: clamp(1.22rem, 2vw, 1.55rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.publication-page__cover-trigger {
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  box-shadow:
+    0 0 0 1px #8e639f,
+    0 1rem 2rem -1rem #070509;
+}
+
+.publication-page--news .markdown-content {
+  display: block;
+  min-inline-size: 0;
+  margin-block-start: 20px;
+  color: #e7e1dc;
+  font-size: clamp(1.125rem, 1.4vw, 1.25rem);
+  line-height: 1.65;
+}
+
+.publication-page--news .markdown-content > * + * {
+  margin-block-start: 20px;
+}
+
+.publication-page--news .markdown-content :is(h2, h3, h4) {
+  color: var(--zarya-paper);
+  margin-block: 1.6em 0.4em;
+  text-wrap: balance;
+}
+
+.publication-page--news .markdown-content > :first-child {
+  margin-block-start: 0;
+}
+
+.publication-page--news .markdown-content :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+
+.publication-page--news .markdown-content li::marker {
+  color: var(--zarya-amber);
+}
+
+.publication-page--news .markdown-content__media img {
+  display: block;
+  margin-inline: auto;
+  block-size: auto;
+}
+
+.publication-page--news .markdown-content blockquote {
+  margin-inline: 0;
+  padding: 0.8em 1.2em;
+  border-inline-start: 3px solid var(--zarya-amber);
+  background: #2a242a;
+}
+
+.publication-page--news .markdown-content a {
+  text-underline-offset: 0.17em;
+}
+
+.publication-page__related {
+  margin-block-start: clamp(2rem, 5vw, 4rem);
+}
+
+.publication-page__related > h2 {
+  margin-block-end: 1.25rem;
+  font: 900 clamp(1.5rem, 3.2vw, 2.5rem) / 1.1 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+
+.publication-page__related {
+  border-block-start: 1px solid #655348;
+  padding-block-start: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.publication-page--news .publication-page__header:has(> [data-wide='true']) {
+  display: grid;
+}
+
+.publication-page__cover-trigger {
+  order: 1;
+}
+
+@media (width < 900px) {
+  .publication-page--news .publication-page__header {
+    display: grid;
+  }
+}
+
+.publication-page__cover-trigger img {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: min(64svh, 33rem);
+  object-fit: contain;
+}
+
+.publication-page__cover-trigger:is(:hover, :focus-visible, :active) {
+  box-shadow:
+    0 0 0 1px #dfabf6,
+    0 0 1rem color-mix(in srgb, var(--zarya-violet) 21%, transparent),
+    0 1rem 2rem -1rem #070509;
+  outline-color: #dfabf6;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .publication-page__cover-trigger {
+    transition: box-shadow 240ms ease-out;
+  }
+}
+
+@media (min-width: 900px) {
+  .publication-page__cover-trigger[data-wide='false'] {
+    float: right;
+    margin: 0 0 20px 32px;
+  }
+
+  .publication-page__cover-trigger[data-wide='false'] img {
+    max-inline-size: 280px;
+    max-block-size: 280px;
+  }
+}
+
+.publication-cover-dialog {
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  border: 0;
+  background: #141218;
+}
+
+.publication-cover-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.publication-cover-dialog form {
+  justify-self: end;
+}
+
+.publication-cover-dialog img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}
+
+html:has(.publication-cover-dialog[open]) {
+  overflow: hidden;
 }

@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getNewsPublication } from '../../../entities/news/index.js';
@@ -7,6 +8,8 @@ import {
   publicationDate,
 } from '../../../shared/api/publication.js';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
+import { newsBody } from '../model/newsBody.js';
+import { NewsContinuation } from './NewsContinuation.jsx';
 import './publication-page.css';
 
 /**
@@ -40,6 +43,8 @@ export function PublicationPage({ collection }) {
     }),
   );
   const item = query.data;
+  const isNews = collection === 'news';
+  const body = isNews && item ? newsBody(item) : item?.bodyMarkdown;
 
   /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
   function returnToNewsFeed(event) {
@@ -64,7 +69,9 @@ export function PublicationPage({ collection }) {
   return (
     <main
       id="content"
-      className="publication-page"
+      className={
+        isNews ? 'publication-page publication-page--news' : 'publication-page'
+      }
       tabIndex={-1}
     >
       <div className="container publication-page__inner">
@@ -90,12 +97,12 @@ export function PublicationPage({ collection }) {
         )}
         {item === null && <h1>Публикация не найдена</h1>}
         {item && (
-          <article>
+          <article className="publication-page__article">
             <header className="publication-page__header">
               <p className="publication-page__meta">
                 {item.version && <span>Версия {item.version}</span>}
                 <span>
-                  Опубликовано{' '}
+                  {!isNews && 'Опубликовано '}
                   <time dateTime={item.publishedAt}>
                     {publicationDate.format(new Date(item.publishedAt))}
                   </time>
@@ -109,22 +116,25 @@ export function PublicationPage({ collection }) {
                   </span>
                 )}
               </p>
+              {isNews && item.coverUrl && (
+                <NewsCover
+                  key={item.coverUrl}
+                  src={item.coverUrl}
+                />
+              )}
               <h1>{item.title}</h1>
-              <p className="publication-page__summary">{item.summary}</p>
+              {(!isNews || !body) && (
+                <p className="publication-page__summary">{item.summary}</p>
+              )}
             </header>
-            {item.coverUrl && (
-              <img
+            {!isNews && item.coverUrl && (
+              <PublicationCover
                 key={item.coverUrl}
-                className="publication-page__cover"
                 src={item.coverUrl}
-                alt=""
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
               />
             )}
-            {item.bodyMarkdown && (
-              <MarkdownContent>{item.bodyMarkdown}</MarkdownContent>
+            {body && (
+              <MarkdownContent wideMedia={isNews}>{body}</MarkdownContent>
             )}
             {item.sections?.map(({ title, markdown }) => (
               <section
@@ -137,7 +147,76 @@ export function PublicationPage({ collection }) {
             ))}
           </article>
         )}
+        {isNews && item && <NewsContinuation id={id} />}
       </div>
     </main>
+  );
+}
+
+/** @param {{ src: string }} props */
+function PublicationCover({ src }) {
+  return (
+    <img
+      className="publication-page__cover"
+      src={src}
+      alt=""
+      onError={(event) => {
+        event.currentTarget.hidden = true;
+      }}
+    />
+  );
+}
+
+/** @param {{ src: string }} props */
+function NewsCover({ src }) {
+  const triggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+  const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null));
+  const [isWide, setIsWide] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return null;
+  }
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="publication-page__cover-trigger"
+        data-wide={isWide}
+        aria-label="Открыть обложку на весь экран"
+        aria-haspopup="dialog"
+        onClick={() => dialogRef.current?.showModal()}
+      >
+        <img
+          src={src}
+          alt=""
+          onLoad={({ currentTarget: image }) => {
+            setIsWide(image.naturalWidth >= image.naturalHeight * 1.65);
+          }}
+          onError={() => setFailed(true)}
+        />
+      </button>
+      <dialog
+        ref={dialogRef}
+        className="publication-cover-dialog"
+        aria-label="Обложка новости"
+        onClose={() => triggerRef.current?.focus({ preventScroll: true })}
+      >
+        <form method="dialog">
+          <button
+            type="submit"
+            className="button button--outline"
+          >
+            Закрыть
+          </button>
+        </form>
+        <img
+          src={src}
+          alt=""
+        />
+      </dialog>
+    </>
   );
 }

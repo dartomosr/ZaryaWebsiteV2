@@ -41,7 +41,7 @@ export default function NewsPage({ scrollPosition, onOpenNews }) {
       loadMore={loadMore}
     >
       <div
-        className="news-grid news-page__grid"
+        className="news-grid news-grid--three"
         aria-busy={loading}
       >
         {items.map((item) => (

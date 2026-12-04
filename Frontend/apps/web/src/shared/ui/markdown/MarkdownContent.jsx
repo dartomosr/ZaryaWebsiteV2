@@ -4,8 +4,8 @@ import './markdown-content.css';
 
 const Markdown = lazy(() => import('react-markdown'));
 
-/** @param {{ children: string }} props */
-export function MarkdownContent({ children }) {
+/** @param {{ children: string, wideMedia?: boolean }} props */
+export function MarkdownContent({ children, wideMedia = false }) {
   return (
     <div className="markdown-content">
       <Suspense fallback={<p role="status">Загрузка текста…</p>}>
@@ -13,6 +13,20 @@ export function MarkdownContent({ children }) {
           skipHtml
           components={{
             h1: 'h2',
+            p: ({ node, children }) => (
+              <p
+                className={
+                  wideMedia &&
+                  node?.children.length === 1 &&
+                  node.children[0].type === 'element' &&
+                  node.children[0].tagName === 'img'
+                    ? 'markdown-content__media'
+                    : undefined
+                }
+              >
+                {children}
+              </p>
+            ),
             a: ({ href, children, title }) => {
               if (href?.startsWith('/') && !href.startsWith('//')) {
                 return (
