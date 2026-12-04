@@ -2,7 +2,7 @@ import {
   UpdateCard,
   useLatestUpdates,
 } from '../../../entities/update/index.js';
-import HomeSectionLink from './HomeSectionLink.jsx';
+import { StarAction } from '../../../shared/ui/star-action/index.js';
 
 export default function HomeUpdates() {
   const query = useLatestUpdates();
@@ -25,7 +25,10 @@ export default function HomeUpdates() {
         <ul className="home-updates__list">
           {items.map((item) => (
             <li key={item.id}>
-              <UpdateCard item={item} />
+              <UpdateCard
+                item={item}
+                variant="accented"
+              />
             </li>
           ))}
         </ul>
@@ -53,7 +56,12 @@ export default function HomeUpdates() {
           </button>
         </div>
       )}
-      <HomeSectionLink to="/updates">Все обновления</HomeSectionLink>
+      <StarAction
+        to="/updates"
+        reverseStars
+      >
+        Все обновления
+      </StarAction>
     </section>
   );
 }

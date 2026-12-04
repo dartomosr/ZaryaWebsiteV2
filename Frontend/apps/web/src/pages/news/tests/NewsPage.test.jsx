@@ -16,7 +16,7 @@ function useScenario(name) {
 }
 
 describe('Новости через API и MSW', () => {
-  test('показывает загрузку, подгружает страницы и скрывает кнопку в конце', async () => {
+  test('подгружает страницы и показывает сообщение в конце ленты', async () => {
     renderWithProviders(<NewsPage />);
 
     expect(screen.getByRole('status')).toHaveTextContent('Загрузка');
@@ -33,6 +33,7 @@ describe('Новости через API и MSW', () => {
     await screen.findByText('Представляем новый (старый) логотип ЗАРИ');
     expect(screen.getAllByRole('article')).toHaveLength(32);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('На этом новости все');
   });
 
   test('показывает пустой список', async () => {

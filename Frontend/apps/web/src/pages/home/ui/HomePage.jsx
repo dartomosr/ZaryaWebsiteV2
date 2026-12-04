@@ -10,7 +10,7 @@ import {
   projectMedia,
 } from '../../../shared/config/index.js';
 import HomeFaq from './HomeFaq.jsx';
-import HomeSectionLink from './HomeSectionLink.jsx';
+import { StarAction } from '../../../shared/ui/star-action/index.js';
 import HomeUpdates from './HomeUpdates.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
@@ -92,7 +92,7 @@ export default function HomePage() {
               </button>
             </div>
           )}
-          <HomeSectionLink to="/news">Все новости</HomeSectionLink>
+          <StarAction to="/news">Все новости</StarAction>
         </section>
 
         <HomeUpdates />

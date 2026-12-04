@@ -1,5 +1,6 @@
 import { UpdateCard, useUpdatesFeed } from '../../../entities/update/index.js';
-import { PublicationFeed } from '../../../shared/ui/publication-feed/PublicationFeed.jsx';
+import { PublicationFeed } from '../../../shared/ui/publication-feed/index.js';
+import './updates-page.css';
 
 export default function UpdatesPage() {
   const { items, loading, error, hasMore, loadMore } = useUpdatesFeed();
@@ -18,7 +19,7 @@ export default function UpdatesPage() {
       loadMore={loadMore}
     >
       <ul
-        className="update-grid publication-feed__grid"
+        className="updates-page__grid"
         aria-busy={loading}
       >
         {items.map((item) => (
@@ -26,7 +27,7 @@ export default function UpdatesPage() {
             <UpdateCard
               item={item}
               headingLevel={2}
-              showCover
+              variant="illustrated"
             />
           </li>
         ))}

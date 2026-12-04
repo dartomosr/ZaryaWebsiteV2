@@ -43,6 +43,8 @@ test('главная показывает три обновления с вер�
   renderWithProviders(<HomePage />);
   const updates = within(screen.getByRole('region', { name: 'Обновления' }));
   await updates.findByText('0.4.2');
+  const firstUpdate = updates.getByRole('link', { name: 'Глобальная карта' });
+  expect(within(firstUpdate).queryByAltText('')).not.toBeInTheDocument();
   expect(updates.getAllByRole('listitem')).toHaveLength(3);
   expect(updates.getByText('18.07.2026')).toHaveAttribute(
     'datetime',

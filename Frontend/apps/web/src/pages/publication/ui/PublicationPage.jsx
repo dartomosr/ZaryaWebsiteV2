@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getNewsPublication } from '../../../entities/news/index.js';
 import { getUpdatePublication } from '../../../entities/update/index.js';
 import {
@@ -25,6 +25,8 @@ import './publication-page.css';
 /** @param {{ collection: 'news' | 'updates' }} props */
 export function PublicationPage({ collection }) {
   const { id = '' } = useParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const getPublication =
     collection === 'news' ? getNewsPublication : getUpdatePublication;
   const backLabel = collection === 'news' ? 'Все новости' : 'Все обновления';
@@ -39,6 +41,26 @@ export function PublicationPage({ collection }) {
   );
   const item = query.data;
 
+  /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
+  function returnToNewsFeed(event) {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+
+    event.preventDefault();
+    void navigate(-1);
+  }
+
+  const openedFromNewsFeed =
+    collection === 'news' && state?.fromNewsFeed === true;
+
   return (
     <main
       id="content"
@@ -49,6 +71,7 @@ export function PublicationPage({ collection }) {
         <Link
           className="publication-page__back"
           to={'/' + collection}
+          onClick={openedFromNewsFeed ? returnToNewsFeed : undefined}
         >
           <span aria-hidden="true">←</span> {backLabel}
         </Link>

@@ -1,8 +1,29 @@
+import { useLayoutEffect, useRef } from 'react';
 import { NewsCard, useNewsFeed } from '../../../entities/news/index.js';
-import { PublicationFeed } from '../../../shared/ui/publication-feed/PublicationFeed.jsx';
+import { PublicationFeed } from '../../../shared/ui/publication-feed/index.js';
+import './news-page.css';
 
-export default function NewsPage() {
+/** @param {{ scrollPosition?: number, onOpenNews?: () => void }} props */
+export default function NewsPage({ scrollPosition, onOpenNews }) {
   const { items, loading, error, hasMore, loadMore } = useNewsFeed();
+  const restored = useRef(false);
+  const linkProps = onOpenNews && {
+    state: { fromNewsFeed: true },
+    onClick: onOpenNews,
+  };
+
+  useLayoutEffect(() => {
+    if (
+      restored.current ||
+      scrollPosition === undefined ||
+      items.length === 0
+    ) {
+      return;
+    }
+    restored.current = true;
+    window.scrollTo({ top: scrollPosition, behavior: 'instant' });
+  }, [items.length, scrollPosition]);
+
   return (
     <PublicationFeed
       title="Новости"
@@ -11,6 +32,8 @@ export default function NewsPage() {
       loadingMessage="Загрузка новостей…"
       emptyMessage="Опубликованных новостей пока нет."
       loadLabel="Загрузить новости"
+      variant="inline"
+      endMessage="На этом новости все"
       hasItems={items.length > 0}
       loading={loading}
       error={error}
@@ -18,7 +41,7 @@ export default function NewsPage() {
       loadMore={loadMore}
     >
       <div
-        className="news-grid publication-feed__grid"
+        className="news-grid news-page__grid"
         aria-busy={loading}
       >
         {items.map((item) => (
@@ -26,6 +49,7 @@ export default function NewsPage() {
             key={item.id}
             item={item}
             headingLevel={2}
+            linkProps={linkProps}
           />
         ))}
       </div>

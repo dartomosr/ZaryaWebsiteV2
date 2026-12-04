@@ -1,0 +1,145 @@
+.star-action {
+  --star-color: #d9b8f4;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-block-size: 3rem;
+  margin: 0.75rem auto 0;
+  padding-inline: clamp(2.75rem, 4vw, 3rem);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.star-action__content {
+  position: relative;
+}
+
+.star-action__label {
+  display: block;
+}
+
+.star-action__stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.star-action__stars span {
+  position: absolute;
+  display: block;
+  inline-size: var(--star-size);
+  block-size: var(--star-size);
+  background: var(--star-color);
+  clip-path: polygon(
+    50% 0%,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0% 50%,
+    37% 37%
+  );
+}
+
+.star-action__stars span:nth-child(1) {
+  --star-size: 11px;
+  --star-lift: -7px;
+  --star-duration: 180ms;
+
+  inset-inline-end: calc(100% + 19px);
+  inset-block-start: calc(50% - 2px);
+  opacity: 0.78;
+}
+
+.star-action__stars span:nth-child(2) {
+  --star-size: 7px;
+  --star-lift: -5px;
+  --star-duration: 220ms;
+
+  inset-inline-start: calc(100% + 12px);
+  inset-block-start: calc(50% + 8px);
+  opacity: 0.67;
+}
+
+.star-action__stars span:nth-child(3) {
+  --star-size: 5px;
+  --star-lift: -2px;
+  --star-duration: 270ms;
+
+  inset-inline-start: calc(100% + 26px);
+  inset-block-start: calc(50% - 3px);
+  opacity: 0.54;
+}
+
+.star-action--reverse-stars .star-action__stars span:nth-child(1) {
+  inset-inline: calc(100% + 18px) auto;
+  inset-block-start: calc(50% + 2px);
+}
+
+.star-action--reverse-stars .star-action__stars span:nth-child(2) {
+  inset-inline: auto calc(100% + 13px);
+  inset-block-start: calc(50% + 4px);
+}
+
+.star-action--reverse-stars .star-action__stars span:nth-child(3) {
+  inset-inline: auto calc(100% + 29px);
+  inset-block-start: calc(50% - 5px);
+}
+
+.star-action:not(:disabled):is(:hover, :focus-visible)
+  .star-action__stars
+  span {
+  background: #fff5e0;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .star-action__stars span {
+    transition:
+      transform var(--star-duration) ease-out,
+      opacity 180ms ease-out,
+      background-color 180ms ease-out;
+  }
+
+  .star-action__label {
+    transition: transform 160ms ease-out;
+  }
+
+  .star-action:not(:disabled):is(:hover, :focus-visible) .star-action__label {
+    transform: translateY(-3px);
+  }
+
+  .star-action:not(:disabled):is(:hover, :focus-visible)
+    .star-action__stars
+    span {
+    transform: translateY(var(--star-lift));
+  }
+}
+
+button.star-action {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.star-action--prominent {
+  --star-color: var(--zarya-amber);
+
+  margin: 0;
+  color: #fff5e0;
+  font-size: clamp(1.2rem, 2.8vw, 1.4rem);
+  font-weight: 700;
+}
+
+button.star-action:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

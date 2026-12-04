@@ -24,8 +24,13 @@ export function useLatestNews() {
 }
 
 export function useNewsFeed() {
-  return usePublicationFeed('news', async (page, pageSize, signal) => {
-    const items = await getNews({ page, pageSize, signal });
-    return { items, nextPage: items.length === pageSize ? page + 1 : null };
-  });
+  return usePublicationFeed(
+    'news',
+    async (page, pageSize, signal) => {
+      const items = await getNews({ page, pageSize, signal });
+      return { items, nextPage: items.length === pageSize ? page + 1 : null };
+    },
+    // Scroll restoration needs the loaded pages even after a long read.
+    { gcTime: Infinity },
+  );
 }

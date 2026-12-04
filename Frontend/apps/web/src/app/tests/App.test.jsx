@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';
 import { server } from '../../../../../mocks/server.js';
@@ -95,6 +95,56 @@ test('карточка новости открывает статью с Markdow
   }
 });
 
+test('ссылка из статьи восстанавливает прокрутку и страницы ленты', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  vi.stubGlobal('scrollY', 1600);
+
+  try {
+    renderWithProviders(<App />, '/news');
+    await screen.findByText('Новая ЗАРЯ');
+    fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
+    fireEvent.click(await screen.findByRole('link', { name: 'Мир игры' }));
+    await screen.findByRole('heading', { level: 1, name: 'Мир игры' });
+
+    const backLink = within(screen.getByRole('main')).getByRole('link', {
+      name: 'Все новости',
+    });
+    expect(backLink).toHaveAttribute('href', '/news');
+    fireEvent.click(backLink);
+
+    expect(screen.getAllByRole('article')).toHaveLength(24);
+    expect(scrollTo).toHaveBeenLastCalledWith({
+      top: 1600,
+      behavior: 'instant',
+    });
+  } finally {
+    vi.unstubAllGlobals();
+    scrollTo.mockRestore();
+  }
+});
+
+test('ссылка из открытой напрямую статьи ведёт в ленту', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+  try {
+    renderWithProviders(<App />, '/news/telegram-74');
+    await screen.findByRole('heading', { level: 1, name: 'Новая ЗАРЯ' });
+    fireEvent.click(
+      within(screen.getByRole('main')).getByRole('link', {
+        name: 'Все новости',
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Новости' }),
+    ).toBeVisible();
+    await screen.findByText('Новая ЗАРЯ');
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 0);
+  } finally {
+    scrollTo.mockRestore();
+  }
+});
+
 test('лента обновлений открывает публикацию с секциями в порядке контракта', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
@@ -103,6 +153,7 @@ test('лента обновлений открывает публикацию с
       name: 'Глобальная карта',
     });
     expect(firstUpdate).toHaveAttribute('href', '/updates/mock-update-1');
+    expect(within(firstUpdate).getByAltText('')).toBeInTheDocument();
     fireEvent.click(firstUpdate);
     await screen.findByRole('heading', {
       level: 1,

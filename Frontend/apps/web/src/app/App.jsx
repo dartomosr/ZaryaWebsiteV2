@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Navigate,
   Route,
@@ -19,9 +19,22 @@ import { SiteLayout } from '../shared/ui/site-layout/index.js';
 
 export default function App() {
   const pressKit = usePressKit();
-  const { pathname, hash } = useLocation();
+  const { key, pathname, hash } = useLocation();
   const navigationType = useNavigationType();
   const previousLocation = useRef({ pathname, hash });
+  const [newsScrollPositions, setNewsScrollPositions] = useState(
+    /** @type {Record<string, number>} */ ({}),
+  );
+  const newsScrollPosition =
+    navigationType === 'POP' ? newsScrollPositions[key] : undefined;
+
+  function rememberNewsScroll() {
+    const scrollY = window.scrollY;
+    setNewsScrollPositions((positions) => ({
+      ...positions,
+      [key]: scrollY,
+    }));
+  }
 
   useEffect(() => {
     const changedPath = previousLocation.current.pathname !== pathname;
@@ -59,7 +72,13 @@ export default function App() {
           />
           <Route
             path="/news"
-            element={<NewsPage />}
+            element={
+              <NewsPage
+                key={key}
+                scrollPosition={newsScrollPosition}
+                onOpenNews={rememberNewsScroll}
+              />
+            }
           />
           <Route
             path="/news/:id"

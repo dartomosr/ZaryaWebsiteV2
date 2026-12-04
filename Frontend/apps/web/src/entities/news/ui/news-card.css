@@ -133,7 +133,8 @@
 @media (min-width: 768px) and (hover: hover) {
   .news-card-stack:is(:hover, :focus-within) .news-card {
     border-color: #dfabf6;
-    box-shadow: 0 0 1rem #d293ec36;
+    box-shadow: 0 0 1rem
+      color-mix(in srgb, var(--zarya-violet) 21%, transparent);
   }
 }
 

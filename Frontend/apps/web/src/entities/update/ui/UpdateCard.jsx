@@ -4,28 +4,38 @@ import './update-card.css';
 
 /**
  * @param {{
- *   item: { id: string, title: string, summary: string, version: string | null, publishedAt: string, coverUrl?: string | null },
+ *   item: {
+ *     id: string,
+ *     title: string,
+ *     summary: string,
+ *     version: string | null,
+ *     publishedAt: string,
+ *     coverUrl?: string | null,
+ *   },
  *   headingLevel?: 2 | 3,
- *   showCover?: boolean,
+ *   variant?: 'default' | 'accented' | 'illustrated',
  * }} props
  */
-export function UpdateCard({ item, headingLevel = 3, showCover = false }) {
+export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
+  const coverUrl = variant === 'illustrated' ? item.coverUrl : null;
+  const cardVariant =
+    variant === 'illustrated' && !coverUrl ? 'default' : variant;
+  const className =
+    cardVariant === 'default'
+      ? 'update-card'
+      : `update-card update-card--${cardVariant}`;
 
   return (
     <Link
-      className={
-        showCover && item.coverUrl
-          ? 'update-card update-card--illustrated'
-          : 'update-card'
-      }
+      className={className}
       to={'/updates/' + encodeURIComponent(item.id)}
       aria-label={item.title}
     >
-      {showCover && item.coverUrl && (
+      {coverUrl && (
         <div className="update-card__cover">
           <img
-            src={item.coverUrl}
+            src={coverUrl}
             loading="lazy"
             alt=""
             onError={(event) => {
@@ -38,6 +48,13 @@ export function UpdateCard({ item, headingLevel = 3, showCover = false }) {
         <strong className="update-card__version">
           <span className="update-card__version-label">Версия </span>
           {item.version}
+          {cardVariant === 'accented' && (
+            <span
+              className="update-card__version-highlight"
+              aria-hidden="true"
+              data-version={item.version}
+            />
+          )}
         </strong>
       )}
       <div className="update-card__copy">

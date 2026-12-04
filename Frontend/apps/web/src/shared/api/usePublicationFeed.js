@@ -16,11 +16,13 @@ const FEED_PAGE_SIZE = 12;
  * @param {'news' | 'updates'} collection
  * @param {(page: number, pageSize: number, signal: AbortSignal) =>
  *   Promise<{ items: T[], nextPage: number | null }>} loadPage
+ * @param {{ gcTime?: number }} [options]
  */
-export function usePublicationFeed(collection, loadPage) {
+export function usePublicationFeed(collection, loadPage, options) {
   const query = useInfiniteQuery({
     ...publicationQueryOptions,
     queryKey: [collection, 'feed', FEED_PAGE_SIZE],
+    ...options,
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) =>
       loadPage(pageParam, FEED_PAGE_SIZE, signal),

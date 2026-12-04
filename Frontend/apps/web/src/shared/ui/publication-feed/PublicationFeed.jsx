@@ -1,4 +1,5 @@
 import { LOAD_ERROR } from '../../api/publication.js';
+import { StarAction } from '../star-action/index.js';
 import './publication-feed.css';
 
 /**
@@ -9,6 +10,8 @@ import './publication-feed.css';
  *   loadingMessage: string,
  *   emptyMessage: string,
  *   loadLabel: string,
+ *   variant?: 'banner' | 'inline',
+ *   endMessage?: string,
  *   hasItems: boolean,
  *   loading: boolean,
  *   error: boolean,
@@ -24,6 +27,8 @@ export function PublicationFeed({
   loadingMessage,
   emptyMessage,
   loadLabel,
+  variant = 'banner',
+  endMessage,
   hasItems,
   loading,
   error,
@@ -39,7 +44,7 @@ export function PublicationFeed({
   return (
     <main
       id="content"
-      className="publication-feed"
+      className={`publication-feed publication-feed--${variant}`}
       tabIndex={-1}
     >
       <header className="publication-feed__masthead">
@@ -74,15 +79,32 @@ export function PublicationFeed({
         )}
         {hasMore && (
           <div className="publication-feed__actions">
-            <button
-              type="button"
-              className="button zarya-button"
-              disabled={loading}
-              onClick={loadMore}
-            >
-              {buttonText}
-            </button>
+            {variant === 'inline' ? (
+              <StarAction
+                onClick={loadMore}
+                disabled={loading}
+              >
+                {buttonText}
+              </StarAction>
+            ) : (
+              <button
+                type="button"
+                className="button zarya-button"
+                disabled={loading}
+                onClick={loadMore}
+              >
+                {buttonText}
+              </button>
+            )}
           </div>
+        )}
+        {endMessage && hasItems && !hasMore && !loading && !error && (
+          <p
+            className="publication-feed__end"
+            role="status"
+          >
+            {endMessage}
+          </p>
         )}
       </section>
     </main>
