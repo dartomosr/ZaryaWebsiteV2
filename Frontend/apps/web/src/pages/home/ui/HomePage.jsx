@@ -67,7 +67,6 @@ export default function HomePage() {
               <NewsCard
                 key={item.id}
                 item={item}
-                dateAtBottom
               />
             ))}
           </div>

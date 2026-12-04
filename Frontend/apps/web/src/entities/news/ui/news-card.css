@@ -1,5 +1,12 @@
+.news-card-stack {
+  display: grid;
+  min-inline-size: 0;
+}
+
 .news-card {
   position: relative;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--zarya-line);
@@ -26,12 +33,58 @@
 
 .news-card__cover {
   position: relative;
-  aspect-ratio: 16 / 9;
+  container-type: inline-size;
+  aspect-ratio: 1;
   overflow: hidden;
-  background:
-    repeating-linear-gradient(135deg, #a56a9e22 0 1px, transparent 1px 11px),
-    linear-gradient(140deg, #48303e, #291e32);
   border-bottom: 1px solid var(--zarya-line);
+  background-color: #131313;
+}
+
+.news-card__fallback {
+  --cover-title-size: 9.5cqi;
+
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  padding: 9% 8%;
+  color: #fff;
+  text-align: center;
+}
+
+.news-card__fallback[data-title-size='medium'] {
+  --cover-title-size: 8.25cqi;
+}
+
+.news-card__fallback[data-title-size='long'] {
+  --cover-title-size: 7cqi;
+}
+
+.news-card__fallback::before {
+  display: -webkit-box;
+  overflow: hidden;
+  font: 900 clamp(0.65rem, var(--cover-title-size), 3.5rem) / 1.1
+    var(--zarya-font-display);
+  text-wrap: balance;
+  text-transform: uppercase;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  content: attr(data-title);
+}
+
+@container (min-width: 12rem) {
+  .news-card__fallback::after {
+    justify-self: center;
+    max-inline-size: 28ch;
+    min-block-size: 0;
+    max-block-size: 4.5em;
+    margin-block-start: 0.7em;
+    overflow: hidden;
+    font: 500 clamp(0.75rem, 4.15cqi, 1.35rem) / 1.38 var(--zarya-font-text);
+    opacity: 0.82;
+    mask-image: linear-gradient(#000 25%, transparent);
+    content: attr(data-preview);
+  }
 }
 
 .news-card__cover img:not([hidden]) {
@@ -40,24 +93,24 @@
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
+  object-fit: contain;
+  filter: drop-shadow(0 0.3rem 0.6rem #0009);
 }
 
-.news-card__symbol {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  color: #ffad1338;
-  font: 900 5rem / 1 var(--zarya-font-display);
+.news-card__cover img:not([hidden]) + .news-card__fallback {
+  visibility: hidden;
 }
 
 .news-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   padding: clamp(1rem, 2vw, 1.5rem);
 }
 
 .news-card time {
+  margin-block-start: auto;
+  padding-block-start: 0.625rem;
   font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.035em;
@@ -65,7 +118,7 @@
 }
 
 .news-card__title {
-  margin-block: 0.55rem 0.75rem;
+  margin-block-end: 0.75rem;
   font-size: clamp(1.2rem, 1.75vw, 1.65rem);
   line-height: 1.24;
   text-wrap: pretty;
@@ -75,4 +128,66 @@
 .news-card p {
   font-size: 1rem;
   color: var(--zarya-muted);
+}
+
+@media (min-width: 768px) and (hover: hover) {
+  .news-card-stack:is(:hover, :focus-within) .news-card {
+    border-color: #dfabf6;
+    box-shadow: 0 0 1rem #d293ec36;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .news-card-stack {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .news-card-stack::before,
+  .news-card-stack::after {
+    position: absolute;
+    inset: 0.6rem 0.2rem 0;
+    border: 1px solid #aa7cbc;
+    background: linear-gradient(140deg, #32233e, #492c58);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 280ms cubic-bezier(0.2, 0.7, 0.27, 1),
+      opacity 240ms ease-out;
+    content: '';
+  }
+
+  .news-card-stack::before {
+    z-index: -1;
+  }
+
+  .news-card-stack::after {
+    z-index: -2;
+  }
+
+  .news-card-stack .news-card {
+    transition:
+      transform 240ms ease-out,
+      border-color 240ms ease-out,
+      box-shadow 240ms ease-out;
+  }
+
+  .news-card-stack:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+
+  .news-card-stack:is(:hover, :focus-within)::before {
+    transform: translate(-5px, 11px) rotate(-1.4deg);
+    opacity: 0.8;
+  }
+
+  .news-card-stack:is(:hover, :focus-within)::after {
+    transform: translate(6px, 21px) rotate(1.8deg);
+    opacity: 0.45;
+    transition-delay: 36ms;
+  }
+
+  .news-card-stack:is(:hover, :focus-within) .news-card {
+    transform: translateY(-3px);
+  }
 }

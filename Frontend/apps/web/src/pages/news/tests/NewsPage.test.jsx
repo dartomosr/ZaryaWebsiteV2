@@ -189,7 +189,7 @@ describe('Новости через API и MSW', () => {
     expect(requests).toBe(1);
   });
 
-  test('передаёт coverUrl в lazy img при другом origin API и скрывает сломанную обложку', async () => {
+  test('загружает обложку с другого origin и при ошибке показывает заголовок', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test/api/');
     server.use(
       http.get('https://api.example.test/api/news', () =>
@@ -214,6 +214,10 @@ describe('Новости через API и MSW', () => {
 
       fireEvent.error(image);
       expect(image).not.toBeVisible();
+      const fallback = view.container.querySelector('.news-card__fallback');
+      expect(fallback).toHaveAttribute('data-title', 'Новая ЗАРЯ');
+      expect(fallback).toHaveAttribute('data-preview', news[0].summary);
+      expect(fallback).toHaveAttribute('aria-hidden', 'true');
     } finally {
       vi.unstubAllEnvs();
     }
