@@ -1,17 +1,29 @@
 import { useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import logo from '../../assets/brand/zarya-black.png';
-import { placeholderSections } from '../../config/index.js';
+import {
+  gameTitle,
+  placeholderSections,
+  projectMedia,
+} from '../../config/index.js';
 import './site-layout.css';
 
 const navigation = [
   { path: '/', title: 'Главная' },
   { path: '/news', title: 'Новости' },
+  { path: '/updates', title: 'Обновления' },
+  { path: '/materials', title: 'Материалы' },
   ...placeholderSections,
 ];
 
-/** @param {{ children: import('react').ReactNode }} props */
-export function SiteLayout({ children }) {
+/**
+ * @param {{
+ *   children: import('react').ReactNode,
+ *   pressEmail?: string | null,
+ *   socialUrls?: string[],
+ * }} props
+ */
+export function SiteLayout({ children, pressEmail, socialUrls = [] }) {
+  const { logo } = projectMedia;
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPathname, setMenuPathname] = useState(pathname);
@@ -44,12 +56,12 @@ export function SiteLayout({ children }) {
             className="brand"
             to="/"
             onClick={() => setMenuOpen(false)}
-            aria-label="ЗАРЯ: Марш Революции, главная"
+            aria-label={gameTitle + ', главная'}
           >
             <img
-              src={logo}
-              width="2379"
-              height="2347"
+              src={logo.src}
+              width={logo.width}
+              height={logo.height}
               alt=""
             />
           </Link>
@@ -73,7 +85,7 @@ export function SiteLayout({ children }) {
                 key={path}
                 className="navigation__link"
                 to={path}
-                end
+                end={path === '/'}
                 onClick={() => setMenuOpen(false)}
               >
                 {title}
@@ -85,8 +97,28 @@ export function SiteLayout({ children }) {
       {children}
       <footer className="site-footer">
         <div className="container site-footer__inner">
-          <span>ЗАРЯ: Марш Революции</span>
-          <span>Официальный сайт игры</span>
+          <Link to="/">{gameTitle}</Link>
+          <nav
+            className="site-footer__links"
+            aria-label="Навигация в подвале"
+          >
+            <Link to="/news">Все новости</Link>
+            <Link to="/updates">Все обновления</Link>
+            <Link to="/materials">Материалы</Link>
+          </nav>
+          {(pressEmail || socialUrls.length > 0) && (
+            <address className="site-footer__links">
+              {pressEmail && <a href={'mailto:' + pressEmail}>{pressEmail}</a>}
+              {socialUrls.map((url) => (
+                <a
+                  key={url}
+                  href={url}
+                >
+                  {new URL(url).hostname}
+                </a>
+              ))}
+            </address>
+          )}
         </div>
       </footer>
     </>

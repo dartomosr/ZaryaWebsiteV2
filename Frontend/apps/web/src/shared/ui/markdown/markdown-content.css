@@ -1,0 +1,21 @@
+.markdown-content {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+
+.markdown-content > * + * {
+  margin-block-start: 1em;
+}
+
+.markdown-content a {
+  color: var(--zarya-amber);
+  text-decoration: underline;
+}
+
+.markdown-content img {
+  max-inline-size: 100%;
+}
+
+.markdown-content pre {
+  overflow-x: auto;
+}

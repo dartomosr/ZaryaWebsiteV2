@@ -1,9 +1,15 @@
+import { Link } from 'react-router';
 import {
   LOAD_ERROR,
   NewsCard,
   useLatestNews,
 } from '../../../entities/news/index.js';
-import heroArt from '../assets/zarya-hero-flag.png';
+import {
+  gameDescription,
+  gameTitle,
+  projectMedia,
+} from '../../../shared/config/index.js';
+import HomeFaq from './HomeFaq.jsx';
 import HomeSectionLink from './HomeSectionLink.jsx';
 import HomeUpdates from './HomeUpdates.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
@@ -11,6 +17,7 @@ import './home-page.css';
 
 export default function HomePage() {
   const { items, loading, error, retry } = useLatestNews();
+  const { flag } = projectMedia;
 
   return (
     <main
@@ -21,24 +28,21 @@ export default function HomePage() {
       <div className="home-hero">
         <img
           className="home-hero__art"
-          src={heroArt}
-          width="1024"
-          height="572"
+          src={flag.src}
+          width={flag.width}
+          height={flag.height}
           alt=""
           fetchPriority="high"
         />
         <div className="container">
           <h1
             className="home-hero__heading"
-            aria-label="ЗАРЯ: Марш Революции"
+            aria-label={gameTitle}
           >
             <span className="home-hero__title">ЗАРЯ</span>
             <span className="home-hero__subtitle">Марш Революции</span>
           </h1>
-          <p className="home-hero__description">
-            Пошаговая сюжетная стратегия в альтернативном мире. Возьмите на себя
-            роль лидера отряда и проведите его через сложные события революции
-          </p>
+          <p className="home-hero__description">{gameDescription}</p>
         </div>
       </div>
 
@@ -46,6 +50,8 @@ export default function HomePage() {
 
       <div className="home-content">
         <section
+          id="news"
+          tabIndex={-1}
           className="container home-news"
           aria-labelledby="latest-title"
           aria-busy={loading}
@@ -91,6 +97,31 @@ export default function HomePage() {
         </section>
 
         <HomeUpdates />
+        <HomeFaq />
+        <section
+          className="container home-extra home-presskit"
+          aria-labelledby="presskit-title"
+        >
+          <div className="home-presskit__panel">
+            <div>
+              <h2
+                className="home-section-heading"
+                id="presskit-title"
+              >
+                Материалы
+              </h2>
+              <p>
+                Описание игры, логотип и иллюстрации для публикаций о проекте.
+              </p>
+            </div>
+            <Link
+              className="button zarya-button"
+              to="/materials"
+            >
+              Открыть материалы
+            </Link>
+          </div>
+        </section>
       </div>
     </main>
   );

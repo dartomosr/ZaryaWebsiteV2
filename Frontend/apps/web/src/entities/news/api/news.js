@@ -1,24 +1,26 @@
+import {
+  fetchPublicationJson,
+  isRecord,
+  isText,
+  LOAD_ERROR,
+  publicationUrl,
+  readPublicationCard,
+  readPublicationJson,
+} from '../../../shared/api/publication.js';
 import { apiBaseUrl } from '../../../shared/config/index.js';
 
-export const LOAD_ERROR =
-  'Не удалось выполнить операцию. Повторите попытку позже';
+export { LOAD_ERROR };
 
-/** @typedef {import('./news.contract.js').NewsSummaryDto} NewsSummaryDto */
-
-const NEWS_FIELDS = ['id', 'title', 'summary', 'coverUrl', 'publishedAt'];
-
-const DATE_TIME_PATTERN =
-  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/i;
+const NEWS_FIELDS = ['id', 'title', 'summary', 'publishedAt'];
 
 /**
  * @param {{page?: number, pageSize?: number, signal?: AbortSignal}} [options]
- * @returns {Promise<NewsSummaryDto[]>}
+ * @returns {Promise<import('./news.contract.js').NewsSummaryDto[]>}
  */
 export async function getNews({ page = 1, pageSize = 12, signal } = {}) {
   const validPage = Number.isInteger(page) && page >= 1;
   const validPageSize =
     Number.isInteger(pageSize) && pageSize >= 1 && pageSize <= 50;
-
   if (!validPage || !validPageSize) {
     throw new Error(LOAD_ERROR);
   }
@@ -28,109 +30,64 @@ export async function getNews({ page = 1, pageSize = 12, signal } = {}) {
   url.searchParams.set('pageSize', String(pageSize));
 
   try {
-    const response = await fetch(url, {
-      signal,
-      headers: { Accept: 'application/json' },
+    const data = await readPublicationJson(
+      await fetchPublicationJson(url, signal),
+    );
+    if (!Array.isArray(data) || data.length > pageSize) {
+      throw new Error(LOAD_ERROR);
+    }
+
+    return data.map((item) => {
+      if (!isRecord(item)) {
+        throw new Error(LOAD_ERROR);
+      }
+      const coverField = Object.hasOwn(item, 'coverUrl')
+        ? 'coverUrl'
+        : 'urlToImage';
+      const allowedFields = [...NEWS_FIELDS, coverField];
+      if (Object.keys(item).some((key) => !allowedFields.includes(key))) {
+        throw new Error(LOAD_ERROR);
+      }
+      const card = readPublicationCard(item, url);
+      if (card.coverUrl === null) {
+        throw new Error(LOAD_ERROR);
+      }
+      return { ...card, coverUrl: card.coverUrl };
     });
-    const items = await readNewsResponse(response, pageSize);
-
-    // Относительные обложки разрешаются от origin API.
-    const apiOrigin = url.origin + '/';
-
-    return items.map((item) => ({
-      ...item,
-      coverUrl: new URL(item.coverUrl, apiOrigin).href,
-    }));
   } catch (error) {
     if (signal?.aborted) {
       throw error;
     }
-
     throw new Error(LOAD_ERROR, { cause: error });
   }
 }
 
 /**
- * @param {Response} response
- * @param {number} pageSize
- * @returns {Promise<NewsSummaryDto[]>}
+ * @param {string} id
+ * @param {AbortSignal} [signal]
+ * @returns {Promise<import('./news.contract.js').NewsPublication | null>}
  */
-async function readNewsResponse(response, pageSize) {
-  if (!response.ok) {
-    throw new Error(LOAD_ERROR);
+export async function getNewsPublication(id, signal) {
+  const url = publicationUrl('news', id);
+  if (!url) {
+    return null;
   }
 
-  const contentType = response.headers.get('content-type') ?? '';
-  const mediaType = contentType.split(';', 1)[0].trim().toLowerCase();
-
-  if (mediaType !== 'application/json') {
+  const response = await fetchPublicationJson(url, signal);
+  if (response.status === 404) {
+    return null;
+  }
+  const value = await readPublicationJson(response);
+  const card = readPublicationCard(value, url, { allowMissingCover: true });
+  const item = /** @type {Record<string, unknown>} */ (value);
+  if (card.id !== id) {
     throw new Error(LOAD_ERROR);
   }
-
-  const items = await response.json();
-
-  if (!Array.isArray(items) || items.length > pageSize) {
-    throw new Error(LOAD_ERROR);
-  }
-
-  for (const item of items) {
-    if (!isNews(item)) {
+  if (Object.hasOwn(item, 'coverUrl')) {
+    if (!isText(item.bodyMarkdown)) {
       throw new Error(LOAD_ERROR);
     }
+    return { ...card, bodyMarkdown: item.bodyMarkdown };
   }
-
-  return items;
-}
-
-/**
- * @param {unknown} value
- * @returns {value is NewsSummaryDto}
- */
-function isNews(value) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    return false;
-  }
-
-  const item = /** @type {Record<string, unknown>} */ (value);
-
-  if (Object.keys(item).some((key) => !NEWS_FIELDS.includes(key))) {
-    return false;
-  }
-
-  if (typeof item.id !== 'string' || item.id.length === 0) {
-    return false;
-  }
-
-  if (typeof item.title !== 'string' || typeof item.summary !== 'string') {
-    return false;
-  }
-
-  if (typeof item.coverUrl !== 'string' || !isImageUrl(item.coverUrl)) {
-    return false;
-  }
-
-  if (
-    typeof item.publishedAt !== 'string' ||
-    !DATE_TIME_PATTERN.test(item.publishedAt)
-  ) {
-    return false;
-  }
-
-  return Number.isFinite(Date.parse(item.publishedAt));
-}
-
-/** @param {string} value */
-function isImageUrl(value) {
-  if (!value || /[\s\\]/.test(value)) {
-    return false;
-  }
-
-  try {
-    const apiOrigin = new URL(apiBaseUrl()).origin + '/';
-    const url = new URL(value, apiOrigin);
-
-    return url.protocol === 'http:' || url.protocol === 'https:';
-  } catch {
-    return false;
-  }
+  return card;
 }

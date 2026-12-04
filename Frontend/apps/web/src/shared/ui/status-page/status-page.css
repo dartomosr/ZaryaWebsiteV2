@@ -1,0 +1,50 @@
+.status-page {
+  min-height: 68svh;
+  padding-block: clamp(2rem, 8vw, 7rem);
+  color: var(--zarya-paper);
+  background: radial-gradient(ellipse at 90% 15%, #42234b, #171319 72%);
+}
+
+.status-page__panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(1.25rem, 6vw, 5rem);
+  border: 1px solid #634972;
+  border-inline-start: 3px solid var(--zarya-amber);
+  background:
+    linear-gradient(90deg, #26192e 38%, transparent 90%),
+    repeating-linear-gradient(130deg, #b888c226 0 1px, transparent 1px 14px),
+    #35203e;
+}
+
+.status-page__panel::after {
+  position: absolute;
+  z-index: -1;
+  inset: 5% 2% 5% auto;
+  width: min(45%, 25rem);
+  mask: url('../../assets/brand/zarya-black.png') center / contain no-repeat;
+  background: #d498ee;
+  opacity: 0.17;
+  content: '';
+}
+
+.status-page__copy h1 {
+  font: 900 clamp(1.85rem, 5.9vw, 5rem) / 1.05 var(--zarya-font-display);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-transform: uppercase;
+}
+
+.status-page__copy p {
+  max-width: 46ch;
+  font-size: clamp(1rem, 1rem + 0.25vw, 1.25rem);
+  margin-block: 1rem 2rem;
+  color: var(--zarya-muted);
+}
+
+.status-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}

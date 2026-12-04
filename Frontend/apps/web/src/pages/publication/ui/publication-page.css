@@ -1,0 +1,69 @@
+.publication-page {
+  --zarya-line: #5a4162;
+
+  min-block-size: 70svh;
+  padding-block: clamp(2rem, 5vw, 5rem);
+  color: var(--zarya-paper);
+  background:
+    radial-gradient(ellipse at 100% 12%, #402548, transparent 68%), #18131b;
+}
+
+.publication-page__inner {
+  max-inline-size: 52rem;
+  overflow-wrap: anywhere;
+}
+
+.publication-page__back {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-block-end: 2rem;
+  color: var(--zarya-amber);
+}
+
+.publication-page__back:hover {
+  text-decoration: underline;
+}
+
+.publication-page__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  color: var(--zarya-amber);
+}
+
+.publication-page .publication-page__header h1 {
+  margin-block: 0.75rem;
+  font: 900 clamp(2.35rem, 7vw, 5rem) / 1.05 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+
+.publication-page__summary {
+  color: var(--zarya-muted);
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+}
+
+.publication-page article {
+  padding: clamp(0.75rem, 3vw, 2rem);
+  border: 1px solid var(--zarya-line);
+  border-inline-start: 3px solid var(--zarya-amber);
+  background: #201724;
+}
+
+.publication-page__cover:not([hidden]) {
+  display: block;
+  max-inline-size: 100%;
+  max-block-size: 30rem;
+  object-fit: contain;
+  margin-block-start: 1.5rem;
+  border: 1px solid var(--zarya-line);
+}
+
+.publication-page article > .markdown-content,
+.publication-page__section {
+  margin-block-start: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.publication-page__section h2 {
+  margin-block-end: 0.75rem;
+  color: var(--zarya-amber);
+}

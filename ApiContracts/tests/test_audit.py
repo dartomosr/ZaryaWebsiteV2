@@ -11,6 +11,7 @@ from jsonschema import Draft4Validator, FormatChecker
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from contract_sources import ROOT, build_contract, build_core, load_documents, METHODS
+from contract_compatibility import matches_text_snapshot
 from contract_rules import check_rules
 from validate_contract import json_schema
 from check_docs import check_examples, check_links, http_requests
@@ -26,6 +27,15 @@ class AuditTests(unittest.TestCase):
     def validator(self, name):
         bundle = json_schema(self.bundle)
         return Draft4Validator({'components': bundle['components'], '$ref': '#/components/schemas/' + name}, format_checker=FORMAT_CHECKER)
+
+    def test_historical_hash_accepts_uniform_checkout_line_endings_only(self):
+        crlf = b'{\r\n  "version": 1\r\n}\r\n'
+        lf = crlf.replace(b'\r\n', b'\n')
+        expected = hashlib.sha256(crlf).hexdigest()
+        self.assertTrue(matches_text_snapshot(crlf, expected))
+        self.assertTrue(matches_text_snapshot(lf, expected))
+        self.assertFalse(matches_text_snapshot(crlf.replace(b'1', b'2'), expected))
+        self.assertFalse(matches_text_snapshot(crlf.replace(b'\r\n', b'\n', 1), expected))
 
     def test_r04_username_namespace_and_case_insensitive_identity_contract(self):
         schemas = self.bundle['components']['schemas']

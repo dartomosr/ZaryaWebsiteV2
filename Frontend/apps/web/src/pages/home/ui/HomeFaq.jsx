@@ -1,0 +1,41 @@
+import { useQuery } from '@tanstack/react-query';
+import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
+import { getFaq } from '../api/faq.js';
+
+export default function HomeFaq() {
+  const { data: items } = useQuery({
+    queryKey: ['faq'],
+    queryFn: ({ signal }) => getFaq(signal),
+    staleTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+    networkMode: 'always',
+  });
+  if (!items?.length) {
+    return null;
+  }
+
+  return (
+    <section
+      className="container home-extra"
+      aria-labelledby="faq-title"
+    >
+      <div className="home-extra__heading">
+        <h2
+          className="home-section-heading"
+          id="faq-title"
+        >
+          FAQ
+        </h2>
+      </div>
+      <div className="home-faq">
+        {items.map(({ id, question, answerMarkdown }) => (
+          <details key={id}>
+            <summary>{question}</summary>
+            <MarkdownContent>{answerMarkdown}</MarkdownContent>
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}

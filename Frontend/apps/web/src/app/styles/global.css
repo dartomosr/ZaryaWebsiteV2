@@ -126,22 +126,6 @@ h2 {
   top: 12px;
 }
 
-.page-content {
-  min-height: 70vh;
-  padding-block: 64px 88px;
-}
-
-.page-heading {
-  margin-bottom: 48px;
-}
-
-.page-heading h1 {
-  font: 900 clamp(2rem, 5vw, 4.75rem) / 1.12 var(--zarya-font-display);
-  text-transform: uppercase;
-  text-wrap: balance;
-  margin-bottom: 20px;
-}
-
 .news-grid {
   display: grid;
   grid-template-columns: repeat(var(--news-grid-columns, 1), minmax(0, 1fr));
@@ -153,7 +137,7 @@ h2 {
   padding: 24px;
   border: 1px solid var(--zarya-line);
   color: var(--zarya-paper);
-  background: #1e1d1b;
+  background: #231b26;
 }
 
 .state-message--error {
@@ -175,10 +159,6 @@ h2 {
 @media (max-width: 767px) {
   .container {
     width: calc(100% - 40px);
-  }
-
-  .page-content {
-    padding-block: 40px 56px;
   }
 }
 

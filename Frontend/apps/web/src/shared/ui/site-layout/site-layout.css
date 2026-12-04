@@ -109,8 +109,8 @@
 }
 
 .site-footer {
-  border-top: 1px solid var(--zarya-line);
-  background: var(--zarya-ink);
+  border-top: 1px solid #634972;
+  background: linear-gradient(105deg, #26182b, #18131b 68%);
 }
 
 .site-footer__inner {
@@ -126,6 +126,18 @@
 .site-footer__inner > :first-child {
   color: var(--zarya-paper);
   font-weight: 600;
+}
+
+.site-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__inner a:hover {
+  color: var(--zarya-amber);
 }
 
 @media (max-width: 1023px) {

@@ -1,0 +1,36 @@
+import { UpdateCard, useUpdatesFeed } from '../../../entities/update/index.js';
+import { PublicationFeed } from '../../../shared/ui/publication-feed/PublicationFeed.jsx';
+
+export default function UpdatesPage() {
+  const { items, loading, error, hasMore, loadMore } = useUpdatesFeed();
+  return (
+    <PublicationFeed
+      title="Обновления"
+      description="История версий игры «ЗАРЯ: Марш Революции»."
+      feedLabel="Опубликованные обновления"
+      loadingMessage="Загрузка обновлений…"
+      emptyMessage="Опубликованных обновлений пока нет."
+      loadLabel="Загрузить обновления"
+      hasItems={items.length > 0}
+      loading={loading}
+      error={error}
+      hasMore={hasMore}
+      loadMore={loadMore}
+    >
+      <ul
+        className="update-grid publication-feed__grid"
+        aria-busy={loading}
+      >
+        {items.map((item) => (
+          <li key={item.id}>
+            <UpdateCard
+              item={item}
+              headingLevel={2}
+              showCover
+            />
+          </li>
+        ))}
+      </ul>
+    </PublicationFeed>
+  );
+}

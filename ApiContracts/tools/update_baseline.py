@@ -1,10 +1,9 @@
 """Явная фиксация разрешённой редакции после ревью; сборщик её не вызывает."""
 import argparse
 from copy import deepcopy
-import hashlib
 import json
 from contract_sources import ROOT, METHODS, load_documents, build_core, build_contract
-from contract_compatibility import digest
+from contract_compatibility import digest, matches_text_snapshot
 from validate_contract import validate
 
 
@@ -54,7 +53,7 @@ def main():
     diff_path = ROOT / 'tests/fixtures/audit-changes.json'
     previous = json.loads(baseline_path.read_text(encoding='utf8'))
     for name, expected in previous['historical_files'].items():
-        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != expected:
+        if not matches_text_snapshot((ROOT / name).read_bytes(), expected):
             raise ValueError(f'Исторический снимок изменён: {name}')
     documents = load_documents()
     original = reconstruct_original(documents['openapi.yaml'], json.loads(diff_path.read_text(encoding='utf8'))['changes'])

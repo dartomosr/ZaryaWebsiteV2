@@ -1,22 +1,23 @@
 import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
-
-// Прозрачная обложка 1×1 px показывает фон карточки в mock-режиме.
-const testPixel = new Uint8Array([
-  137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0,
-  0, 0, 1, 8, 6, 0, 0, 0, 31, 21, 196, 137, 0, 0, 0, 11, 73, 68, 65, 84, 120,
-  156, 99, 96, 0, 2, 0, 0, 5, 0, 1, 122, 94, 171, 63, 0, 0, 0, 0, 73, 69, 78,
-  68, 174, 66, 96, 130,
-]);
+import { newsArticles } from './news-fixtures.js';
+import { publicationResponse } from './publication.js';
 
 /** @type {import('../apps/web/src/entities/news/api/news.contract.js').NewsSummaryDto[]} */
-export const news = Array.from({ length: 26 }, (_, index) => ({
-  id: `mock-news-${String(index + 1).padStart(3, '0')}`,
-  title: `Тестовая новость ${String(index + 1).padStart(3, '0')}`,
-  summary: 'Вымышленный материал для разработки интерфейса.',
-  coverUrl: `/api/images/mock-news-${index + 1}`,
-  publishedAt: new Date(Date.UTC(2026, 9, 26 - index, 12)).toISOString(),
-}));
+export const news = newsArticles.map(
+  ({ id, title, summary, publishedAt, photoIds }) => ({
+    id,
+    title,
+    summary,
+    publishedAt,
+    coverUrl: `/api/images/${photoIds[0] ?? 'news-without-cover'}`,
+  }),
+);
+
+/** @param {string} baseUrl @param {string} photoId */
+function imageUrl(baseUrl, photoId) {
+  return new URL('images/' + photoId, baseUrl).href;
+}
 
 /**
  * @param {string} baseUrl
@@ -24,7 +25,6 @@ export const news = Array.from({ length: 26 }, (_, index) => ({
  */
 export function newsHandlers(baseUrl, scenario = 'default') {
   const newsUrl = new URL('news', baseUrl).href;
-  const imageUrl = new URL('images/:id', baseUrl).href;
 
   const newsHandler = http.get(newsUrl, async ({ request }) => {
     const query = new URL(request.url).searchParams;
@@ -78,16 +78,39 @@ export function newsHandlers(baseUrl, scenario = 'default') {
 
     const source = scenario === 'empty' ? [] : news;
     const offset = (page - 1) * pageSize;
-    return HttpResponse.json(source.slice(offset, offset + pageSize));
+    return HttpResponse.json(
+      source.slice(offset, offset + pageSize).map((item) => ({
+        ...item,
+        coverUrl: new URL('images/' + item.coverUrl.split('/').at(-1), baseUrl)
+          .href,
+      })),
+    );
   });
 
-  const imageHandler = http.get(
-    imageUrl,
-    () =>
-      new HttpResponse(testPixel, {
-        headers: { 'Content-Type': 'image/png' },
-      }),
-  );
-
-  return [newsHandler, imageHandler];
+  const detailHandler = http.get(newsUrl + '/:id', ({ params }) => {
+    const article = newsArticles.find(({ id }) => id === params.id);
+    if (!article) {
+      return publicationResponse(scenario, undefined);
+    }
+    const { id, title, summary, publishedAt, photoIds, bodyMarkdown } = article;
+    const [coverId, ...otherPhotos] = photoIds;
+    const paragraphs = [
+      bodyMarkdown,
+      ...otherPhotos.map(
+        (photoId, index) =>
+          `![Фото из публикации ${index + 2}](${imageUrl(baseUrl, photoId)})`,
+      ),
+    ];
+    return publicationResponse(scenario, {
+      id,
+      title,
+      summary,
+      publishedAt,
+      coverUrl: coverId ? imageUrl(baseUrl, coverId) : null,
+      bodyMarkdown: paragraphs.join('\n\n'),
+      editedAt: null,
+      commentsEnabled: false,
+    });
+  });
+  return [newsHandler, detailHandler];
 }

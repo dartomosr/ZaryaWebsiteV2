@@ -22,16 +22,16 @@ describe('Новости через API и MSW', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Загрузка');
     expect(screen.getByRole('button')).toBeDisabled();
 
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     expect(screen.getAllByRole('article')).toHaveLength(12);
 
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
-    await screen.findByText('Тестовая новость 024');
+    await screen.findByText('Мир игры');
     expect(screen.getAllByRole('article')).toHaveLength(24);
 
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
-    await screen.findByText('Тестовая новость 026');
-    expect(screen.getAllByRole('article')).toHaveLength(26);
+    await screen.findByText('Представляем новый (старый) логотип ЗАРИ');
+    expect(screen.getAllByRole('article')).toHaveLength(32);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe('Новости через API и MSW', () => {
       fireEvent.click(
         screen.getByRole('button', { name: 'Повторить попытку' }),
       );
-      await screen.findByText('Тестовая новость 001');
+      await screen.findByText('Новая ЗАРЯ');
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     },
   );
@@ -63,26 +63,26 @@ describe('Новости через API и MSW', () => {
     useScenario('next-page-error');
     renderWithProviders(<NewsPage />);
 
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
     await screen.findByRole('alert');
     expect(screen.getAllByRole('article')).toHaveLength(12);
     useScenario('default');
     fireEvent.click(screen.getByRole('button', { name: 'Повторить попытку' }));
-    await screen.findByText('Тестовая новость 013');
+    await screen.findByText('Рабочий процесс');
     expect(screen.getAllByRole('article')).toHaveLength(24);
   });
 
   test('во время следующего запроса сохраняет карточки и блокирует повторные клики', async () => {
     renderWithProviders(<NewsPage />);
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
 
     useScenario('slow');
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
 
     await waitFor(() => expect(screen.getByRole('button')).toBeDisabled());
     expect(screen.getAllByRole('article')).toHaveLength(12);
-    await screen.findByText('Тестовая новость 013', {}, { timeout: 3000 });
+    await screen.findByText('Рабочий процесс', {}, { timeout: 3000 });
   });
 
   test('не отображает неподходящий ответ как успешную загрузку', async () => {
@@ -124,7 +124,7 @@ describe('Новости через API и MSW', () => {
       </StrictMode>,
     );
 
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     expect(screen.getAllByRole('article')).toHaveLength(12);
   });
 
@@ -140,7 +140,7 @@ describe('Новости через API и MSW', () => {
     );
     renderWithProviders(<NewsPage />);
 
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     expect(pages).toEqual([1]);
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
     await waitFor(() =>
@@ -161,16 +161,16 @@ describe('Новости через API и MSW', () => {
       }),
     );
     renderWithProviders(<NewsPage />);
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
-    await screen.findByText('Тестовая новость 013');
+    await screen.findByText('Рабочий процесс');
     expect(screen.getAllByRole('article')).toHaveLength(13);
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
   test('повторные клики отправляют только один запрос следующей страницы', async () => {
     renderWithProviders(<NewsPage />);
-    await screen.findByText('Тестовая новость 001');
+    await screen.findByText('Новая ЗАРЯ');
     let requests = 0;
 
     server.use(
@@ -185,7 +185,7 @@ describe('Новости через API и MSW', () => {
     fireEvent.click(button);
     fireEvent.click(button);
 
-    await screen.findByText('Тестовая новость 013');
+    await screen.findByText('Рабочий процесс');
     expect(requests).toBe(1);
   });
 
@@ -199,7 +199,7 @@ describe('Новости через API и MSW', () => {
 
     try {
       const view = renderWithProviders(<NewsPage />);
-      await screen.findByText('Тестовая новость 001');
+      await screen.findByText('Новая ЗАРЯ');
       const image = view.container.querySelector('img');
 
       if (!image) {
@@ -208,7 +208,7 @@ describe('Новости через API и MSW', () => {
 
       expect(image).toHaveAttribute(
         'src',
-        'https://api.example.test/api/images/mock-news-1',
+        'https://api.example.test/api/images/news-photo-39',
       );
       expect(image).toHaveAttribute('loading', 'lazy');
 

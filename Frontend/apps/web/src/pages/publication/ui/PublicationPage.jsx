@@ -1,0 +1,120 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link, useParams } from 'react-router';
+import { getNewsPublication } from '../../../entities/news/index.js';
+import { getUpdatePublication } from '../../../entities/update/index.js';
+import {
+  LOAD_ERROR,
+  publicationDate,
+} from '../../../shared/api/publication.js';
+import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
+import './publication-page.css';
+
+/**
+ * @typedef {{
+ *   title: string,
+ *   summary: string,
+ *   publishedAt: string,
+ *   coverUrl: string | null,
+ *   version?: string | null,
+ *   releaseDate?: string | null,
+ *   bodyMarkdown?: string,
+ *   sections?: { title: string, markdown: string }[],
+ * }} Publication
+ */
+
+/** @param {{ collection: 'news' | 'updates' }} props */
+export function PublicationPage({ collection }) {
+  const { id = '' } = useParams();
+  const getPublication =
+    collection === 'news' ? getNewsPublication : getUpdatePublication;
+  const backLabel = collection === 'news' ? 'Все новости' : 'Все обновления';
+  const query = useQuery(
+    /** @type {import('@tanstack/react-query').UseQueryOptions<Publication | null>} */ ({
+      queryKey: [collection, 'publication', id],
+      queryFn: ({ signal }) => getPublication(id, signal),
+      staleTime: 60_000,
+      retry: false,
+      networkMode: 'always',
+    }),
+  );
+  const item = query.data;
+
+  return (
+    <main
+      id="content"
+      className="publication-page"
+      tabIndex={-1}
+    >
+      <div className="container publication-page__inner">
+        <Link
+          className="publication-page__back"
+          to={'/' + collection}
+        >
+          <span aria-hidden="true">←</span> {backLabel}
+        </Link>
+        {query.isPending && <p role="status">Загрузка публикации…</p>}
+        {query.isError && !item && (
+          <div className="state-message state-message--error">
+            <p role="alert">{LOAD_ERROR}</p>
+            <button
+              type="button"
+              className="button button--outline"
+              onClick={() => void query.refetch()}
+            >
+              Повторить попытку
+            </button>
+          </div>
+        )}
+        {item === null && <h1>Публикация не найдена</h1>}
+        {item && (
+          <article>
+            <header className="publication-page__header">
+              <p className="publication-page__meta">
+                {item.version && <span>Версия {item.version}</span>}
+                <span>
+                  Опубликовано{' '}
+                  <time dateTime={item.publishedAt}>
+                    {publicationDate.format(new Date(item.publishedAt))}
+                  </time>
+                </span>
+                {item.releaseDate && (
+                  <span>
+                    Выпуск{' '}
+                    <time dateTime={item.releaseDate}>
+                      {publicationDate.format(new Date(item.releaseDate))}
+                    </time>
+                  </span>
+                )}
+              </p>
+              <h1>{item.title}</h1>
+              <p className="publication-page__summary">{item.summary}</p>
+            </header>
+            {item.coverUrl && (
+              <img
+                key={item.coverUrl}
+                className="publication-page__cover"
+                src={item.coverUrl}
+                alt=""
+                onError={(event) => {
+                  event.currentTarget.hidden = true;
+                }}
+              />
+            )}
+            {item.bodyMarkdown && (
+              <MarkdownContent>{item.bodyMarkdown}</MarkdownContent>
+            )}
+            {item.sections?.map(({ title, markdown }) => (
+              <section
+                key={title}
+                className="publication-page__section"
+              >
+                <h2>{title}</h2>
+                <MarkdownContent>{markdown}</MarkdownContent>
+              </section>
+            ))}
+          </article>
+        )}
+      </div>
+    </main>
+  );
+}

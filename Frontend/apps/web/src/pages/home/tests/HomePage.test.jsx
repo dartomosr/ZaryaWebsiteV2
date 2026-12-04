@@ -10,9 +10,9 @@ const base = 'http://localhost:3000/api/';
 
 test('главная показывает только три последние новости без пагинации', async () => {
   renderWithProviders(<HomePage />);
-  await screen.findByText('Тестовая новость 003');
+  await screen.findByText('Развязка годовой разработки');
   expect(screen.getAllByRole('article')).toHaveLength(3);
-  expect(screen.queryByText('Тестовая новость 004')).not.toBeInTheDocument();
+  expect(screen.queryByText('С 9 Мая!')).not.toBeInTheDocument();
   expect(
     screen.queryByRole('button', { name: 'Показать ещё' }),
   ).not.toBeInTheDocument();
@@ -35,7 +35,7 @@ test('ошибка последних новостей допускает пов
   await screen.findByRole('alert');
   server.use(...newsHandlers(base));
   fireEvent.click(screen.getByRole('button', { name: 'Повторить попытку' }));
-  await screen.findByText('Тестовая новость 001');
+  await screen.findByText('Новая ЗАРЯ');
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -44,9 +44,9 @@ test('главная показывает три обновления с вер�
   const updates = within(screen.getByRole('region', { name: 'Обновления' }));
   await updates.findByText('0.4.2');
   expect(updates.getAllByRole('listitem')).toHaveLength(3);
-  expect(updates.getByText('26.10.2026')).toHaveAttribute(
+  expect(updates.getByText('18.07.2026')).toHaveAttribute(
     'datetime',
-    '2026-10-26T12:00:00.000Z',
+    '2026-07-18T12:00:00.000Z',
   );
   expect(updates.getByRole('link', { name: 'Все обновления' })).toHaveAttribute(
     'href',
@@ -72,4 +72,48 @@ test('ответ текущего сервера отображается без
   const updates = within(screen.getByRole('region', { name: 'Обновления' }));
   await updates.findByRole('heading', { name: 'Обновление сервера' });
   expect(updates.queryByText('Версия')).not.toBeInTheDocument();
+});
+
+test('FAQ скрыт без опубликованных ответов', async () => {
+  server.use(http.get(base + 'faq', () => HttpResponse.json({ items: [] })));
+
+  renderWithProviders(<HomePage />);
+  await screen.findByText('Развязка годовой разработки');
+  expect(
+    screen.queryByRole('heading', { name: 'FAQ' }),
+  ).not.toBeInTheDocument();
+});
+
+test('FAQ выводит ответы Markdown в порядке публикации', async () => {
+  server.use(
+    http.get(base + 'faq', () =>
+      HttpResponse.json({
+        items: [
+          {
+            id: '2',
+            question: 'Второй вопрос',
+            answerMarkdown: 'Ответ',
+            order: 2,
+          },
+          {
+            id: '1',
+            question: 'Первый вопрос',
+            answerMarkdown: '**Пример ответа**',
+            order: 0,
+          },
+        ],
+      }),
+    ),
+  );
+  renderWithProviders(<HomePage />);
+  const faq = within(await screen.findByRole('region', { name: 'FAQ' }));
+  const firstQuestion = faq.getByText('Первый вопрос');
+  expect(firstQuestion.closest('details')).not.toHaveAttribute('open');
+  expect(faq.getAllByText(/вопрос/, { selector: 'summary' })).toEqual([
+    firstQuestion,
+    faq.getByText('Второй вопрос'),
+  ]);
+  expect(
+    await faq.findByText('Пример ответа', { selector: 'strong' }),
+  ).toBeInTheDocument();
 });

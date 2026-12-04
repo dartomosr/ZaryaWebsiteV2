@@ -1,0 +1,122 @@
+.presskit-page {
+  --zarya-line: #594162;
+
+  min-block-size: 70svh;
+  padding-block: clamp(1.5rem, 5vw, 5rem);
+  color: var(--zarya-paper);
+  background:
+    radial-gradient(ellipse at 90% 15%, #402548, transparent 58%), #18131b;
+}
+
+.presskit-page__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  border: 1px solid var(--zarya-line);
+  border-inline-start: 3px solid var(--zarya-amber);
+  background: #221929;
+}
+
+.presskit-page__intro {
+  display: grid;
+  align-content: center;
+  gap: 1rem;
+  min-inline-size: 0;
+  padding: clamp(1rem, 4vw, 3rem);
+}
+
+.presskit-page__header h1 {
+  font: 900 clamp(2.4rem, 7vw, 6rem) / 1 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+
+.presskit-page__header h2 {
+  font-size: clamp(1.15rem, 3vw, 1.9rem);
+  color: var(--zarya-amber);
+}
+
+.presskit-page__header p {
+  max-inline-size: 55ch;
+  color: var(--zarya-muted);
+  white-space: pre-line;
+}
+
+.presskit-page__art {
+  position: relative;
+  min-block-size: 14rem;
+  overflow: hidden;
+}
+
+.presskit-page__art img {
+  position: absolute;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: 70% center;
+}
+
+.presskit-page__art::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #221929b3, transparent 62%);
+  content: '';
+}
+
+.presskit-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.presskit-page__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  margin: 0;
+  border-inline: 1px solid var(--zarya-line);
+  border-block-end: 1px solid var(--zarya-line);
+  background: #201925;
+}
+
+.presskit-page__facts > div {
+  padding: 0.8rem clamp(1rem, 2vw, 1.5rem);
+}
+
+.presskit-page__facts dt {
+  color: var(--zarya-muted);
+  font-size: 0.85rem;
+}
+
+.presskit-page__facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.presskit-page__materials {
+  margin-block-start: clamp(2rem, 5vw, 4rem);
+}
+
+.presskit-page__materials h2 {
+  margin-block-end: 1rem;
+}
+
+.presskit-page__materials .media-gallery {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.presskit-page__back {
+  margin-block-start: 2rem;
+}
+
+@media (max-width: 690px) {
+  .presskit-page__header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .presskit-page__art {
+    grid-row: 1;
+    min-block-size: 9rem;
+  }
+
+  .presskit-page__art::after {
+    background: linear-gradient(0deg, #221929b3, transparent 62%);
+  }
+}

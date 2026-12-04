@@ -1,17 +1,11 @@
-import { useQuery } from '@tanstack/react-query';
-import { getLatestUpdates } from '../api/latestUpdates.js';
+import {
+  UpdateCard,
+  useLatestUpdates,
+} from '../../../entities/update/index.js';
 import HomeSectionLink from './HomeSectionLink.jsx';
 
-const publicationDate = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC' });
-
 export default function HomeUpdates() {
-  const query = useQuery({
-    queryKey: ['updates', 'latest'],
-    queryFn: ({ signal }) => getLatestUpdates(signal),
-    staleTime: 60_000,
-    retry: false,
-    networkMode: 'always',
-  });
+  const query = useLatestUpdates();
   const items = query.data ?? [];
 
   return (
@@ -30,23 +24,8 @@ export default function HomeUpdates() {
       {items.length > 0 && (
         <ul className="home-updates__list">
           {items.map((item) => (
-            <li
-              className="home-updates__row"
-              key={item.id}
-            >
-              {item.version?.trim() && (
-                <strong className="home-updates__version">
-                  <span className="home-updates__version-label">Версия </span>
-                  {item.version}
-                </strong>
-              )}
-              <div className="home-updates__copy">
-                <h3>{item.title}</h3>
-                <p>{item.summary}</p>
-              </div>
-              <time dateTime={item.publishedAt}>
-                {publicationDate.format(new Date(item.publishedAt))}
-              </time>
+            <li key={item.id}>
+              <UpdateCard item={item} />
             </li>
           ))}
         </ul>

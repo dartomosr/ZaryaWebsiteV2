@@ -1,21 +1,10 @@
-import { Link } from 'react-router';
+import { StatusPage } from '../../../shared/ui/status-page/StatusPage.jsx';
 
 export function NotFoundPage() {
   return (
-    <main
-      id="content"
-      className="container page-content"
-      tabIndex={-1}
-    >
-      <div className="page-heading">
-        <h1>Страница не найдена</h1>
-      </div>
-      <Link
-        className="button"
-        to="/"
-      >
-        На главную
-      </Link>
-    </main>
+    <StatusPage
+      title="Страница не найдена"
+      message="Проверьте адрес или вернитесь к новостям проекта."
+    />
   );
 }

@@ -1,5 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';
+import { server } from '../../../../../mocks/server.js';
 import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';
 import App from '../App.jsx';
 test('главная показывает последние новости и общую навигацию', async () => {
@@ -7,7 +9,7 @@ test('главная показывает последние новости и �
   expect(
     screen.getByRole('heading', { level: 1, name: 'ЗАРЯ: Марш Революции' }),
   ).toBeInTheDocument();
-  await screen.findByText('Тестовая новость 001');
+  await screen.findByText('Новая ЗАРЯ');
   expect(screen.getAllByRole('article')).toHaveLength(3);
   expect(screen.getByRole('link', { name: 'Главная' })).toHaveAttribute(
     'aria-current',
@@ -20,7 +22,7 @@ test('маршрут новостей выбирает страницу спис
   expect(
     screen.getByRole('heading', { level: 1, name: 'Новости' }),
   ).toBeInTheDocument();
-  await screen.findByText('Тестовая новость 001');
+  await screen.findByText('Новая ЗАРЯ');
   expect(screen.getAllByRole('article')).toHaveLength(12);
 });
 
@@ -35,17 +37,13 @@ test('неизвестный маршрут показывает страниц�
   );
 });
 
-test.each([
-  ['/updates', 'Обновления'],
-  ['/materials', 'Материалы'],
-  ['/login', 'Вход'],
-])('маршрут %s открывает заглушку раздела', (path, title) => {
-  renderWithProviders(<App />, path);
+test('маршрут входа открывает заглушку раздела', () => {
+  renderWithProviders(<App />, '/login');
 
   expect(
-    screen.getByRole('heading', { level: 1, name: title }),
+    screen.getByRole('heading', { level: 1, name: 'Вход' }),
   ).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: title })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Вход' })).toHaveAttribute(
     'aria-current',
     'page',
   );
@@ -55,9 +53,9 @@ test('при смене раздела ссылки шапки сохраняю�
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
   try {
-    renderWithProviders(<App />, '/materials');
+    renderWithProviders(<App />, '/login');
     const homeLink = screen.getByRole('link', { name: 'Главная' });
-    const materialsLink = screen.getByRole('link', { name: 'Материалы' });
+    const loginLink = screen.getByRole('link', { name: 'Вход' });
     const menuToggle = screen.getByText('Меню', { selector: 'button' });
 
     fireEvent.click(menuToggle);
@@ -67,11 +65,151 @@ test('при смене раздела ссылки шапки сохраняю�
 
     expect(screen.getByRole('link', { name: 'Главная' })).toBe(homeLink);
     expect(homeLink).toHaveAttribute('aria-current', 'page');
-    expect(materialsLink).not.toHaveAttribute('aria-current');
+    expect(loginLink).not.toHaveAttribute('aria-current');
     expect(menuToggle).toHaveAttribute('aria-expanded', 'false');
   } finally {
     scrollTo.mockRestore();
   }
+});
+
+test('карточка новости открывает статью с Markdown', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    renderWithProviders(<App />, '/news');
+    fireEvent.click(await screen.findByRole('link', { name: 'Новая ЗАРЯ' }));
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Новая ЗАРЯ',
+    });
+    expect(
+      await screen.findByText('разработка жива и идет дальше', {
+        selector: 'strong',
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole('link', { name: 'Новости' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  } finally {
+    scrollTo.mockRestore();
+  }
+});
+
+test('лента обновлений открывает публикацию с секциями в порядке контракта', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    renderWithProviders(<App />, '/updates');
+    const firstUpdate = await screen.findByRole('link', {
+      name: 'Глобальная карта',
+    });
+    expect(firstUpdate).toHaveAttribute('href', '/updates/mock-update-1');
+    fireEvent.click(firstUpdate);
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Глобальная карта',
+    });
+    expect(screen.getByText('Версия 0.4.2')).toBeVisible();
+    expect(
+      screen
+        .getAllByRole('heading', { level: 2 })
+        .map(({ textContent }) => textContent),
+    ).toEqual(['Нововведения', 'Изменения', 'Исправления']);
+  } finally {
+    scrollTo.mockRestore();
+  }
+});
+
+test('детальная страница обрабатывает 404', async () => {
+  renderWithProviders(<App />, '/updates/unknown');
+  expect(
+    await screen.findByRole('heading', { name: 'Публикация не найдена' }),
+  ).toBeVisible();
+});
+
+test('лента обновлений использует nextPage и пропускает повторы', async () => {
+  const first = {
+    id: 'release-1',
+    title: 'Первый релиз',
+    version: '1.0',
+    summary: 'Сводка релиза.',
+    coverUrl: null,
+    publishedAt: '2026-11-03T12:00:00Z',
+  };
+  server.use(
+    http.get('http://localhost:3000/api/updates', ({ request }) => {
+      const { searchParams } = new URL(request.url);
+      const page = Number(searchParams.get('page'));
+      const pageSize = Number(searchParams.get('pageSize'));
+      if (page === 1) {
+        return HttpResponse.json({
+          items: [first],
+          page,
+          pageSize,
+          nextPage: 2,
+        });
+      }
+      const second = { ...first, id: 'release-2', title: 'Второй релиз' };
+      return HttpResponse.json({
+        items: [first, second],
+        page,
+        pageSize,
+        nextPage: null,
+      });
+    }),
+  );
+  renderWithProviders(<App />, '/updates');
+  await screen.findByRole('link', { name: 'Первый релиз' });
+  fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
+  await screen.findByRole('link', { name: 'Второй релиз' });
+  expect(screen.getAllByRole('link', { name: 'Первый релиз' })).toHaveLength(1);
+  expect(
+    screen.queryByRole('button', { name: 'Показать ещё' }),
+  ).not.toBeInTheDocument();
+});
+
+test('старый адрес PressKit открывает материалы с файлами', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    renderWithProviders(<App />, '/presskit');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Материалы' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Логотип «ЗАРЯ» (PNG)' }),
+    ).toHaveAttribute('download');
+    expect(
+      screen.getByRole('link', { name: 'Арт с флагом (PNG)' }),
+    ).toHaveAttribute('download');
+  } finally {
+    scrollTo.mockRestore();
+  }
+});
+
+test('опубликованный PressKit добавляет архив и контакты', async () => {
+  server.use(
+    http.get('http://localhost:3000/api/presskit', () =>
+      HttpResponse.json({
+        content: {
+          longDescription: 'Тестовое опубликованное описание.',
+          pressEmail: 'press@example.test',
+          socialUrls: ['https://social.example.test/zarya'],
+        },
+        media: [],
+        zipUrl: 'https://cdn.example.test/presskit.zip',
+      }),
+    ),
+  );
+  renderWithProviders(<App />, '/materials');
+  expect(
+    await screen.findByText('Тестовое опубликованное описание.'),
+  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Скачать ZIP' })).toHaveAttribute(
+    'href',
+    'https://cdn.example.test/presskit.zip',
+  );
+  expect(
+    screen.getByRole('link', { name: 'press@example.test' }),
+  ).toHaveAttribute('href', 'mailto:press@example.test');
 });
 
 test('при возврате в новости сохраняет ранее загруженные страницы', async () => {
@@ -79,12 +217,12 @@ test('при возврате в новости сохраняет ранее з
 
   try {
     renderWithProviders(<App />, '/news');
-    await screen.findByText('Тестовая новость 012');
+    await screen.findByText('О ходе разработки');
     fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
-    await screen.findByText('Тестовая новость 024');
+    await screen.findByText('Мир игры');
 
     fireEvent.click(screen.getByRole('link', { name: 'Главная' }));
-    await screen.findByText('Тестовая новость 003');
+    await screen.findByText('Развязка годовой разработки');
     expect(screen.getAllByRole('article')).toHaveLength(3);
 
     fireEvent.click(screen.getByRole('link', { name: 'Новости' }));

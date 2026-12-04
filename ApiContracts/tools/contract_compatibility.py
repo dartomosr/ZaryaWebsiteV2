@@ -11,6 +11,23 @@ def digest(value):
     return hashlib.sha256(serialized.encode('utf8')).hexdigest()
 
 
+def matches_text_snapshot(content, expected):
+    """Git may check out a historical text snapshot with uniform LF or CRLF."""
+    if hashlib.sha256(content).hexdigest() == expected:
+        return True
+    with_lf = content.replace(b'\r\n', b'\n')
+    if b'\r' in with_lf:
+        return False
+    with_crlf = with_lf.replace(b'\n', b'\r\n')
+    if content == with_lf:
+        alternate = with_crlf
+    elif content == with_crlf:
+        alternate = with_lf
+    else:
+        return False
+    return hashlib.sha256(alternate).hexdigest() == expected
+
+
 def legacy_core_references(value):
     """Снимок неизменен: нормализуется только согласованный перенос common.yaml."""
     if isinstance(value, list):
@@ -48,7 +65,7 @@ def check_audited_compatibility(documents, baseline, root=ROOT):
             if actual.get(name) != baseline[label].get(name):
                 errors.append(f'Несовместимость audit {label}: {name}')
     for filename, expected in baseline['historical_files'].items():
-        if hashlib.sha256((root / filename).read_bytes()).hexdigest() != expected:
+        if not matches_text_snapshot((root / filename).read_bytes(), expected):
             errors.append(f'Исторический снимок изменён: {filename}')
     return errors
 

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';
 import { HttpNetworkFrame } from 'msw/experimental';
 import { server } from '../../../../../../mocks/server.js';
-import { getNews, LOAD_ERROR } from '../api/news.js';
+import { getNews, getNewsPublication, LOAD_ERROR } from '../api/news.js';
 import { unhandledApi } from '../../../../../../mocks/scenarios.js';
 import { news, newsHandlers } from '../../../../../../mocks/news.js';
 
@@ -51,7 +51,7 @@ test('получает JSON-массив с обложками и парамет
   expect(result).toHaveLength(12);
   expect(result[0]).toEqual({
     ...news[12],
-    coverUrl: 'http://localhost:3000/api/images/mock-news-13',
+    coverUrl: 'http://localhost:3000/api/images/news-photo-29',
   });
   expect(requestedUrl).toBe(base + 'news?page=2&pageSize=12');
   expect(accept).toBe('application/json');
@@ -95,6 +95,29 @@ test('принимает дату с часовым смещением по ко
   expect(result[0].publishedAt).toBe(publishedAt);
 });
 
+test('читает список и отдельную новость из ответов текущего сервера', async () => {
+  const legacy = {
+    id: '1',
+    title: 'Публикация сервера',
+    summary: 'Анонс публикации.',
+    urlToImage: '/api/images/1',
+    publishedAt: '2026-11-01',
+  };
+  server.use(
+    http.get(base + 'news', () => HttpResponse.json([legacy])),
+    http.get(base + 'news/1', () => HttpResponse.json(legacy)),
+  );
+  const expected = {
+    id: '1',
+    title: 'Публикация сервера',
+    summary: 'Анонс публикации.',
+    coverUrl: base + 'images/1',
+    publishedAt: '2026-11-01',
+  };
+  expect(await getNews()).toEqual([expected]);
+  expect(await getNewsPublication('1')).toEqual(expected);
+});
+
 test.each([
   { items: [] },
   [null],
@@ -115,9 +138,9 @@ test.each([
 
 test('mock выдаёт обложку отдельным GET-запросом', async () => {
   server.use(...newsHandlers(base));
-  const response = await fetch(base + 'images/mock-news-1');
+  const response = await fetch(base + 'images/news-photo-39');
 
-  expect(response.headers.get('content-type')).toBe('image/png');
+  expect(response.headers.get('content-type')).toBe('image/jpeg');
   expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
 });
 test('неправильный JSON превращается в ошибку загрузки', async () => {

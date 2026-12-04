@@ -8,6 +8,11 @@
  * @property {string} publishedAt
  */
 
+/** @typedef {Omit<NewsSummaryDto, 'coverUrl'> & {
+ *   coverUrl: string | null,
+ *   bodyMarkdown?: string,
+ * }} NewsPublication */
+
 /**
  * @typedef {Object} ApiErrorDto
  * @property {string} code

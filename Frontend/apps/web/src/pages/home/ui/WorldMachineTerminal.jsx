@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { gameDescription, gameTitle } from '../../../shared/config/index.js';
 import './world-machine-terminal.css';
 
 export default function WorldMachineTerminal() {
@@ -28,7 +29,7 @@ export default function WorldMachineTerminal() {
               id="world-machine-description"
               className="world-machine-terminal__description"
             >
-              Сеттинг, стороны конфликта и устройство мира
+              Об игре
             </span>
             <span
               className="world-machine-terminal__status"
@@ -74,8 +75,8 @@ export default function WorldMachineTerminal() {
             className="world-machine-dialog__content"
             aria-labelledby="world-machine-game-title"
           >
-            <h3 id="world-machine-game-title">ЗАРЯ: Марш Революции</h3>
-            <p>Здесь появится подробное описание игры.</p>
+            <h3 id="world-machine-game-title">{gameTitle}</h3>
+            <p>{gameDescription}</p>
           </section>
         </div>
       </dialog>

@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 export default defineConfig({
   plugins: [react(), msw()],
+  optimizeDeps: {
+    include: ['react-markdown'],
+  },
   server: {
     host: '127.0.0.1',
     port: 5173,
