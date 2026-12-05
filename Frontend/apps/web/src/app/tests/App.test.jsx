@@ -261,12 +261,19 @@ test('ссылка из открытой напрямую статьи ведё�
 
   try {
     renderWithProviders(<App />, '/news/telegram-74');
-    await screen.findByRole('heading', { level: 1, name: 'Новая ЗАРЯ' });
-    fireEvent.click(
-      within(screen.getByRole('main')).getByRole('link', {
-        name: 'Все новости',
-      }),
+    const heading = await screen.findByRole('heading', {
+      level: 1,
+      name: 'Новая ЗАРЯ',
+    });
+    const backLink = within(screen.getByRole('main')).getByRole('link', {
+      name: 'Все новости',
+    });
+    expect(heading.nextElementSibling).toBe(backLink.parentElement);
+    expect(backLink.parentElement?.querySelector('time')).toHaveAttribute(
+      'datetime',
+      '2026-07-20T14:59:54.000Z',
     );
+    fireEvent.click(backLink);
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Новости' }),
@@ -303,12 +310,21 @@ test('лента обновлений открывает публикацию с
   }
 });
 
-test('детальная страница обрабатывает 404', async () => {
-  renderWithProviders(<App />, '/updates/unknown');
-  expect(
-    await screen.findByRole('heading', { name: 'Публикация не найдена' }),
-  ).toBeVisible();
-});
+test.each([
+  ['/news', 'Все новости'],
+  ['/updates', 'Все обновления'],
+])(
+  'детальная страница %s сохраняет ссылку возврата при 404',
+  async (path, name) => {
+    renderWithProviders(<App />, `${path}/unknown`);
+    expect(
+      await screen.findByRole('heading', { name: 'Публикация не найдена' }),
+    ).toBeVisible();
+    expect(
+      within(screen.getByRole('main')).getByRole('link', { name }),
+    ).toHaveAttribute('href', path);
+  },
+);
 
 test('лента обновлений использует nextPage и пропускает повторы', async () => {
   const first = {

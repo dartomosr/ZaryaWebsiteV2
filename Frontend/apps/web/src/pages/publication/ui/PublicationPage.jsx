@@ -35,9 +35,9 @@ export function PublicationPage({ collection }) {
   const { id = '' } = useParams();
   const { state } = useLocation();
   const navigate = useNavigate();
-  const getPublication =
-    collection === 'news' ? getNewsPublication : getUpdatePublication;
-  const backLabel = collection === 'news' ? 'Все новости' : 'Все обновления';
+  const isNews = collection === 'news';
+  const getPublication = isNews ? getNewsPublication : getUpdatePublication;
+  const backLabel = isNews ? 'Все новости' : 'Все обновления';
   const query = useQuery(
     /** @type {import('@tanstack/react-query').UseQueryOptions<Publication | null>} */ ({
       queryKey: [collection, 'publication', id],
@@ -48,7 +48,6 @@ export function PublicationPage({ collection }) {
     }),
   );
   const item = query.data;
-  const isNews = collection === 'news';
   const body = item?.bodyMarkdown;
   const ArticleMedia = isNews ? ArticleGallery : Fragment;
   const publishedDate = item && (
@@ -74,8 +73,7 @@ export function PublicationPage({ collection }) {
     void navigate(-1);
   }
 
-  const openedFromNewsFeed =
-    collection === 'news' && state?.fromNewsFeed === true;
+  const openedFromNewsFeed = isNews && state?.fromNewsFeed === true;
   const backLink = (
     <Link
       className="publication-page__back"
@@ -95,9 +93,7 @@ export function PublicationPage({ collection }) {
       tabIndex={-1}
     >
       <div className="container publication-page__inner">
-        {(!isNews || !item) && (
-          <div className="publication-page__navigation">{backLink}</div>
-        )}
+        {(!isNews || !item) && backLink}
         {query.isPending && <p role="status">Загрузка публикации…</p>}
         {query.isError && !item && (
           <div className="state-message state-message--error">

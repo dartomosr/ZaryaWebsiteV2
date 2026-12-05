@@ -100,6 +100,10 @@
   color: #d3cbc3;
 }
 
+.publication-page--news .publication-page__inner > .publication-page__back {
+  margin-block-end: 0.75rem;
+}
+
 .publication-page--news .publication-page__article {
   display: flow-root;
   margin-inline: auto;
@@ -193,15 +197,10 @@
 
 @media (min-width: 900px) {
   .publication-page__header > .article-photo[data-wide='false'] {
+    --article-photo-max-block-size: 280px;
+
     float: right;
     max-inline-size: 280px;
     margin: 0 0 20px 32px;
-  }
-
-  .publication-page__header
-    > .article-photo[data-wide='false']
-    .article-photo__trigger
-    > img {
-    max-block-size: 280px;
   }
 }

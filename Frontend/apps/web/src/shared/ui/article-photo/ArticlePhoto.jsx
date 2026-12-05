@@ -53,15 +53,15 @@ function ArticlePhotoFigure({ src, alt = '', caption, cover = false }) {
       {unavailable ? (
         <p className="article-photo__unavailable">{alt || 'Фото недоступно'}</p>
       ) : (
-        <div className="article-photo__frame">
-          <button
-            className="article-photo__trigger"
-            ref={register}
-            type="button"
-            aria-label={alt ? label + ': ' + alt : label}
-            aria-haspopup="dialog"
-            onClick={(event) => gallery?.open(event.currentTarget)}
-          >
+        <button
+          className="article-photo__trigger"
+          ref={register}
+          type="button"
+          aria-label={alt ? label + ': ' + alt : label}
+          aria-haspopup="dialog"
+          onClick={(event) => gallery?.open(event.currentTarget)}
+        >
+          <span className="article-photo__frame">
             <img
               src={src}
               alt={alt}
@@ -77,8 +77,8 @@ function ArticlePhotoFigure({ src, alt = '', caption, cover = false }) {
               }
               onError={() => setFailed(true)}
             />
-          </button>
-        </div>
+          </span>
+        </button>
       )}
       {description && <figcaption>{description}</figcaption>}
     </figure>
