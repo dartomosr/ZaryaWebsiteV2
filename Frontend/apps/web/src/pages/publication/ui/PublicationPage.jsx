@@ -51,6 +51,11 @@ export function PublicationPage({ collection }) {
   const isNews = collection === 'news';
   const body = item?.bodyMarkdown;
   const ArticleMedia = isNews ? ArticleGallery : Fragment;
+  const publishedDate = item && (
+    <time dateTime={item.publishedAt}>
+      {publicationDate.format(new Date(item.publishedAt))}
+    </time>
+  );
 
   /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
   function returnToNewsFeed(event) {
@@ -81,13 +86,16 @@ export function PublicationPage({ collection }) {
       tabIndex={-1}
     >
       <div className="container publication-page__inner">
-        <Link
-          className="publication-page__back"
-          to={'/' + collection}
-          onClick={openedFromNewsFeed ? returnToNewsFeed : undefined}
-        >
-          <span aria-hidden="true">←</span> {backLabel}
-        </Link>
+        <div className="publication-page__navigation">
+          <Link
+            className="publication-page__back"
+            to={'/' + collection}
+            onClick={openedFromNewsFeed ? returnToNewsFeed : undefined}
+          >
+            <span aria-hidden="true">←</span> {backLabel}
+          </Link>
+          {isNews && publishedDate}
+        </div>
         {query.isPending && <p role="status">Загрузка публикации…</p>}
         {query.isError && !item && (
           <div className="state-message state-message--error">
@@ -106,23 +114,20 @@ export function PublicationPage({ collection }) {
           <article className="publication-page__article">
             <ArticleMedia key={id}>
               <header className="publication-page__header">
-                <p className="publication-page__meta">
-                  {item.version && <span>Версия {item.version}</span>}
-                  <span>
-                    {!isNews && 'Опубликовано '}
-                    <time dateTime={item.publishedAt}>
-                      {publicationDate.format(new Date(item.publishedAt))}
-                    </time>
-                  </span>
-                  {item.releaseDate && (
-                    <span>
-                      Выпуск{' '}
-                      <time dateTime={item.releaseDate}>
-                        {publicationDate.format(new Date(item.releaseDate))}
-                      </time>
-                    </span>
-                  )}
-                </p>
+                {!isNews && (
+                  <p className="publication-page__meta">
+                    {item.version && <span>Версия {item.version}</span>}
+                    <span>Опубликовано {publishedDate}</span>
+                    {item.releaseDate && (
+                      <span>
+                        Выпуск{' '}
+                        <time dateTime={item.releaseDate}>
+                          {publicationDate.format(new Date(item.releaseDate))}
+                        </time>
+                      </span>
+                    )}
+                  </p>
+                )}
                 {isNews && item.coverUrl && (
                   <ArticlePhoto
                     key={item.coverUrl}
