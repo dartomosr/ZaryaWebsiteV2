@@ -23,6 +23,7 @@
 | POST | `/api/auth/2fa/recovery-codes/rotate` | `rotateRecoveryCodes` | [foundation.yaml](../foundation.yaml) |
 | POST | `/api/auth/2fa/setup` | `startTwoFactorSetup` | [foundation.yaml](../foundation.yaml) |
 | POST | `/api/auth/2fa/setup/confirm` | `confirmTwoFactorSetup` | [foundation.yaml](../foundation.yaml) |
+| GET | `/api/auth/callback` | `completeKeycloakLogin` | [foundation.yaml](../foundation.yaml) |
 | GET | `/api/auth/csrf` | `getCsrfToken` | [foundation.yaml](../foundation.yaml) |
 | POST | `/api/auth/email/resend` | `resendVerificationEmail` | [foundation.yaml](../foundation.yaml) |
 | POST | `/api/auth/email/unverified-address` | `changeUnverifiedEmail` | [foundation.yaml](../foundation.yaml) |

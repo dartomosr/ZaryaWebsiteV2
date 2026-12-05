@@ -52,7 +52,10 @@ internal static class ApiErrors
         return statusCode switch
         {
             StatusCodes.Status400BadRequest => new ErrorResponseDto("INVALID_REQUEST", "The request parameters are invalid."),
+            StatusCodes.Status401Unauthorized => new ErrorResponseDto("UNAUTHORIZED", "Sign in to continue."),
+            StatusCodes.Status403Forbidden => new ErrorResponseDto("FORBIDDEN", "Access is forbidden."),
             StatusCodes.Status404NotFound => new ErrorResponseDto("NOT_FOUND", "The requested resource was not found."),
+            StatusCodes.Status429TooManyRequests => new ErrorResponseDto("TOO_MANY_REQUESTS", "Try again later."),
             StatusCodes.Status503ServiceUnavailable => new ErrorResponseDto("SERVICE_UNAVAILABLE", "The service is temporarily unavailable."),
             _ => new ErrorResponseDto("INTERNAL_ERROR", "An unexpected error occurred.")
         };

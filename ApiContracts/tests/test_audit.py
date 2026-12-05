@@ -53,20 +53,21 @@ class AuditTests(unittest.TestCase):
         self.assertIn('409', registration)
         self.assertIn('атомарно', registration)
 
-    def test_r04_login_reuses_one_field_without_bypassing_email_or_two_factor(self):
+    def test_login_starts_keycloak_without_accepting_credentials(self):
         schemas = self.bundle['components']['schemas']
-        self.assertEqual(set(schemas['LoginRequest']['properties']), {'login', 'password'})
-        for login in ('EXAMPLE_READER', 'reader@example.test'):
-            self.assertTrue(self.validator('LoginRequest').is_valid({'login':login,'password':'Example-only-9'}))
-        self.assertFalse(self.validator('LoginRequest').is_valid({'displayName':'Читатель','password':'Example-only-9'}))
-        rule = schemas['LoginRequest']['properties']['login']['description']
-        self.assertIn('Если содержит @, искать только по email', rule)
-        self.assertIn('иначе только по username', rule)
-        self.assertIn('Не использовать displayName', rule)
         self.assertEqual(set(schemas['DisplayNamePatch']['properties']), {'displayName'})
         operation = self.bundle['paths']['/api/auth/login']['post']
-        self.assertIn('email_verification_required', operation['description'])
-        self.assertIn('Пароль не означает прохождение 2FA', operation['description'])
+        self.assertNotIn('requestBody', operation)
+        launch = operation['responses']['200']['content']['application/json']['schema']
+        validator = Draft4Validator(launch)
+        self.assertTrue(validator.is_valid({'authorizationUrl': 'https://login.example.test/auth'}))
+        self.assertFalse(validator.is_valid({'login': 'reader', 'password': 'Example-only-9'}))
+        self.assertIn('PKCE', operation['description'])
+        callback = self.bundle['paths']['/api/auth/callback']['get']
+        self.assertIn('state', [p['name'] for p in callback['parameters'] if p.get('required')])
+        self.assertIn('Location', callback['responses']['302']['headers'])
+        self.assertIn('email_verification_required', schemas['AuthState']['enum'])
+        self.assertIn('two_factor_setup_required', schemas['AuthState']['enum'])
 
     def test_r04_owner_transfer_roles_and_existing_proof(self):
         schema = self.bundle['components']['schemas']['OwnerTransferRequest']
@@ -155,7 +156,7 @@ class AuditTests(unittest.TestCase):
 
     def test_rules_detect_undefined_required_property(self):
         b=copy.deepcopy(self.bundle)
-        b['components']['schemas']['LoginRequest']['required'].append('absent')
+        b['components']['schemas']['RegisterRequest']['required'].append('absent')
         self.assertTrue(any('required вне properties' in x for x in check_rules(b)))
 
     def test_rules_detect_case_insensitive_route_collision(self):

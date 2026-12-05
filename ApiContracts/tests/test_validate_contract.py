@@ -267,7 +267,8 @@ class ContractValidationTests(unittest.TestCase):
     def test_generated_index_contains_all_operations_and_correct_sources(self):
         index = build_index(self.documents)
         self.assertEqual(sum(line.startswith(('| GET |', '| POST |', '| PUT |', '| PATCH |', '| DELETE |'))
-                             for line in index.splitlines()), 121)
+                             for line in index.splitlines()), 122)
+        self.assertIn('| GET | `/api/auth/callback` | `completeKeycloakLogin` | [foundation.yaml]', index)
         self.assertIn('| GET | `/api/news` | `listPublicNews` | [core/news.yaml]', index)
         self.assertIn('| POST | `/api/cms/news` |', index)
         self.assertIn('| GET | `/api/cms/media/{mediaId}/content` | `getCmsMediaContent` | [core/media.yaml]', index)
@@ -293,9 +294,9 @@ class ContractValidationTests(unittest.TestCase):
 
     def test_three_zone_totals(self):
         bundle = build_contract(self.documents)
-        self.assertEqual(len(bundle['paths']), 104)
-        self.assertEqual(sum(len(item) for item in bundle['paths'].values()), 121)
-        self.assertEqual(len(bundle['components']['schemas']), 114)
+        self.assertEqual(len(bundle['paths']), 105)
+        self.assertEqual(sum(len(item) for item in bundle['paths'].values()), 122)
+        self.assertEqual(len(bundle['components']['schemas']), 113)
         self.assertEqual(len(self.documents[EXTENDED]['components']['schemas']), 18)
 
     def test_world_machine_only_exposes_text_and_supports_conditional_get(self):

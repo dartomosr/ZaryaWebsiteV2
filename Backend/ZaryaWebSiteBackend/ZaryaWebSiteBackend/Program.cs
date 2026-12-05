@@ -1,5 +1,6 @@
 using ZaryaWebSite.Application.Interfaces;
 using ZaryaWebSite.Application.News.Get;
+using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi;
 
@@ -16,6 +17,7 @@ public class Program
             options.InvalidModelStateResponseFactory = ApiErrors.InvalidRequest;
         });
         builder.Services.AddOpenApi();
+        builder.Services.AddWebsiteAuthentication(builder.Configuration, builder.Environment);
 
         builder.Services.AddCors(options =>
         {
@@ -48,7 +50,8 @@ public class Program
         app.UseStatusCodePages(status =>
         {
             var context = status.HttpContext;
-            return context.Response.StatusCode is StatusCodes.Status400BadRequest or StatusCodes.Status404NotFound
+            return context.Response.StatusCode is StatusCodes.Status400BadRequest or StatusCodes.Status401Unauthorized
+                or StatusCodes.Status403Forbidden or StatusCodes.Status404NotFound
                 ? ApiErrors.WriteAsync(context, context.Response.StatusCode)
                 : Task.CompletedTask;
         });
@@ -58,7 +61,9 @@ public class Program
             app.UseHttpsRedirection();
         }
 
+        app.UseAuthentication();
         app.UseAuthorization();
+        app.UseRateLimiter();
         app.MapControllers();
 
         app.Run();

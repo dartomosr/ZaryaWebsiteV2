@@ -10,13 +10,13 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/api': { target: 'http://localhost:5257', changeOrigin: true } },
+    proxy: { '/api': { target: 'http://localhost:5257' } },
   },
   preview: {
     host: '127.0.0.1',
     port: 6173,
     strictPort: true,
-    proxy: { '/api': { target: 'http://localhost:5257', changeOrigin: true } },
+    proxy: { '/api': { target: 'http://localhost:5257' } },
   },
   test: {
     environment: 'jsdom',

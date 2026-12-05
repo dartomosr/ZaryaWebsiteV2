@@ -44,8 +44,8 @@ paths:
       - Auth
       summary: Получить CSRF-токен
       operationId: getCsrfToken
-      description: Выдаёт токен, связанный с текущим анонимным либо авторизованным сеансом. При отсутствии
-        cookie создаёт безопасный анонимный сеанс. Ответ no-store.
+      description: Выдаёт токен, связанный с текущим анонимным либо авторизованным сеансом. Для анонимного
+        сеанса устанавливает отдельную cookie CSRF. Ответ no-store.
       x-contract-zone: foundation
       security: []
       responses:
@@ -161,30 +161,30 @@ paths:
     post:
       tags:
       - Auth
-      summary: Вход по email/уникальному username и паролю
+      summary: Начать вход по логину и паролю через Keycloak
       operationId: login
-      description: 'Успешный ответ отражает итоговый этап: active / email_verification_required / two_factor_required
-        / two_factor_setup_required. Пароль не означает прохождение 2FA. При смене идентификатора сессии
-        клиент запрашивает новый CSRF-токен. Поле login принимает username либо email: при наличии @ поиск
-        выполняется только по email, иначе только по username без учёта регистра ASCII. displayName не
-        используется для входа. При неподтверждённом email сохраняется email_verification_required.'
+      description: Браузер открывает authorizationUrl обычной навигацией. Пользователь вводит username
+        или email и пароль на странице Keycloak, затем проходит второй фактор, если он настроен. Сервер
+        запускает OpenID Connect Authorization Code с PKCE и завершает вход после callback. После возврата
+        клиент получает текущее состояние через GET /api/auth/session и запрашивает новый CSRF-токен.
       x-contract-zone: foundation
       security: []
       parameters:
       - $ref: '#/components/parameters/CsrfHeader'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LoginRequest'
       responses:
         '200':
-          description: Успешно
+          description: URL страницы входа Keycloak
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/SessionSnapshot'
+                type: object
+                additionalProperties: false
+                properties:
+                  authorizationUrl:
+                    type: string
+                    format: uri
+                required:
+                - authorizationUrl
           headers:
             Cache-Control:
               description: Не сохранять ответ в браузерных или общих кешах.
@@ -194,8 +194,6 @@ paths:
                 - no-store
         '400':
           $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
         '429':
           $ref: '#/components/responses/Error429'
         '500':
@@ -205,13 +203,56 @@ paths:
         '403':
           $ref: '#/components/responses/Error403'
       x-stability: proposed
+  /api/auth/callback:
+    get:
+      tags:
+      - Auth
+      summary: Завершить вход через Keycloak
+      operationId: completeKeycloakLogin
+      description: Keycloak возвращает code и state либо error и state. Сервер проверяет state, nonce
+        и обменивает одноразовый code с PKCE. При успехе устанавливает cookie zarya_session. Приложение
+        направляет браузер на страницу входа с итогом операции.
+      x-contract-zone: foundation
+      security: []
+      parameters:
+      - name: state
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: code
+        in: query
+        schema:
+          type: string
+      - name: error
+        in: query
+        schema:
+          type: string
+      responses:
+        '302':
+          description: Возврат на страницу входа
+          headers:
+            Location:
+              schema:
+                type: string
+                format: uri-reference
+            Cache-Control:
+              schema:
+                type: string
+                enum:
+                - no-store
+        '500':
+          $ref: '#/components/responses/Error500'
+      x-stability: proposed
   /api/auth/logout:
     post:
       tags:
       - Auth
       summary: Выйти из текущей сессии
       operationId: logout
-      description: Сервер отзывает текущую сессию/предавторизационное состояние и сбрасывает cookie.
+      description: Сервер отзывает текущую сессию сайта и сбрасывает cookie. Следующий вход запрашивает
+        пароль в Keycloak повторно.
       x-contract-zone: foundation
       security: []
       parameters:
@@ -7143,23 +7184,6 @@ components:
           type: string
       required:
       - status
-    LoginRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        login:
-          type: string
-          minLength: 1
-          description: Одно поле для username или email. Если содержит @, искать только по email; иначе
-            только по username без учёта регистра ASCII (A-Z приводятся к a-z). Не использовать displayName
-            и не пробовать второй способ поиска после неудачи. Email должен однозначно соответствовать
-            аккаунту по тем же правилам сравнения, что при регистрации и смене email.
-        password:
-          type: string
-          minLength: 1
-      required:
-      - login
-      - password
     EmailTokenRequest:
       type: object
       additionalProperties: false

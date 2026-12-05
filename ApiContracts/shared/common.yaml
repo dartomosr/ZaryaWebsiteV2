@@ -202,20 +202,6 @@ components:
           type: string
       required:
       - status
-    LoginRequest:
-      type: object
-      additionalProperties: false
-      properties:
-        login:
-          type: string
-          minLength: 1
-          description: Одно поле для username или email. Если содержит @, искать только по email; иначе только по username без учёта регистра ASCII (A-Z приводятся к a-z). Не использовать displayName и не пробовать второй способ поиска после неудачи. Email должен однозначно соответствовать аккаунту по тем же правилам сравнения, что при регистрации и смене email.
-        password:
-          type: string
-          minLength: 1
-      required:
-      - login
-      - password
     EmailTokenRequest:
       type: object
       additionalProperties: false

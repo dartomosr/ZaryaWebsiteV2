@@ -8,13 +8,12 @@ import {
 } from 'react-router';
 import { usePressKit } from '../entities/presskit/index.js';
 import { HomePage } from '../pages/home/index.js';
+import { LoginPage } from '../pages/login/ui/LoginPage.jsx';
 import { NewsPage } from '../pages/news/index.js';
 import { NotFoundPage } from '../pages/not-found/index.js';
 import { PressKitPage } from '../pages/presskit/index.js';
 import { PublicationPage } from '../pages/publication/index.js';
-import { SectionPlaceholderPage } from '../pages/section-placeholder/index.js';
 import { UpdatesPage } from '../pages/updates/index.js';
-import { placeholderSections } from '../shared/config/index.js';
 import { SiteLayout } from '../shared/ui/site-layout/index.js';
 
 export default function App() {
@@ -105,18 +104,10 @@ export default function App() {
               />
             }
           />
-          {placeholderSections.map(({ path, title, message }) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                <SectionPlaceholderPage
-                  title={title}
-                  message={message}
-                />
-              }
-            />
-          ))}
+          <Route
+            path="/login"
+            element={<LoginPage />}
+          />
           <Route
             path="*"
             element={<NotFoundPage />}
