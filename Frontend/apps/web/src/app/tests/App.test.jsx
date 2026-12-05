@@ -1,7 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';
 import { server } from '../../../../../mocks/server.js';
+import { MarkdownContent } from '../../shared/ui/markdown/MarkdownContent.jsx';
 import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';
 import App from '../App.jsx';
 test('главная показывает последние новости и общую навигацию', async () => {
@@ -101,7 +102,7 @@ test('карточка новости открывает статью с Markdow
   }
 });
 
-test('обложка и фото из Markdown открываются с подписями', async () => {
+test('единая галерея открывается на выбранном фото и листается в порядке статьи', async () => {
   renderWithProviders(<App />, '/news/telegram-43');
 
   const photo = await screen.findByRole('button', {
@@ -113,42 +114,118 @@ test('обложка и фото из Markdown открываются с под�
   expect(
     screen.getAllByRole('button', { name: /^Открыть фото:/ }),
   ).toHaveLength(7);
-  const gallery = [
-    { trigger: cover, caption: 'Год ЗАРИ в цифрах и эмоциях', id: 19 },
-    { trigger: photo, caption: 'Активность в канале за 2025 год', id: 20 },
-  ];
+  const dialog = screen.getByRole('dialog', { hidden: true });
+  // JSDOM does not implement native dialog controls.
+  Object.assign(dialog, {
+    showModal: () => dialog.setAttribute('open', ''),
+    close: () => {
+      dialog.removeAttribute('open');
+      fireEvent(dialog, new Event('close'));
+    },
+  });
+  const viewer = within(dialog);
 
-  for (const { trigger, caption, id } of gallery) {
-    const figure = trigger.closest('figure');
-    const dialog = figure?.querySelector('dialog');
-    if (!figure || !dialog) {
-      throw new Error('В блоке фотографии отсутствует диалог');
-    }
-    // JSDOM does not implement native dialog controls.
-    Object.assign(dialog, {
-      showModal: () => dialog.setAttribute('open', ''),
-      close: () => {
-        dialog.removeAttribute('open');
-        fireEvent(dialog, new Event('close'));
-      },
-    });
-
-    expect(within(figure).getByText(caption)).toBeVisible();
-    fireEvent.click(trigger);
-    expect(within(dialog).getByRole('img')).toHaveAttribute(
+  /** @param {number} position @param {number} id @param {string} caption @param {number} [total] */
+  function expectFrame(position, id, caption, total = 8) {
+    expect(viewer.getByRole('status')).toHaveTextContent(
+      `${position} / ${total}`,
+    );
+    expect(viewer.getByRole('img')).toHaveAttribute(
       'src',
       `http://localhost:3000/api/images/news-photo-${id}`,
     );
-    expect(within(dialog).getByText(caption)).toBeVisible();
-    fireEvent.click(dialog);
-    expect(dialog).not.toHaveAttribute('open');
-    expect(trigger).toHaveFocus();
+    expect(viewer.getByText(caption)).toBeVisible();
   }
+
+  expect(screen.getByText('Год ЗАРИ в цифрах и эмоциях')).toBeVisible();
+  expect(screen.getByText('Активность в канале за 2025 год')).toBeVisible();
+  fireEvent.click(photo);
+  expectFrame(2, 20, 'Активность в канале за 2025 год');
+  fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
+  expectFrame(1, 19, 'Год ЗАРИ в цифрах и эмоциях');
+  const previous = viewer.getByRole('button', { name: 'Предыдущий кадр' });
+  expect(previous).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(previous);
+  expectFrame(1, 19, 'Год ЗАРИ в цифрах и эмоциях');
+  fireEvent.click(viewer.getByRole('button', { name: 'Следующий кадр' }));
+  expectFrame(2, 20, 'Активность в канале за 2025 год');
+  fireEvent.click(dialog);
+  expect(dialog).not.toHaveAttribute('open');
+  expect(photo).toHaveFocus();
 
   const greeting = screen.getByRole('button', {
     name: /^Открыть фото: Логотип/,
   });
   expect(greeting.closest('figure')?.querySelector('figcaption')).toBeNull();
+  fireEvent.click(greeting);
+  expect(viewer.getByRole('status')).toHaveTextContent('8 / 8');
+  expect(
+    viewer.getByRole('button', { name: 'Следующий кадр' }),
+  ).toHaveAttribute('aria-disabled', 'true');
+  expect(dialog.querySelector('figcaption')).toBeNull();
+  fireEvent.click(viewer.getByRole('button', { name: 'Закрыть' }));
+  expect(greeting).toHaveFocus();
+  fireEvent.click(cover);
+  expectFrame(1, 19, 'Год ЗАРИ в цифрах и эмоциях');
+
+  fireEvent.error(viewer.getByRole('img'));
+  expect(viewer.getByText('Не удалось загрузить фото')).toBeVisible();
+  fireEvent.click(viewer.getByRole('button', { name: 'Закрыть' }));
+  fireEvent.click(cover);
+  expectFrame(1, 19, 'Год ЗАРИ в цифрах и эмоциях');
+
+  fireEvent.error(within(cover).getByRole('img'));
+  expect(
+    await viewer.findByText('Активность в канале за 2025 год'),
+  ).toBeVisible();
+  expectFrame(1, 20, 'Активность в канале за 2025 год', 7);
+  const selectedPhoto = viewer.getByRole('img');
+
+  fireEvent.error(within(greeting).getByRole('img'));
+  expect(await viewer.findByText('/ 6')).toBeVisible();
+  expect(viewer.getByRole('img')).toBe(selectedPhoto);
+  fireEvent.click(viewer.getByRole('button', { name: 'Закрыть' }));
+  expect(photo).toHaveFocus();
+});
+
+test('перерисовка Markdown сохраняет кнопку просмотра фотографии', async () => {
+  const image = '![Описание](/api/images/news-photo-20)';
+  const { rerender } = render(
+    <MarkdownContent articlePhotos>{image}</MarkdownContent>,
+  );
+  const photo = await screen.findByRole('button', {
+    name: 'Открыть фото: Описание',
+  });
+
+  rerender(
+    <MarkdownContent articlePhotos>
+      {image + '\n\nНовый абзац'}
+    </MarkdownContent>,
+  );
+
+  expect(screen.getByRole('button', { name: 'Открыть фото: Описание' })).toBe(
+    photo,
+  );
+  expect(screen.getByText('Новый абзац')).toBeVisible();
+});
+
+test('новость сохраняет начальный отступ блока кода в Markdown', async () => {
+  server.use(
+    http.get('http://localhost:3000/api/news/markdown', () =>
+      HttpResponse.json({
+        id: 'markdown',
+        title: 'Проверка Markdown',
+        summary: 'Анонс публикации.',
+        publishedAt: '2025-12-30T10:25:06Z',
+        coverUrl: null,
+        bodyMarkdown: '    SELECT 1;\n\nТекст статьи.',
+      }),
+    ),
+  );
+  renderWithProviders(<App />, '/news/markdown');
+
+  expect((await screen.findByText('SELECT 1;')).closest('pre')).toBeVisible();
+  expect(screen.getByText('Текст статьи.')).toBeVisible();
 });
 
 test('ссылка из статьи восстанавливает прокрутку и страницы ленты', async () => {

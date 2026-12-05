@@ -103,16 +103,8 @@
   position: absolute;
   z-index: -1;
   inset: 0;
-  background-image:
-    radial-gradient(circle at 16% 22%, #f6e6ff80 0.5px, transparent 1.1px),
-    radial-gradient(circle at 59% 71%, #f6e6ff5e 0.5px, transparent 1px),
-    radial-gradient(circle at 79% 42%, #f6e6ff4d 0.5px, transparent 1px),
-    radial-gradient(circle at 32% 67%, #47c3d18c 0.5px, transparent 1.4px);
-  background-size:
-    117px 163px,
-    173px 113px,
-    83px 131px,
-    311px 263px;
+  background-image: var(--zarya-starfield);
+  background-size: var(--zarya-starfield-size);
   mask-image: linear-gradient(transparent, #000 26% 82%, transparent);
   pointer-events: none;
   content: '';

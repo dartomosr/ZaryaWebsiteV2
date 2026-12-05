@@ -35,16 +35,7 @@
   inline-size: var(--star-size);
   block-size: var(--star-size);
   background: var(--star-color);
-  clip-path: polygon(
-    50% 0%,
-    63% 37%,
-    100% 50%,
-    63% 63%,
-    50% 100%,
-    37% 63%,
-    0% 50%,
-    37% 37%
-  );
+  clip-path: var(--zarya-star-shape);
 }
 
 .star-action__stars span:nth-child(1) {

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getNewsPublication } from '../../../entities/news/index.js';
@@ -6,9 +7,11 @@ import {
   LOAD_ERROR,
   publicationDate,
 } from '../../../shared/api/publication.js';
-import { ArticlePhoto } from '../../../shared/ui/article-photo/ArticlePhoto.jsx';
+import {
+  ArticleGallery,
+  ArticlePhoto,
+} from '../../../shared/ui/article-photo/index.js';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
-import { newsBody } from '../model/newsBody.js';
 import { NewsContinuation } from './NewsContinuation.jsx';
 import './publication-page.css';
 
@@ -46,7 +49,8 @@ export function PublicationPage({ collection }) {
   );
   const item = query.data;
   const isNews = collection === 'news';
-  const body = isNews && item ? newsBody(item) : item?.bodyMarkdown;
+  const body = item?.bodyMarkdown;
+  const ArticleMedia = isNews ? ArticleGallery : Fragment;
 
   /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
   function returnToNewsFeed(event) {
@@ -100,56 +104,58 @@ export function PublicationPage({ collection }) {
         {item === null && <h1>Публикация не найдена</h1>}
         {item && (
           <article className="publication-page__article">
-            <header className="publication-page__header">
-              <p className="publication-page__meta">
-                {item.version && <span>Версия {item.version}</span>}
-                <span>
-                  {!isNews && 'Опубликовано '}
-                  <time dateTime={item.publishedAt}>
-                    {publicationDate.format(new Date(item.publishedAt))}
-                  </time>
-                </span>
-                {item.releaseDate && (
+            <ArticleMedia key={id}>
+              <header className="publication-page__header">
+                <p className="publication-page__meta">
+                  {item.version && <span>Версия {item.version}</span>}
                   <span>
-                    Выпуск{' '}
-                    <time dateTime={item.releaseDate}>
-                      {publicationDate.format(new Date(item.releaseDate))}
+                    {!isNews && 'Опубликовано '}
+                    <time dateTime={item.publishedAt}>
+                      {publicationDate.format(new Date(item.publishedAt))}
                     </time>
                   </span>
+                  {item.releaseDate && (
+                    <span>
+                      Выпуск{' '}
+                      <time dateTime={item.releaseDate}>
+                        {publicationDate.format(new Date(item.releaseDate))}
+                      </time>
+                    </span>
+                  )}
+                </p>
+                {isNews && item.coverUrl && (
+                  <ArticlePhoto
+                    key={item.coverUrl}
+                    src={item.coverUrl}
+                    alt={item.coverAlt}
+                    caption={item.coverCaption}
+                    cover
+                  />
                 )}
-              </p>
-              {isNews && item.coverUrl && (
-                <ArticlePhoto
+                <h1>{item.title}</h1>
+                {(!isNews || !body) && (
+                  <p className="publication-page__summary">{item.summary}</p>
+                )}
+              </header>
+              {!isNews && item.coverUrl && (
+                <PublicationCover
                   key={item.coverUrl}
                   src={item.coverUrl}
-                  alt={item.coverAlt}
-                  caption={item.coverCaption}
-                  cover
                 />
               )}
-              <h1>{item.title}</h1>
-              {(!isNews || !body) && (
-                <p className="publication-page__summary">{item.summary}</p>
+              {body && (
+                <MarkdownContent articlePhotos={isNews}>{body}</MarkdownContent>
               )}
-            </header>
-            {!isNews && item.coverUrl && (
-              <PublicationCover
-                key={item.coverUrl}
-                src={item.coverUrl}
-              />
-            )}
-            {body && (
-              <MarkdownContent articlePhotos={isNews}>{body}</MarkdownContent>
-            )}
-            {item.sections?.map(({ title, markdown }) => (
-              <section
-                key={title}
-                className="publication-page__section"
-              >
-                <h2>{title}</h2>
-                <MarkdownContent>{markdown}</MarkdownContent>
-              </section>
-            ))}
+              {item.sections?.map(({ title, markdown }) => (
+                <section
+                  key={title}
+                  className="publication-page__section"
+                >
+                  <h2>{title}</h2>
+                  <MarkdownContent>{markdown}</MarkdownContent>
+                </section>
+              ))}
+            </ArticleMedia>
           </article>
         )}
         {isNews && item && <NewsContinuation id={id} />}

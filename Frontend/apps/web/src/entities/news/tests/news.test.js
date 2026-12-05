@@ -142,6 +142,7 @@ test('mock выдаёт обложку отдельным GET-запросом',
 
   expect(response.headers.get('content-type')).toBe('image/jpeg');
   expect((await response.arrayBuffer()).byteLength).toBeGreaterThan(0);
+  expect((await fetch(base + 'images/news-photo-30')).status).toBe(404);
 });
 test('неправильный JSON превращается в ошибку загрузки', async () => {
   server.use(

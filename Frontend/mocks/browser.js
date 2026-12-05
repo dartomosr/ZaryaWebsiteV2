@@ -13,7 +13,7 @@ const assets = import.meta.glob('./assets/*', {
 async function loadAsset(name) {
   const url = assets['./assets/' + name];
   if (typeof url !== 'string') {
-    throw new Error('Ресурс демонстрации отсутствует: ' + name);
+    return undefined;
   }
   const response = await fetch(url);
   if (!response.ok) {

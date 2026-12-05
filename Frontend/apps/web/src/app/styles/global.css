@@ -12,6 +12,22 @@
   --zarya-paper: #fffaf2;
   --zarya-muted: #c6bfb2;
   --zarya-line: #403b32;
+  --zarya-starfield:
+    radial-gradient(circle at 16% 22%, #f6e6ff80 0.5px, transparent 1.1px),
+    radial-gradient(circle at 59% 71%, #f6e6ff5e 0.5px, transparent 1px),
+    radial-gradient(circle at 79% 42%, #f6e6ff4d 0.5px, transparent 1px),
+    radial-gradient(circle at 32% 67%, #47c3d18c 0.5px, transparent 1.4px);
+  --zarya-starfield-size: 117px 163px, 173px 113px, 83px 131px, 311px 263px;
+  --zarya-star-shape: polygon(
+    50% 0%,
+    63% 37%,
+    100% 50%,
+    63% 63%,
+    50% 100%,
+    37% 63%,
+    0% 50%,
+    37% 37%
+  );
   --zarya-news-glow: radial-gradient(
     ellipse 66% 128% at 58% -28%,
     rgb(255 148 45 / 32%),

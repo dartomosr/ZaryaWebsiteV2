@@ -1,6 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
-import { newsArticles } from './news-fixtures.js';
 import { publicationResponse } from './publication.js';
 
 export const mediaFiles = new Map([
@@ -9,11 +8,9 @@ export const mediaFiles = new Map([
   ['mission', 'mission.webp'],
 ]);
 
-const newsPhotoIds = new Set(newsArticles.flatMap(({ photoIds }) => photoIds));
-
 export const previewSnapshot = 'zarya-preview';
 
-/** @typedef {(name: string) => Promise<ArrayBuffer>} LoadMockAsset */
+/** @typedef {(name: string) => Promise<ArrayBuffer | undefined>} LoadMockAsset */
 
 /**
  * @param {string} baseUrl
@@ -21,11 +18,14 @@ export const previewSnapshot = 'zarya-preview';
  * @param {string} scenario
  */
 export function mediaHandlers(baseUrl, loadAsset, scenario) {
-  const image = http.get(
+  const imageRoutes = new Set([
+    new URL('/api/images/:id', baseUrl).href,
     new URL('images/:id', baseUrl).href,
-    async ({ params }) => {
+  ]);
+  const images = Array.from(imageRoutes, (url) =>
+    http.get(url, async ({ params }) => {
       const id = typeof params.id === 'string' ? params.id : '';
-      const isNewsPhoto = newsPhotoIds.has(id);
+      const isNewsPhoto = /^news-photo-\d+$/.test(id);
       const name = isNewsPhoto ? id + '.jpg' : mediaFiles.get(id);
       if (!name || ['empty', 'error', 'network-error'].includes(scenario)) {
         return publicationResponse(scenario, undefined);
@@ -33,10 +33,14 @@ export function mediaHandlers(baseUrl, loadAsset, scenario) {
       if (scenario === 'slow') {
         await delay(1500);
       }
-      return new HttpResponse(await loadAsset(name), {
+      const bytes = await loadAsset(name);
+      if (!bytes) {
+        return publicationResponse(scenario, undefined);
+      }
+      return new HttpResponse(bytes, {
         headers: { 'Content-Type': isNewsPhoto ? 'image/jpeg' : 'image/webp' },
       });
-    },
+    }),
   );
   const archive = http.get(
     new URL('presskit/archive/:id', baseUrl).href,
@@ -51,6 +55,9 @@ export function mediaHandlers(baseUrl, loadAsset, scenario) {
         await delay(1500);
       }
       const bytes = await loadAsset('zarya-presskit-preview.zip');
+      if (!bytes) {
+        return publicationResponse(scenario, undefined);
+      }
       return new HttpResponse(bytes, {
         headers: {
           'Content-Type': 'application/zip',
@@ -62,5 +69,5 @@ export function mediaHandlers(baseUrl, loadAsset, scenario) {
       });
     },
   );
-  return [image, archive];
+  return [...images, archive];
 }

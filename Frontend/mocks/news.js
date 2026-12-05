@@ -5,19 +5,14 @@ import { publicationResponse } from './publication.js';
 
 /** @type {import('../apps/web/src/entities/news/api/news.contract.js').NewsSummaryDto[]} */
 export const news = newsArticles.map(
-  ({ id, title, summary, publishedAt, photoIds }) => ({
+  ({ id, title, summary, publishedAt, coverId }) => ({
     id,
     title,
     summary,
     publishedAt,
-    coverUrl: `/api/images/${photoIds[0] ?? 'news-without-cover'}`,
+    coverUrl: `/api/images/${coverId ?? 'news-without-cover'}`,
   }),
 );
-
-/** @param {string} baseUrl @param {string} photoId */
-function imageUrl(baseUrl, photoId) {
-  return new URL('images/' + photoId, baseUrl).href;
-}
 
 /**
  * @param {string} baseUrl
@@ -81,8 +76,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
     return HttpResponse.json(
       source.slice(offset, offset + pageSize).map((item) => ({
         ...item,
-        coverUrl: new URL('images/' + item.coverUrl.split('/').at(-1), baseUrl)
-          .href,
+        coverUrl: new URL(item.coverUrl, baseUrl).href,
       })),
     );
   });
@@ -97,7 +91,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
       title,
       summary,
       publishedAt,
-      photoIds: [coverId],
+      coverId,
       bodyMarkdown,
       coverAlt,
       coverCaption,
@@ -107,7 +101,9 @@ export function newsHandlers(baseUrl, scenario = 'default') {
       title,
       summary,
       publishedAt,
-      coverUrl: coverId ? imageUrl(baseUrl, coverId) : null,
+      coverUrl: coverId
+        ? new URL(`/api/images/${coverId}`, baseUrl).href
+        : null,
       bodyMarkdown,
       ...(coverAlt && { coverAlt }),
       ...(coverCaption && { coverCaption }),
