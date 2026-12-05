@@ -9,7 +9,9 @@ paths:
       - News
       operationId: getPublicImage
       summary: Публичное изображение по идентификатору
-      description: Возвращает байты опубликованного изображения. Физический путь файла клиенту не раскрывается.
+      description: Возвращает байты опубликованного изображения. Для файлов медиатеки id равен mediaId.
+        URL файла сохраняется при публикации. Изображение, доступное только в CMS, возвращает 404.
+        Физический путь файла клиенту не раскрывается.
       x-contract-zone: core
       security: []
       parameters:
@@ -103,8 +105,9 @@ paths:
       - SessionCookie: []
       parameters:
       - $ref: ../shared/common.yaml#/components/parameters/CsrfHeader
-      description: Сервер валидирует MIME по содержимому, размер и безопасный формат. Не публикует фото
-        автоматически.
+      description: Сервер валидирует MIME по содержимому, размер и безопасный формат. Возвращает постоянный
+        публичный URL файла. Загрузка сама по себе не публикует фото. До публикации CMS получает байты
+        через getCmsMediaContent.
       x-permitted-roles:
       - admin
       - owner
@@ -222,10 +225,11 @@ paths:
           minLength: 1
           maxLength: 128
       - $ref: ../shared/common.yaml#/components/parameters/CsrfHeader
-      description: 409, если файл где-либо используется, включая черновики. Молчаливой замены уже опубликованных
-        файлов нет. Учитываются также сохранённые редакции и ZIP-снимки. Проверка ссылок и отметка удаления
-        атомарны с публикацией; физическая очистка выполняется после commit и не удаляет закреплённые
-        файлы.
+      description: 409, если файл где-либо используется, включая черновики. Для новостей учитываются
+        обложки и изображения медиатеки, вставленные в bodyMarkdown, в том числе в сохранённых редакциях.
+        Молчаливой замены уже опубликованных файлов нет. Учитываются также ZIP-снимки. Проверка ссылок
+        и отметка удаления атомарны с сохранением черновика и публикацией; физическая очистка выполняется
+        после commit и не удаляет закреплённые файлы.
       x-permitted-roles:
       - admin
       - owner
@@ -260,12 +264,76 @@ paths:
         '503':
           $ref: ../shared/common.yaml#/components/responses/Error503
       x-stability: proposed
+  /api/cms/media/{mediaId}/content:
+    get:
+      tags:
+      - CMSMedia
+      operationId: getCmsMediaContent
+      summary: Получить изображение для предпросмотра в CMS
+      description: Возвращает байты файла из медиатеки, в том числе до его публикации. CMS использует
+        этот маршрут только для предпросмотра, сохраняя в Markdown постоянный публичный адрес.
+      x-contract-zone: core
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: mediaId
+        in: path
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      x-permitted-roles:
+      - admin
+      - owner
+      x-required-auth-states:
+      - active
+      responses:
+        '200':
+          description: Изображение
+          headers:
+            Cache-Control:
+              description: Не сохранять ответ в браузерных или общих кешах.
+              schema:
+                type: string
+                enum:
+                - no-store
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
+              schema:
+                type: string
+                format: binary
+        '400':
+          $ref: ../shared/common.yaml#/components/responses/Error400
+        '401':
+          $ref: ../shared/common.yaml#/components/responses/Error401
+        '403':
+          $ref: ../shared/common.yaml#/components/responses/Error403
+        '404':
+          $ref: ../shared/common.yaml#/components/responses/Error404
+        '429':
+          $ref: ../shared/common.yaml#/components/responses/Error429
+        '500':
+          $ref: ../shared/common.yaml#/components/responses/Error500
+        '503':
+          $ref: ../shared/common.yaml#/components/responses/Error503
+      x-stability: proposed
   /api/cms/media/{mediaId}/references:
     get:
       tags:
       - CMSMedia
       operationId: listMediaReferences
       summary: Публикации и черновики, использующие изображение
+      description: Для новостей показывает использование в обложке и в изображениях из bodyMarkdown
+        с указанием области использования, включая сохранённые редакции.
       x-contract-zone: core
       security:
       - SessionCookie: []
@@ -323,6 +391,8 @@ components:
         url:
           type: string
           format: uri
+          description: Постоянный абсолютный URL публичного маршрута GET /api/images/{id}, где id равен
+            идентификатору файла в медиатеке. До публикации файла используется защищённый предпросмотр.
         fileName:
           type: string
           minLength: 1

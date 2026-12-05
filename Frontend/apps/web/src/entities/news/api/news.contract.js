@@ -10,6 +10,8 @@
 
 /** @typedef {Omit<NewsSummaryDto, 'coverUrl'> & {
  *   coverUrl: string | null,
+ *   coverAlt?: string,
+ *   coverCaption?: string,
  *   bodyMarkdown?: string,
  * }} NewsPublication */
 

@@ -1,0 +1,111 @@
+.article-photo {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin: 0 auto;
+  color: #e7e1dc;
+}
+
+.article-photo__trigger {
+  display: block;
+  max-inline-size: 100%;
+  margin-inline: auto;
+  padding: 0;
+  border: 1px solid #8e639f;
+  background: #19171b;
+  cursor: zoom-in;
+  box-shadow: 0 1rem 2rem -1rem #070509;
+}
+
+.article-photo__trigger img {
+  display: block;
+  inline-size: auto;
+  block-size: auto;
+  max-inline-size: 100%;
+  max-block-size: min(64svh, 33rem);
+  object-fit: contain;
+}
+
+.article-photo__trigger:is(:hover, :focus-visible) {
+  border-color: #dfabf6;
+  box-shadow: 0 0 1rem color-mix(in srgb, var(--zarya-violet) 21%, transparent);
+}
+
+.article-photo > figcaption,
+.article-photo__unavailable {
+  padding-block-start: 0.6rem;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.article-photo-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  border: 0;
+  background: transparent;
+  color: var(--zarya-paper);
+}
+
+.article-photo-dialog::backdrop {
+  background: rgb(16 12 19 / 72%);
+  backdrop-filter: blur(3px);
+}
+
+.article-photo-dialog[open] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.article-photo-dialog__close {
+  justify-self: end;
+}
+
+.article-photo-dialog__figure {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-block-size: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.article-photo-dialog__figure img {
+  inline-size: 100%;
+  block-size: auto;
+  min-block-size: 0;
+  object-fit: contain;
+  pointer-events: auto;
+}
+
+.article-photo-dialog__caption {
+  flex: none;
+  max-inline-size: 60ch;
+  max-block-size: 25svh;
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: #19171b;
+  text-align: center;
+  pointer-events: auto;
+}
+
+html:has(.article-photo) {
+  scrollbar-gutter: stable;
+}
+
+html:has(.article-photo-dialog[open]) {
+  overflow: hidden;
+}

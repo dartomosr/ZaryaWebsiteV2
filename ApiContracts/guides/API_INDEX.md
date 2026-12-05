@@ -174,6 +174,7 @@
 | POST | `/api/cms/media` | `uploadMedia` | [core/media.yaml](../core/media.yaml) |
 | DELETE | `/api/cms/media/{mediaId}` | `deleteCmsMedia` | [core/media.yaml](../core/media.yaml) |
 | GET | `/api/cms/media/{mediaId}` | `getCmsMedia` | [core/media.yaml](../core/media.yaml) |
+| GET | `/api/cms/media/{mediaId}/content` | `getCmsMediaContent` | [core/media.yaml](../core/media.yaml) |
 | GET | `/api/cms/media/{mediaId}/references` | `listMediaReferences` | [core/media.yaml](../core/media.yaml) |
 | GET | `/api/images/{id}` | `getPublicImage` | [core/media.yaml](../core/media.yaml) |
 

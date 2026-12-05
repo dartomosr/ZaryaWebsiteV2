@@ -87,7 +87,15 @@ export async function getNewsPublication(id, signal) {
     if (!isText(item.bodyMarkdown)) {
       throw new Error(LOAD_ERROR);
     }
-    return { ...card, bodyMarkdown: item.bodyMarkdown };
+    const publication = { ...card, bodyMarkdown: item.bodyMarkdown };
+    if (card.coverUrl === null) {
+      return publication;
+    }
+    return {
+      ...publication,
+      ...(isText(item.coverAlt) && { coverAlt: item.coverAlt }),
+      ...(isText(item.coverCaption) && { coverCaption: item.coverCaption }),
+    };
   }
   return card;
 }

@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { getNewsPublication } from '../../../entities/news/index.js';
@@ -7,6 +6,7 @@ import {
   LOAD_ERROR,
   publicationDate,
 } from '../../../shared/api/publication.js';
+import { ArticlePhoto } from '../../../shared/ui/article-photo/ArticlePhoto.jsx';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
 import { newsBody } from '../model/newsBody.js';
 import { NewsContinuation } from './NewsContinuation.jsx';
@@ -18,6 +18,8 @@ import './publication-page.css';
  *   summary: string,
  *   publishedAt: string,
  *   coverUrl: string | null,
+ *   coverAlt?: string,
+ *   coverCaption?: string,
  *   version?: string | null,
  *   releaseDate?: string | null,
  *   bodyMarkdown?: string,
@@ -117,9 +119,12 @@ export function PublicationPage({ collection }) {
                 )}
               </p>
               {isNews && item.coverUrl && (
-                <NewsCover
+                <ArticlePhoto
                   key={item.coverUrl}
                   src={item.coverUrl}
+                  alt={item.coverAlt}
+                  caption={item.coverCaption}
+                  cover
                 />
               )}
               <h1>{item.title}</h1>
@@ -134,7 +139,7 @@ export function PublicationPage({ collection }) {
               />
             )}
             {body && (
-              <MarkdownContent wideMedia={isNews}>{body}</MarkdownContent>
+              <MarkdownContent articlePhotos={isNews}>{body}</MarkdownContent>
             )}
             {item.sections?.map(({ title, markdown }) => (
               <section
@@ -164,59 +169,5 @@ function PublicationCover({ src }) {
         event.currentTarget.hidden = true;
       }}
     />
-  );
-}
-
-/** @param {{ src: string }} props */
-function NewsCover({ src }) {
-  const triggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
-  const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null));
-  const [isWide, setIsWide] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  if (failed) {
-    return null;
-  }
-
-  return (
-    <>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="publication-page__cover-trigger"
-        data-wide={isWide}
-        aria-label="Открыть обложку на весь экран"
-        aria-haspopup="dialog"
-        onClick={() => dialogRef.current?.showModal()}
-      >
-        <img
-          src={src}
-          alt=""
-          onLoad={({ currentTarget: image }) => {
-            setIsWide(image.naturalWidth >= image.naturalHeight * 1.65);
-          }}
-          onError={() => setFailed(true)}
-        />
-      </button>
-      <dialog
-        ref={dialogRef}
-        className="publication-cover-dialog"
-        aria-label="Обложка новости"
-        onClose={() => triggerRef.current?.focus({ preventScroll: true })}
-      >
-        <form method="dialog">
-          <button
-            type="submit"
-            className="button button--outline"
-          >
-            Закрыть
-          </button>
-        </form>
-        <img
-          src={src}
-          alt=""
-        />
-      </dialog>
-    </>
   );
 }

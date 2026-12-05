@@ -89,6 +89,9 @@ components:
         bodyMarkdown:
           type: string
           minLength: 1
+          description: Markdown опубликованной статьи. Пути изображений медиатеки /api/images/{mediaId}
+            разрешаются относительно origin API. Подпись отдельного изображения хранится в необязательном
+            Markdown title этого изображения.
         coverUrl:
           oneOf:
           - type: string
@@ -97,6 +100,14 @@ components:
             nullable: true
             enum:
             - null
+        coverAlt:
+          type: string
+          minLength: 1
+          description: Необязательное альтернативное описание обложки обычным текстом. Без обложки поле отсутствует.
+        coverCaption:
+          type: string
+          minLength: 1
+          description: Необязательная видимая подпись обложки обычным текстом. Без обложки поле отсутствует.
         publishedAt:
           type: string
           format: date-time

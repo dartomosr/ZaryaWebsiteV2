@@ -272,6 +272,11 @@
       "after": "Одно поле для username или email. Если содержит @, искать только по email; иначе только по username без учёта регистра ASCII (A-Z приводятся к a-z). Не использовать displayName и не пробовать второй способ поиска после неудачи. Email должен однозначно соответствовать аккаунту по тем же правилам сравнения, что при регистрации и смене email."
     },
     {
+      "path": "/components/schemas/MediaAsset/properties/url/description",
+      "kind": "added",
+      "after": "Постоянный абсолютный URL публичного маршрута GET /api/images/{id}, где id равен идентификатору файла в медиатеке. До публикации файла используется защищённый предпросмотр."
+    },
+    {
       "path": "/components/schemas/MediaReference/description",
       "kind": "added",
       "after": "title может быть пустым для неполного черновика. scope=revision/archive защищает ссылки истории и закреплённых ZIP от очистки."
@@ -372,6 +377,58 @@
           "coverPartId",
           "publishedAt"
         ]
+      }
+    },
+    {
+      "path": "/components/schemas/NewsContent/description",
+      "kind": "changed",
+      "before": "Содержательные поля; Markdown очищается сервером при отображении, mediaId только из медиатеки.",
+      "after": "Содержательные поля; Markdown очищается сервером при отображении, coverMediaId берётся из медиатеки. Описание и подпись относятся к обложке этой новости."
+    },
+    {
+      "path": "/components/schemas/NewsContent/properties/bodyMarkdown/description",
+      "kind": "added",
+      "after": "Markdown с публичными адресами изображений, сохранёнными в черновике."
+    },
+    {
+      "path": "/components/schemas/NewsContent/properties/coverAlt",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательное альтернативное описание обложки обычным текстом."
+      }
+    },
+    {
+      "path": "/components/schemas/NewsContent/properties/coverCaption",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательная видимая подпись обложки обычным текстом."
+      }
+    },
+    {
+      "path": "/components/schemas/NewsDraftContent/properties/bodyMarkdown/description",
+      "kind": "added",
+      "after": "CMS вставляет MediaAsset.url или путь /api/images/{mediaId} относительно origin API. Сервер извлекает ссылки из разобранных Markdown-изображений и учитывает те, которые указывают на этот публичный маршрут данного API. Неизвестный mediaId в таком изображении даёт 422 при сохранении. Для предпросмотра CMS загружает эти изображения через getCmsMediaContent, сохраняя исходные адреса в тексте. Подпись отдельного изображения задаётся необязательным title с помощью синтаксиса ![Описание](URL \"Подпись\")."
+    },
+    {
+      "path": "/components/schemas/NewsDraftContent/properties/coverAlt",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательное альтернативное описание обложки обычным текстом."
+      }
+    },
+    {
+      "path": "/components/schemas/NewsDraftContent/properties/coverCaption",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательная видимая подпись обложки обычным текстом."
       }
     },
     {
@@ -556,6 +613,29 @@
           }
         }
       ]
+    },
+    {
+      "path": "/components/schemas/PublishedNews/properties/bodyMarkdown/description",
+      "kind": "added",
+      "after": "Markdown опубликованной статьи. Пути изображений медиатеки /api/images/{mediaId} разрешаются относительно origin API. Подпись отдельного изображения хранится в необязательном Markdown title этого изображения."
+    },
+    {
+      "path": "/components/schemas/PublishedNews/properties/coverAlt",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательное альтернативное описание обложки обычным текстом. Без обложки поле отсутствует."
+      }
+    },
+    {
+      "path": "/components/schemas/PublishedNews/properties/coverCaption",
+      "kind": "added",
+      "after": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Необязательная видимая подпись обложки обычным текстом. Без обложки поле отсутствует."
+      }
     },
     {
       "path": "/components/schemas/RegisterRequest/description",
@@ -1942,6 +2022,12 @@
       "after": "proposed"
     },
     {
+      "path": "/paths/~1api~1cms~1media/post/description",
+      "kind": "changed",
+      "before": "Сервер валидирует MIME по содержимому, размер и безопасный формат. Не публикует фото автоматически.",
+      "after": "Сервер валидирует MIME по содержимому, размер и безопасный формат. Возвращает постоянный публичный URL файла. Загрузка сама по себе не публикует фото. До публикации CMS получает байты через getCmsMediaContent."
+    },
+    {
       "path": "/paths/~1api~1cms~1media/post/requestBody/content/multipart~1form-data/schema/additionalProperties",
       "kind": "added",
       "after": false
@@ -1970,7 +2056,7 @@
       "path": "/paths/~1api~1cms~1media~1{mediaId}/delete/description",
       "kind": "changed",
       "before": "409, если файл где-либо используется, включая черновики. Молчаливой замены уже опубликованных файлов нет.",
-      "after": "409, если файл где-либо используется, включая черновики. Молчаливой замены уже опубликованных файлов нет. Учитываются также сохранённые редакции и ZIP-снимки. Проверка ссылок и отметка удаления атомарны с публикацией; физическая очистка выполняется после commit и не удаляет закреплённые файлы."
+      "after": "409, если файл где-либо используется, включая черновики. Для новостей учитываются обложки и изображения медиатеки, вставленные в bodyMarkdown, в том числе в сохранённых редакциях. Молчаливой замены уже опубликованных файлов нет. Учитываются также ZIP-снимки. Проверка ссылок и отметка удаления атомарны с сохранением черновика и публикацией; физическая очистка выполняется после commit и не удаляет закреплённые файлы."
     },
     {
       "path": "/paths/~1api~1cms~1media~1{mediaId}/delete/responses/204/headers",
@@ -2020,6 +2106,108 @@
       "after": "proposed"
     },
     {
+      "path": "/paths/~1api~1cms~1media~1{mediaId}~1content",
+      "kind": "added",
+      "after": {
+        "get": {
+          "tags": [
+            "CMSMedia"
+          ],
+          "operationId": "getCmsMediaContent",
+          "summary": "Получить изображение для предпросмотра в CMS",
+          "description": "Возвращает байты файла из медиатеки, в том числе до его публикации. CMS использует этот маршрут только для предпросмотра, сохраняя в Markdown постоянный публичный адрес.",
+          "x-contract-zone": "core",
+          "security": [
+            {
+              "SessionCookie": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "mediaId",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              }
+            }
+          ],
+          "x-permitted-roles": [
+            "admin",
+            "owner"
+          ],
+          "x-required-auth-states": [
+            "active"
+          ],
+          "responses": {
+            "200": {
+              "description": "Изображение",
+              "headers": {
+                "Cache-Control": {
+                  "description": "Не сохранять ответ в браузерных или общих кешах.",
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                }
+              },
+              "content": {
+                "image/jpeg": {
+                  "schema": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "image/png": {
+                  "schema": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "image/webp": {
+                  "schema": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            },
+            "400": {
+              "$ref": "#/components/responses/Error400"
+            },
+            "401": {
+              "$ref": "#/components/responses/Error401"
+            },
+            "403": {
+              "$ref": "#/components/responses/Error403"
+            },
+            "404": {
+              "$ref": "#/components/responses/Error404"
+            },
+            "429": {
+              "$ref": "#/components/responses/Error429"
+            },
+            "500": {
+              "$ref": "#/components/responses/Error500"
+            },
+            "503": {
+              "$ref": "#/components/responses/Error503"
+            }
+          },
+          "x-stability": "proposed"
+        }
+      }
+    },
+    {
+      "path": "/paths/~1api~1cms~1media~1{mediaId}~1references/get/description",
+      "kind": "added",
+      "after": "Для новостей показывает использование в обложке и в изображениях из bodyMarkdown с указанием области использования, включая сохранённые редакции."
+    },
+    {
       "path": "/paths/~1api~1cms~1media~1{mediaId}~1references/get/responses/200/headers",
       "kind": "added",
       "after": {
@@ -2066,6 +2254,12 @@
       "path": "/paths/~1api~1cms~1news/get/x-stability",
       "kind": "added",
       "after": "proposed"
+    },
+    {
+      "path": "/paths/~1api~1cms~1news/post/description",
+      "kind": "changed",
+      "before": "Создаёт не опубликованную запись. Даже если содержимое полное, публикации без явного действия нет.",
+      "after": "Создаёт не опубликованную запись. Даже если содержимое полное, публикации без явного действия нет. Ссылки на файлы медиатеки проверяются и учитываются при сохранении черновика."
     },
     {
       "path": "/paths/~1api~1cms~1news/post/responses/201/headers/Cache-Control",
@@ -2354,7 +2548,7 @@
       "path": "/paths/~1api~1cms~1news~1{newsId}~1draft/put/description",
       "kind": "changed",
       "before": "Если материал опубликован, изменяется только draft; посетители видят прежнюю редакцию. Сервер возвращает обновлённый editVersion.",
-      "after": "Если материал опубликован, изменяется только draft; посетители видят прежнюю редакцию. Сервер возвращает обновлённый editVersion. PUT полностью заменяет рабочий черновик переданным объектом; пропущенные поля удаляются из черновика, а не сливаются с прежними. Публичная версия не меняется. Для scheduled сначала отменить расписание; иначе 409. Это предотвращает публикацию правок, не прошедших явное подтверждение."
+      "after": "Если материал опубликован, изменяется только draft; посетители видят прежнюю редакцию. Сервер возвращает обновлённый editVersion. PUT полностью заменяет рабочий черновик переданным объектом; пропущенные поля удаляются из черновика, а не сливаются с прежними. Публичная версия не меняется. Для scheduled сначала отменить расписание; иначе 409. Это предотвращает публикацию правок, не прошедших явное подтверждение. Ссылки нового черновика на файлы медиатеки проверяются и учитываются при его сохранении."
     },
     {
       "path": "/paths/~1api~1cms~1news~1{newsId}~1draft/put/parameters",
@@ -2522,7 +2716,7 @@
       "path": "/paths/~1api~1cms~1news~1{newsId}~1publish/post/description",
       "kind": "changed",
       "before": "Нужен черновик. mode=now: атомарно заменяет публичный снимок; mode=schedule: планирует первую публикацию неопубликованной записи. Исходная дата публикации уже публиковавшейся записи сохраняется. Запланированный материал до срока не виден.",
-      "after": "Нужен черновик. mode=now: атомарно заменяет публичный снимок; mode=schedule: планирует первую публикацию неопубликованной записи. Исходная дата публикации уже публиковавшейся записи сохраняется. Запланированный материал до срока не виден. При отсутствующем черновике или несовместимом состоянии 409. Планировщик перед commit повторно проверяет status, срок и редакторскую версию; конкурирующее снятие/корзина отменяет устаревшую задачу. Коммит повышает editVersion и создаёт ровно одну редакцию. Повтор со старым If-Match даёт 412; после тайм-аута сначала GET текущего состояния."
+      "after": "Нужен черновик. mode=now: атомарно заменяет публичный снимок; mode=schedule: планирует первую публикацию неопубликованной записи. Исходная дата публикации уже публиковавшейся записи сохраняется. Запланированный материал до срока не виден. При отсутствующем черновике или несовместимом состоянии 409. Планировщик перед commit повторно проверяет status, срок и редакторскую версию; конкурирующее снятие/корзина отменяет устаревшую задачу. Коммит повышает editVersion и создаёт ровно одну редакцию. Повтор со старым If-Match даёт 412; после тайм-аута сначала GET текущего состояния. Запрос проверяет наличие всех файлов медиатеки в обложке и bodyMarkdown и возвращает 422 при недоступной ссылке. Планировщик повторяет эту проверку перед коммитом. Публичный снимок и доступ к его изображениям обновляются атомарно. При публикации Markdown и URL изображений сохраняются."
     },
     {
       "path": "/paths/~1api~1cms~1news~1{newsId}~1publish/post/parameters",
@@ -4591,7 +4785,7 @@
           ],
           "operationId": "getPublicImage",
           "summary": "Публичное изображение по идентификатору",
-          "description": "Возвращает байты опубликованного изображения. Физический путь файла клиенту не раскрывается.",
+          "description": "Возвращает байты опубликованного изображения. Для файлов медиатеки id равен mediaId. URL файла сохраняется при публикации. Изображение, доступное только в CMS, возвращает 404. Физический путь файла клиенту не раскрывается.",
           "x-contract-zone": "core",
           "security": [],
           "parameters": [

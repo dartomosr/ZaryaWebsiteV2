@@ -101,6 +101,56 @@ test('карточка новости открывает статью с Markdow
   }
 });
 
+test('обложка и фото из Markdown открываются с подписями', async () => {
+  renderWithProviders(<App />, '/news/telegram-43');
+
+  const photo = await screen.findByRole('button', {
+    name: /^Открыть фото: На карточке/,
+  });
+  const cover = screen.getByRole('button', {
+    name: /^Открыть обложку: Фейерверк/,
+  });
+  expect(
+    screen.getAllByRole('button', { name: /^Открыть фото:/ }),
+  ).toHaveLength(7);
+  const gallery = [
+    { trigger: cover, caption: 'Год ЗАРИ в цифрах и эмоциях', id: 19 },
+    { trigger: photo, caption: 'Активность в канале за 2025 год', id: 20 },
+  ];
+
+  for (const { trigger, caption, id } of gallery) {
+    const figure = trigger.closest('figure');
+    const dialog = figure?.querySelector('dialog');
+    if (!figure || !dialog) {
+      throw new Error('В блоке фотографии отсутствует диалог');
+    }
+    // JSDOM does not implement native dialog controls.
+    Object.assign(dialog, {
+      showModal: () => dialog.setAttribute('open', ''),
+      close: () => {
+        dialog.removeAttribute('open');
+        fireEvent(dialog, new Event('close'));
+      },
+    });
+
+    expect(within(figure).getByText(caption)).toBeVisible();
+    fireEvent.click(trigger);
+    expect(within(dialog).getByRole('img')).toHaveAttribute(
+      'src',
+      `http://localhost:3000/api/images/news-photo-${id}`,
+    );
+    expect(within(dialog).getByText(caption)).toBeVisible();
+    fireEvent.click(dialog);
+    expect(dialog).not.toHaveAttribute('open');
+    expect(trigger).toHaveFocus();
+  }
+
+  const greeting = screen.getByRole('button', {
+    name: /^Открыть фото: Логотип/,
+  });
+  expect(greeting.closest('figure')?.querySelector('figcaption')).toBeNull();
+});
+
 test('ссылка из статьи восстанавливает прокрутку и страницы ленты', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   vi.stubGlobal('scrollY', 1600);

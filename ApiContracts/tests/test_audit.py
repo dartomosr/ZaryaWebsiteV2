@@ -247,8 +247,12 @@ class AuditTests(unittest.TestCase):
             for method,op in item.items():
                 for key in ('security','x-permitted-roles','x-required-auth-states'):
                     self.assertEqual(op.get(key),current['paths'][path][method].get(key))
-        self.assertEqual(b['components']['schemas']['PublishedNews'],
-                         current['components']['schemas']['PublishedNews'])
+        published_news = copy.deepcopy(current['components']['schemas']['PublishedNews'])
+        for field in ('coverAlt', 'coverCaption'):
+            self.assertNotIn(field, published_news['required'])
+            del published_news['properties'][field]
+        del published_news['properties']['bodyMarkdown']['description']
+        self.assertEqual(b['components']['schemas']['PublishedNews'], published_news)
 
 
 if __name__=='__main__': unittest.main()

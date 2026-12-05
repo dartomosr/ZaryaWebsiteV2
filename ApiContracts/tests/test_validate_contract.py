@@ -110,6 +110,36 @@ class ContractValidationTests(unittest.TestCase):
         self.assertEqual(set(media['responses']['200']['content']), {
             'image/jpeg', 'image/png', 'image/webp'})
 
+    def test_cms_media_preview_requires_session_and_disables_caching(self):
+        paths = self.documents['core/media.yaml']['paths']
+        preview = paths['/api/cms/media/{mediaId}/content']['get']
+        response = preview['responses']['200']
+
+        self.assertEqual(preview['security'], [{'SessionCookie': []}])
+        self.assertEqual(set(preview['x-permitted-roles']), {'admin', 'owner'})
+        self.assertEqual(preview['x-required-auth-states'], ['active'])
+        self.assertEqual(response['headers']['Cache-Control']['schema']['enum'], ['no-store'])
+        self.assertEqual(response['content'], paths['/api/images/{id}']['get']['responses']['200']['content'])
+
+    def test_cover_metadata_is_optional_in_draft_revision_and_public_news(self):
+        schemas = self.documents['core.yaml']['components']['schemas']
+        article = {'title': 'Заголовок', 'summary': 'Анонс', 'bodyMarkdown': 'Текст'}
+        metadata = {'coverAlt': 'Описание', 'coverCaption': 'Подпись'}
+        examples = {
+            'NewsDraftContent': {'coverMediaId': 'image-id'},
+            'NewsContent': {**article, 'coverMediaId': 'image-id'},
+            'PublishedNews': {
+                **article, 'id': 'article-id', 'coverUrl': 'https://example.test/api/images/image-id',
+                'publishedAt': '2025-12-30T10:25:06Z', 'editedAt': None, 'commentsEnabled': False,
+            },
+        }
+        for name, example in examples.items():
+            with self.subTest(schema=name):
+                validator = Draft4Validator(json_schema(schemas[name]))
+                self.assertTrue(validator.is_valid(example))
+                self.assertTrue(validator.is_valid({**example, **metadata}))
+                self.assertFalse(validator.is_valid({**example, 'coverCaption': ''}))
+
     def test_schema_and_tag_drift_are_detected(self):
         self.documents['openapi.yaml']['components']['schemas']['NewsResponse']['required'] = []
         self.documents['openapi.yaml']['tags'] = []
@@ -237,9 +267,10 @@ class ContractValidationTests(unittest.TestCase):
     def test_generated_index_contains_all_operations_and_correct_sources(self):
         index = build_index(self.documents)
         self.assertEqual(sum(line.startswith(('| GET |', '| POST |', '| PUT |', '| PATCH |', '| DELETE |'))
-                             for line in index.splitlines()), 120)
+                             for line in index.splitlines()), 121)
         self.assertIn('| GET | `/api/news` | `listPublicNews` | [core/news.yaml]', index)
         self.assertIn('| POST | `/api/cms/news` |', index)
+        self.assertIn('| GET | `/api/cms/media/{mediaId}/content` | `getCmsMediaContent` | [core/media.yaml]', index)
 
     def test_loader_can_rebuild_when_generated_files_are_missing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -262,8 +293,8 @@ class ContractValidationTests(unittest.TestCase):
 
     def test_three_zone_totals(self):
         bundle = build_contract(self.documents)
-        self.assertEqual(len(bundle['paths']), 103)
-        self.assertEqual(sum(len(item) for item in bundle['paths'].values()), 120)
+        self.assertEqual(len(bundle['paths']), 104)
+        self.assertEqual(sum(len(item) for item in bundle['paths'].values()), 121)
         self.assertEqual(len(bundle['components']['schemas']), 114)
         self.assertEqual(len(self.documents[EXTENDED]['components']['schemas']), 18)
 

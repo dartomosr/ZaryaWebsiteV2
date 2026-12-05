@@ -92,22 +92,25 @@ export function newsHandlers(baseUrl, scenario = 'default') {
     if (!article) {
       return publicationResponse(scenario, undefined);
     }
-    const { id, title, summary, publishedAt, photoIds, bodyMarkdown } = article;
-    const [coverId, ...otherPhotos] = photoIds;
-    const paragraphs = [
+    const {
+      id,
+      title,
+      summary,
+      publishedAt,
+      photoIds: [coverId],
       bodyMarkdown,
-      ...otherPhotos.map(
-        (photoId, index) =>
-          `![Фото из публикации ${index + 2}](${imageUrl(baseUrl, photoId)})`,
-      ),
-    ];
+      coverAlt,
+      coverCaption,
+    } = article;
     return publicationResponse(scenario, {
       id,
       title,
       summary,
       publishedAt,
       coverUrl: coverId ? imageUrl(baseUrl, coverId) : null,
-      bodyMarkdown: paragraphs.join('\n\n'),
+      bodyMarkdown,
+      ...(coverAlt && { coverAlt }),
+      ...(coverCaption && { coverCaption }),
       editedAt: null,
       commentsEnabled: false,
     });
