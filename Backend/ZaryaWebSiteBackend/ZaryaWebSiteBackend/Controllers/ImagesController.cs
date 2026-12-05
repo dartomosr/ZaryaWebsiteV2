@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.StaticFiles;
@@ -5,25 +6,21 @@ using ZaryaWebSite.Application.Images.Get;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
-[ApiController, Route("Api/[controller]")]
+[ApiController, Route("api/images")]
 public class ImagesController(ISender sender) : ControllerBase
 {
+    internal const string PublicImageRoute = "PublicImage";
     private static readonly FileExtensionContentTypeProvider ContentTypeProvider = new();
 
-    [HttpGet("{imageId:int}")]
-    public async Task<IActionResult> GetImage(int imageId)
+    [HttpGet("{id}", Name = PublicImageRoute)]
+    public async Task<IActionResult> GetImage(
+        [StringLength(128, MinimumLength = 1)] string id, CancellationToken cancellationToken)
     {
-        string imagePath;
-        try
-        {
-            imagePath = await sender.Send(new GetImageQuery(imageId));
-        }
-        catch (FileNotFoundException)
+        var imagePath = await sender.Send(new GetImageQuery(id), cancellationToken);
+        if (imagePath is null || !ContentTypeProvider.TryGetContentType(imagePath, out var contentType))
         {
             return NotFound();
         }
-
-        var contentType = ContentTypeProvider.TryGetContentType(imagePath, out var detectedContentType) ? detectedContentType : "application/octet-stream";
 
         return PhysicalFile(imagePath, contentType);
     }

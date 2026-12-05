@@ -1,6 +1,5 @@
 using ZaryaWebSite.Application.Interfaces;
 using ZaryaWebSite.Application.News.Get;
-using ZaryaWebSite.ImageProvider;
 
 namespace ZaryaWebSite.WebApi;
 
@@ -11,7 +10,11 @@ public class Program
         var builder = WebApplication.CreateBuilder(args);
         var imageStoragePath = builder.Configuration["ImageStorage:Path"] ?? Path.Combine("Storage", "Images");
         builder.Configuration["ImageStorage:Path"] = Path.GetFullPath(imageStoragePath, builder.Environment.ContentRootPath);
-        builder.Services.AddControllers();
+        builder.Services.AddControllers().ConfigureApiBehaviorOptions(options =>
+        {
+            options.SuppressMapClientErrors = true;
+            options.InvalidModelStateResponseFactory = ApiErrors.InvalidRequest;
+        });
         builder.Services.AddOpenApi();
 
         builder.Services.AddCors(options =>
@@ -41,7 +44,20 @@ public class Program
             app.MapOpenApi();
         }
 
-        app.UseHttpsRedirection();
+        app.Use(ApiErrors.HandleExceptionsAsync);
+        app.UseStatusCodePages(status =>
+        {
+            var context = status.HttpContext;
+            return context.Response.StatusCode is StatusCodes.Status400BadRequest or StatusCodes.Status404NotFound
+                ? ApiErrors.WriteAsync(context, context.Response.StatusCode)
+                : Task.CompletedTask;
+        });
+
+        if (!app.Environment.IsDevelopment())
+        {
+            app.UseHttpsRedirection();
+        }
+
         app.UseAuthorization();
         app.MapControllers();
 
