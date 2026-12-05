@@ -76,6 +76,15 @@ export function PublicationPage({ collection }) {
 
   const openedFromNewsFeed =
     collection === 'news' && state?.fromNewsFeed === true;
+  const backLink = (
+    <Link
+      className="publication-page__back"
+      to={'/' + collection}
+      onClick={openedFromNewsFeed ? returnToNewsFeed : undefined}
+    >
+      <span aria-hidden="true">←</span> {backLabel}
+    </Link>
+  );
 
   return (
     <main
@@ -86,16 +95,9 @@ export function PublicationPage({ collection }) {
       tabIndex={-1}
     >
       <div className="container publication-page__inner">
-        <div className="publication-page__navigation">
-          <Link
-            className="publication-page__back"
-            to={'/' + collection}
-            onClick={openedFromNewsFeed ? returnToNewsFeed : undefined}
-          >
-            <span aria-hidden="true">←</span> {backLabel}
-          </Link>
-          {isNews && publishedDate}
-        </div>
+        {(!isNews || !item) && (
+          <div className="publication-page__navigation">{backLink}</div>
+        )}
         {query.isPending && <p role="status">Загрузка публикации…</p>}
         {query.isError && !item && (
           <div className="state-message state-message--error">
@@ -138,6 +140,12 @@ export function PublicationPage({ collection }) {
                   />
                 )}
                 <h1>{item.title}</h1>
+                {isNews && (
+                  <div className="publication-page__navigation">
+                    {backLink}
+                    {publishedDate}
+                  </div>
+                )}
                 {(!isNews || !body) && (
                   <p className="publication-page__summary">{item.summary}</p>
                 )}

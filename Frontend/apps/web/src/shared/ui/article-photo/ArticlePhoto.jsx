@@ -53,28 +53,32 @@ function ArticlePhotoFigure({ src, alt = '', caption, cover = false }) {
       {unavailable ? (
         <p className="article-photo__unavailable">{alt || 'Фото недоступно'}</p>
       ) : (
-        <button
-          className="article-photo__trigger"
-          ref={register}
-          type="button"
-          aria-label={alt ? label + ': ' + alt : label}
-          aria-haspopup="dialog"
-          onClick={(event) => gallery?.open(event.currentTarget)}
-        >
-          <img
-            src={src}
-            alt={alt}
-            loading={cover ? 'eager' : 'lazy'}
-            onLoad={
-              cover
-                ? ({ currentTarget: image }) => {
-                    setIsWide(image.naturalWidth >= image.naturalHeight * 1.65);
-                  }
-                : undefined
-            }
-            onError={() => setFailed(true)}
-          />
-        </button>
+        <div className="article-photo__frame">
+          <button
+            className="article-photo__trigger"
+            ref={register}
+            type="button"
+            aria-label={alt ? label + ': ' + alt : label}
+            aria-haspopup="dialog"
+            onClick={(event) => gallery?.open(event.currentTarget)}
+          >
+            <img
+              src={src}
+              alt={alt}
+              loading={cover ? 'eager' : 'lazy'}
+              onLoad={
+                cover
+                  ? ({ currentTarget: image }) => {
+                      setIsWide(
+                        image.naturalWidth >= image.naturalHeight * 1.65,
+                      );
+                    }
+                  : undefined
+              }
+              onError={() => setFailed(true)}
+            />
+          </button>
+        </div>
       )}
       {description && <figcaption>{description}</figcaption>}
     </figure>

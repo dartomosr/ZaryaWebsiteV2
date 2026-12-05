@@ -72,7 +72,9 @@
   --accent: var(--zarya-amber);
 
   padding-block: clamp(1.25rem, 3.2vw, 3rem) clamp(3rem, 7vw, 6rem);
-  background: linear-gradient(to bottom, #302419, #201b17 9rem, #161616 19rem);
+  background:
+    linear-gradient(to top, #26182b, #26182b40 13rem, transparent 22rem),
+    linear-gradient(to bottom, #302419, #201b17 9rem, #161616 19rem);
 }
 
 .publication-page--news .publication-page__inner {
@@ -101,12 +103,11 @@
 .publication-page--news .publication-page__article {
   display: flow-root;
   margin-inline: auto;
-  border-block-start: 1px solid #655448;
   padding-block-start: clamp(1rem, 2.5vw, 2rem);
 }
 
 .publication-page--news .publication-page__header h1 {
-  margin-block: 0 1rem;
+  margin-block: 0 0.25rem;
   font-size: clamp(2.4rem, 5.3vw, 4.65rem);
   line-height: 1.02;
   text-wrap: balance;
@@ -199,7 +200,7 @@
 
   .publication-page__header
     > .article-photo[data-wide='false']
-    > .article-photo__trigger
+    .article-photo__trigger
     > img {
     max-block-size: 280px;
   }
