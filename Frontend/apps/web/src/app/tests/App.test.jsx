@@ -38,7 +38,7 @@ test('неизвестный маршрут показывает страниц�
   );
 });
 
-test('маршрут входа открывает заглушку раздела', () => {
+test('маршрут входа предлагает перейти в Keycloak', async () => {
   renderWithProviders(<App />, '/login');
 
   expect(
@@ -48,6 +48,9 @@ test('маршрут входа открывает заглушку раздел
     'aria-current',
     'page',
   );
+  expect(
+    await screen.findByRole('button', { name: 'Войти через Keycloak' }),
+  ).toBeInTheDocument();
 });
 
 test('при смене раздела ссылки шапки сохраняются в DOM, а меню закрывается', () => {

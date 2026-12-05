@@ -1,10 +1,6 @@
 import { useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import {
-  gameTitle,
-  placeholderSections,
-  projectMedia,
-} from '../../config/index.js';
+import { gameTitle, projectMedia } from '../../config/index.js';
 import './site-layout.css';
 
 const navigation = [
@@ -12,7 +8,7 @@ const navigation = [
   { path: '/news', title: 'Новости' },
   { path: '/updates', title: 'Обновления' },
   { path: '/materials', title: 'Материалы' },
-  ...placeholderSections,
+  { path: '/login', title: 'Вход' },
 ];
 
 /**

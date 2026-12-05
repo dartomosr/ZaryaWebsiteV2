@@ -81,7 +81,12 @@ def validate(documents, oas_schema=None):
                     errors.append(f'{filename}: нет operationId у {method} {path}')
                 if operation.get('x-contract-zone') != Path(filename).stem:
                     errors.append(f'{oid}: неверная метка зоны')
-                if not any(str(code).startswith('2') for code in operation.get('responses', {})):
+                responses = operation.get('responses', {})
+                has_redirect = any(
+                    code in {'302', '303'} and 'Location' in response.get('headers', {})
+                    for code, response in responses.items()
+                )
+                if not any(str(code).startswith('2') for code in responses) and not has_redirect:
                     errors.append(f'{oid}: нет успешного ответа')
                 if not set(operation.get('tags', [])) <= declared_tags:
                     errors.append(f'{oid}: необъявленный тег')

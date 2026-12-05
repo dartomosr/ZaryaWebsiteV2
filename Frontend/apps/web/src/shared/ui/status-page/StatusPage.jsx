@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
 import './status-page.css';
 
-/** @param {{ title: string, message: string }} props */
-export function StatusPage({ title, message }) {
+/** @param {{ title: string, message: string, children?: import('react').ReactNode }} props */
+export function StatusPage({ title, message, children }) {
   return (
     <main
       id="content"
@@ -15,6 +15,7 @@ export function StatusPage({ title, message }) {
             <h1>{title}</h1>
             <p>{message}</p>
             <div className="status-page__actions">
+              {children}
               <Link
                 className="button zarya-button"
                 to="/"

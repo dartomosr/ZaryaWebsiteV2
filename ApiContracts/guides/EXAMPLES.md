@@ -74,21 +74,16 @@ HTTP/1.1 204
 Cache-Control: no-store
 ```
 
-## 2. Вход с 2FA и текущая сессия
+## 2. Вход через Keycloak и текущая сессия
 
-Для этого сценария второй фактор ранее настроен. После login получить новый CSRF из GET /api/auth/csrf, затем отправить challenge. После успешного challenge повторить получение CSRF и session.
+Перед POST получите CSRF через GET /api/auth/csrf. Ответ содержит адрес для навигации браузера.
+Пароль и второй фактор вводятся на странице Keycloak. После возврата на сайт снова получите CSRF и session.
 
 <!-- contract: {"operationId":"login","kind":"request"} -->
 ```http
 POST /api/auth/login HTTP/1.1
 Host: api.example.test
 X-CSRF-Token: example-csrf-current
-Content-Type: application/json
-
-{
-  "login": "reader@example.test",
-  "password": "Example-only-9"
-}
 ```
 
 <!-- contract: {"operationId":"login","kind":"response","status":200} -->
@@ -98,86 +93,7 @@ Cache-Control: no-store
 Content-Type: application/json
 
 {
-  "state": "two_factor_required",
-  "user": {
-    "id": "example-user-1",
-    "username": "example_reader",
-    "displayName": "Читатель",
-    "email": "reader@example.test",
-    "emailVerified": true,
-    "role": "user",
-    "twoFactorEnabled": true,
-    "avatarUrl": null
-  },
-  "capabilities": {
-    "canComment": false,
-    "canReact": false,
-    "canUseCms": false,
-    "canModerate": false,
-    "canManageUsers": false
-  },
-  "expiresAt": "2026-11-02T20:00:00Z",
-  "nextStep": "enter_2fa"
-}
-```
-
-<!-- contract: {"operationId":"getCsrfToken","kind":"request"} -->
-```http
-GET /api/auth/csrf HTTP/1.1
-Host: api.example.test
-```
-
-<!-- contract: {"operationId":"getCsrfToken","kind":"response","status":200} -->
-```http
-HTTP/1.1 200
-Cache-Control: no-store
-Content-Type: application/json
-
-{
-  "token": "example-csrf-current"
-}
-```
-
-<!-- contract: {"operationId":"confirmLoginSecondFactor","kind":"request"} -->
-```http
-POST /api/auth/2fa/challenge HTTP/1.1
-Host: api.example.test
-X-CSRF-Token: example-csrf-current
-Content-Type: application/json
-
-{
-  "method": "totp",
-  "code": "123456"
-}
-```
-
-<!-- contract: {"operationId":"confirmLoginSecondFactor","kind":"response","status":200} -->
-```http
-HTTP/1.1 200
-Cache-Control: no-store
-Content-Type: application/json
-
-{
-  "state": "active",
-  "user": {
-    "id": "example-user-1",
-    "username": "example_reader",
-    "displayName": "Читатель",
-    "email": "reader@example.test",
-    "emailVerified": true,
-    "role": "user",
-    "twoFactorEnabled": true,
-    "avatarUrl": null
-  },
-  "capabilities": {
-    "canComment": true,
-    "canReact": true,
-    "canUseCms": false,
-    "canModerate": false,
-    "canManageUsers": false
-  },
-  "expiresAt": "2026-11-02T20:00:00Z",
-  "nextStep": null
+  "authorizationUrl": "https://login.example.test/realms/zarya/protocol/openid-connect/auth?client_id=zarya-web"
 }
 ```
 
@@ -988,19 +904,15 @@ Content-Type: application/json
 
 ## 11. Username и ограниченный вход
 
-Альтернатива входу по email из раздела 2: тот же login принимает username, включая другой регистр. Этот независимый пример относится к моменту до подтверждения почты. Предварительно получить CSRF и сохранить cookie, как в разделе 1. Пароль и настроенная 2FA не обходятся: до подтверждения email доступен только ограниченный режим. displayName не используется для входа.
+На странице Keycloak можно ввести username вместо email. До подтверждения почты сессия сайта ограничена. После возврата из Keycloak запросите её состояние.
 
-<!-- contract: {"operationId":"login","kind":"request"} -->
+<!-- contract: {"operationId":"getSession","kind":"request"} -->
 ```http
-POST /api/auth/login HTTP/1.1
+GET /api/auth/session HTTP/1.1
 Host: api.example.test
-X-CSRF-Token: example-csrf-current
-Content-Type: application/json
-
-{"login":"EXAMPLE_READER","password":"Example-only-9"}
 ```
 
-<!-- contract: {"operationId":"login","kind":"response","status":200} -->
+<!-- contract: {"operationId":"getSession","kind":"response","status":200} -->
 ```http
 HTTP/1.1 200
 Cache-Control: no-store

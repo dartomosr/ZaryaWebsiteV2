@@ -267,9 +267,26 @@
       "after": true
     },
     {
-      "path": "/components/schemas/LoginRequest/properties/login/description",
-      "kind": "added",
-      "after": "Одно поле для username или email. Если содержит @, искать только по email; иначе только по username без учёта регистра ASCII (A-Z приводятся к a-z). Не использовать displayName и не пробовать второй способ поиска после неудачи. Email должен однозначно соответствовать аккаунту по тем же правилам сравнения, что при регистрации и смене email."
+      "path": "/components/schemas/LoginRequest",
+      "kind": "removed",
+      "before": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "login": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "login",
+          "password"
+        ]
+      }
     },
     {
       "path": "/components/schemas/MediaAsset/properties/url/description",
@@ -1063,6 +1080,78 @@
       "after": "proposed"
     },
     {
+      "path": "/paths/~1api~1auth~1callback",
+      "kind": "added",
+      "after": {
+        "get": {
+          "tags": [
+            "Auth"
+          ],
+          "summary": "Завершить вход через Keycloak",
+          "operationId": "completeKeycloakLogin",
+          "description": "Keycloak возвращает code и state либо error и state. Сервер проверяет state, nonce и обменивает одноразовый code с PKCE. При успехе устанавливает cookie zarya_session. Приложение направляет браузер на страницу входа с итогом операции.",
+          "x-contract-zone": "foundation",
+          "security": [],
+          "parameters": [
+            {
+              "name": "state",
+              "in": "query",
+              "required": true,
+              "schema": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            {
+              "name": "code",
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "error",
+              "in": "query",
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "302": {
+              "description": "Возврат на страницу входа",
+              "headers": {
+                "Location": {
+                  "schema": {
+                    "type": "string",
+                    "format": "uri-reference"
+                  }
+                },
+                "Cache-Control": {
+                  "schema": {
+                    "type": "string",
+                    "enum": [
+                      "no-store"
+                    ]
+                  }
+                }
+              }
+            },
+            "500": {
+              "$ref": "#/components/responses/Error500"
+            }
+          },
+          "x-stability": "proposed"
+        }
+      }
+    },
+    {
+      "path": "/paths/~1api~1auth~1csrf/get/description",
+      "kind": "changed",
+      "before": "Выдаёт токен, связанный с текущим анонимным либо авторизованным сеансом. При отсутствии cookie создаёт безопасный анонимный сеанс. Ответ no-store.",
+      "after": "Выдаёт токен, связанный с текущим анонимным либо авторизованным сеансом. Для анонимного сеанса устанавливает отдельную cookie CSRF. Ответ no-store."
+    },
+    {
       "path": "/paths/~1api~1auth~1csrf/get/responses/200/headers/Cache-Control/description",
       "kind": "changed",
       "before": "no-store",
@@ -1158,7 +1247,59 @@
       "path": "/paths/~1api~1auth~1login/post/description",
       "kind": "changed",
       "before": "Успешный ответ отражает итоговый этап: active / email_verification_required / two_factor_required / two_factor_setup_required. Пароль не означает прохождение 2FA. При смене идентификатора сессии клиент запрашивает новый CSRF-токен.",
-      "after": "Успешный ответ отражает итоговый этап: active / email_verification_required / two_factor_required / two_factor_setup_required. Пароль не означает прохождение 2FA. При смене идентификатора сессии клиент запрашивает новый CSRF-токен. Поле login принимает username либо email: при наличии @ поиск выполняется только по email, иначе только по username без учёта регистра ASCII. displayName не используется для входа. При неподтверждённом email сохраняется email_verification_required."
+      "after": "Браузер открывает authorizationUrl обычной навигацией. Пользователь вводит username или email и пароль на странице Keycloak, затем проходит второй фактор, если он настроен. Сервер запускает OpenID Connect Authorization Code с PKCE и завершает вход после callback. После возврата клиент получает текущее состояние через GET /api/auth/session и запрашивает новый CSRF-токен."
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/requestBody",
+      "kind": "removed",
+      "before": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/LoginRequest"
+            }
+          }
+        }
+      }
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/content/application~1json/schema/$ref",
+      "kind": "removed",
+      "before": "#/components/schemas/SessionSnapshot"
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/content/application~1json/schema/additionalProperties",
+      "kind": "added",
+      "after": false
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/content/application~1json/schema/properties",
+      "kind": "added",
+      "after": {
+        "authorizationUrl": {
+          "type": "string",
+          "format": "uri"
+        }
+      }
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/content/application~1json/schema/required",
+      "kind": "added",
+      "after": [
+        "authorizationUrl"
+      ]
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/content/application~1json/schema/type",
+      "kind": "added",
+      "after": "object"
+    },
+    {
+      "path": "/paths/~1api~1auth~1login/post/responses/200/description",
+      "kind": "changed",
+      "before": "Успешно",
+      "after": "URL страницы входа Keycloak"
     },
     {
       "path": "/paths/~1api~1auth~1login/post/responses/200/headers",
@@ -1176,6 +1317,13 @@
       }
     },
     {
+      "path": "/paths/~1api~1auth~1login/post/responses/401",
+      "kind": "removed",
+      "before": {
+        "$ref": "#/components/responses/Error401"
+      }
+    },
+    {
       "path": "/paths/~1api~1auth~1login/post/responses/403",
       "kind": "added",
       "after": {
@@ -1183,9 +1331,21 @@
       }
     },
     {
+      "path": "/paths/~1api~1auth~1login/post/summary",
+      "kind": "changed",
+      "before": "Вход по email/уникальному username и паролю",
+      "after": "Начать вход по логину и паролю через Keycloak"
+    },
+    {
       "path": "/paths/~1api~1auth~1login/post/x-stability",
       "kind": "added",
       "after": "proposed"
+    },
+    {
+      "path": "/paths/~1api~1auth~1logout/post/description",
+      "kind": "changed",
+      "before": "Сервер отзывает текущую сессию/предавторизационное состояние и сбрасывает cookie.",
+      "after": "Сервер отзывает текущую сессию сайта и сбрасывает cookie. Следующий вход запрашивает пароль в Keycloak повторно."
     },
     {
       "path": "/paths/~1api~1auth~1logout/post/responses/204/headers",

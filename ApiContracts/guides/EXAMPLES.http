@@ -32,25 +32,6 @@ Content-Type: application/json
 ### login
 POST {{baseUrl}}/api/auth/login
 X-CSRF-Token: {{csrf}}
-Content-Type: application/json
-
-{
-  "login": "reader@example.test",
-  "password": "Example-only-9"
-}
-
-### getCsrfToken
-GET {{baseUrl}}/api/auth/csrf
-
-### confirmLoginSecondFactor
-POST {{baseUrl}}/api/auth/2fa/challenge
-X-CSRF-Token: {{csrf}}
-Content-Type: application/json
-
-{
-  "method": "totp",
-  "code": "123456"
-}
 
 ### getCsrfToken
 GET {{baseUrl}}/api/auth/csrf
@@ -223,12 +204,8 @@ GET {{baseUrl}}/api/presskit
 ### downloadPressKitArchive
 GET {{baseUrl}}/api/presskit/archive/example-snapshot-1
 
-### login
-POST {{baseUrl}}/api/auth/login
-X-CSRF-Token: {{csrf}}
-Content-Type: application/json
-
-{"login":"EXAMPLE_READER","password":"Example-only-9"}
+### getSession
+GET {{baseUrl}}/api/auth/session
 
 ### transferOwnership
 POST {{baseUrl}}/api/owner/transfer
