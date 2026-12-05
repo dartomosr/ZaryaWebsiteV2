@@ -2,4 +2,4 @@ using MediatR;
 
 namespace ZaryaWebSite.Application.Updates.GetById;
 
-public record GetUpdateByIdQuery(int Id) : IRequest<Domain.Update>;
+public record GetUpdateByIdQuery(string Id) : IRequest<Domain.Update?>;

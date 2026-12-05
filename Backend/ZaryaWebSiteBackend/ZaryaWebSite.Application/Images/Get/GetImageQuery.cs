@@ -1,5 +1,5 @@
-﻿using MediatR;
+using MediatR;
 
 namespace ZaryaWebSite.Application.Images.Get;
 
-public record GetImageQuery(int Id) : IRequest<string>;
+public record GetImageQuery(string Id) : IRequest<string?>;

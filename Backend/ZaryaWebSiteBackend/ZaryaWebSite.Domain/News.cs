@@ -1,12 +1,16 @@
-﻿namespace ZaryaWebSite.Domain;
+namespace ZaryaWebSite.Domain;
 
 public class News
 {
-    public int Id { get; set; }
-
+    public required string Id { get; set; }
     public required string Title { get; set; }
-
     public required string Summary { get; set; }
-
-    public required string PublishedAt { get; set; }
+    public string? BodyMarkdown { get; set; }
+    public string? CoverImageId { get; set; }
+    public string? CoverAlt { get; set; }
+    public string? CoverCaption { get; set; }
+    public DateTimeOffset? PublishedAt { get; set; }
+    public DateTimeOffset? EditedAt { get; set; }
+    public bool CommentsEnabled { get; set; }
+    public bool IsPublished { get; set; } = true;
 }

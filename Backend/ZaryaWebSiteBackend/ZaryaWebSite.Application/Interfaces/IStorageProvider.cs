@@ -1,12 +1,12 @@
-﻿namespace ZaryaWebSite.Application.Interfaces;
+using ZaryaWebSite.Application.Updates.Get;
+using ZaryaWebSite.Domain;
+
+namespace ZaryaWebSite.Application.Interfaces;
 
 public interface IStorageProvider
 {
-    public Task<IReadOnlyCollection<Domain.News>> GetNewsAsync(int page, int pageSize);
-
-    public Task<Domain.News> GetNewsByIdAsync(int id);
-
-    public Task<IReadOnlyCollection<Domain.Update>> GetUpdatesAsync(int page, int pageSize);
-
-    public Task<Domain.Update> GetUpdateByIdAsync(int id);
+    Task<IReadOnlyCollection<Domain.News>> GetNewsAsync(int page, int pageSize);
+    Task<Domain.News?> GetNewsByIdAsync(string id);
+    Task<UpdatesPage> GetUpdatesAsync(int page, int pageSize);
+    Task<Update?> GetUpdateByIdAsync(string id);
 }
