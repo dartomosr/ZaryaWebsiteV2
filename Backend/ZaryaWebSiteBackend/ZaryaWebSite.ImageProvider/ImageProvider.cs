@@ -1,4 +1,4 @@
-﻿using ZaryaWebSite.Application.Interfaces;
+using ZaryaWebSite.Application.Interfaces;
 using Microsoft.Extensions.Configuration;
 
 namespace ZaryaWebSite.ImageProvider;
@@ -15,20 +15,18 @@ public class ImageProvider : IImageProvider
             : Path.Combine(AppContext.BaseDirectory, configuredPath);
     }
 
-    public Task<string> GetImagePath(int id)
+    public Task<string?> GetImagePath(string id)
     {
-        var imagePath = Directory.Exists(_storagePath)
-            ? Directory.EnumerateFiles(_storagePath, $"{id}.*").FirstOrDefault()
-            : null;
-
-        if (imagePath is null)
+        if (!Directory.Exists(_storagePath))
         {
-            throw new FileNotFoundException(
-                $"Image with id {id} was not found in '{_storagePath}' (expected file name '{id}.*').",
-                Path.Combine(_storagePath, $"{id}.*"));
+            return Task.FromResult<string?>(null);
         }
 
-        return Task.FromResult(imagePath);
+        var path = Directory.EnumerateFiles(_storagePath).FirstOrDefault(file =>
+            string.Equals(Path.GetFileNameWithoutExtension(file), id, StringComparison.Ordinal) &&
+            Path.GetExtension(file).ToLowerInvariant() is ".jpg" or ".jpeg" or ".png" or ".webp");
+
+        return Task.FromResult(path);
     }
 
     public async Task SaveImage(int id, Stream image, string extension)

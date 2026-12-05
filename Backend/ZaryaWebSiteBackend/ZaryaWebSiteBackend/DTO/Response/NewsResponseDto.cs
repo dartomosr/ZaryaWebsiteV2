@@ -1,14 +1,17 @@
-﻿namespace ZaryaWebSite.WebApi.DTO.Response;
+using System.Text.Json.Serialization;
 
-internal record NewsResponseDto
-{
-    public required string Id { get; init; }
+namespace ZaryaWebSite.WebApi.DTO.Response;
 
-    public required string Title { get; init; }
+public record NewsResponseDto(string Id, string Title, string Summary, string CoverUrl, DateTime PublishedAt);
 
-    public required string Summary { get; init; }
-    
-    public required string UrlToImage { get; init; }
-
-    public required string PublishedAt { get; init; }
-}
+public record PublishedNewsResponseDto(
+    string Id,
+    string Title,
+    string Summary,
+    string BodyMarkdown,
+    string? CoverUrl,
+    DateTime PublishedAt,
+    DateTime? EditedAt,
+    bool CommentsEnabled,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CoverAlt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? CoverCaption);

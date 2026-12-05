@@ -1,14 +1,17 @@
 namespace ZaryaWebSite.WebApi.DTO.Response;
 
-internal record UpdateResponseDto
-{
-    public required string Id { get; init; }
+public record UpdateResponseDto(string Id, string Version, string Title, string Summary, string? CoverUrl, DateTime PublishedAt);
 
-    public required string Title { get; init; }
+public record UpdatesPageResponseDto(UpdateResponseDto[] Items, int Page, int PageSize, int? NextPage);
 
-    public required string Summary { get; init; }
-
-    public required string UrlToImage { get; init; }
-
-    public required string PublishedAt { get; init; }
-}
+public record PublishedUpdateResponseDto(
+    string Id,
+    string Version,
+    string Title,
+    string Summary,
+    DateOnly? ReleaseDate,
+    IReadOnlyDictionary<string, string> Sections,
+    string? CoverUrl,
+    DateTime PublishedAt,
+    DateTime? EditedAt,
+    bool CommentsEnabled);

@@ -2,4 +2,4 @@ using MediatR;
 
 namespace ZaryaWebSite.Application.News.GetById;
 
-public record GetNewsByIdQuery(int Id) : IRequest<Domain.News>;
+public record GetNewsByIdQuery(string Id) : IRequest<Domain.News?>;

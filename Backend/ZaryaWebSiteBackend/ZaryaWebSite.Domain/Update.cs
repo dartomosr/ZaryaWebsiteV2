@@ -2,11 +2,17 @@ namespace ZaryaWebSite.Domain;
 
 public class Update
 {
-    public int Id { get; set; }
-
+    public required string Id { get; set; }
     public required string Title { get; set; }
-
     public required string Summary { get; set; }
-
-    public required string PublishedAt { get; set; }
+    public string? Version { get; set; }
+    public DateOnly? ReleaseDate { get; set; }
+    public UpdateSections? Sections { get; set; }
+    public string? CoverImageId { get; set; }
+    public DateTimeOffset? PublishedAt { get; set; }
+    public DateTimeOffset? EditedAt { get; set; }
+    public bool CommentsEnabled { get; set; }
+    public bool IsPublished { get; set; } = true;
 }
+
+public record UpdateSections(string? NewFeatures, string? Changes, string? Fixes, string? Balance);
