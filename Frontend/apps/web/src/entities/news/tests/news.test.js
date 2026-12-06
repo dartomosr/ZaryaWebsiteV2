@@ -57,6 +57,13 @@ test('получает JSON-массив с обложками и парамет
   expect(accept).toBe('application/json');
 });
 
+test('принимает новость без обложки', async () => {
+  const article = { ...news[0], coverUrl: null };
+  server.use(http.get(base + 'news', () => HttpResponse.json([article])));
+
+  expect(await getNews()).toEqual([article]);
+});
+
 test.each([
   '/api/images/123',
   'api/images/123',
@@ -122,7 +129,6 @@ test.each([
   { items: [] },
   [null],
   [{ ...news[0], id: '' }],
-  [{ ...news[0], coverUrl: null }],
   [{ ...news[0], coverUrl: '' }],
   [{ ...news[0], coverUrl: 'not a url' }],
   [{ ...news[0], coverUrl: 'javascript:alert(1)' }],

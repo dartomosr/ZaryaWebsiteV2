@@ -103,6 +103,7 @@ class ContractValidationTests(unittest.TestCase):
         news = news_schemas['NewsResponse']
         self.assertEqual(set(news['required']), {'id', 'title', 'summary', 'coverUrl', 'publishedAt'})
         self.assertEqual(news['properties']['coverUrl']['format'], 'uri-reference')
+        self.assertTrue(news['properties']['coverUrl']['nullable'])
         media_paths = self.documents['core/media.yaml']['paths']
         self.assertNotIn('/api/media/{mediaId}', media_paths)
         media = media_paths['/api/images/{id}']['get']

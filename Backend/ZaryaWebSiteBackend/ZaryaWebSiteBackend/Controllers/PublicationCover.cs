@@ -6,8 +6,6 @@ namespace ZaryaWebSite.WebApi.Controllers;
 
 internal static class PublicationCover
 {
-    internal const string DefaultImageId = "news-default";
-
     internal static async Task<string?> FindImageIdAsync(
         ISender sender, string? coverImageId, string publicationId, CancellationToken cancellationToken)
     {

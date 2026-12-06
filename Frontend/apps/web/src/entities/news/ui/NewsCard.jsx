@@ -56,15 +56,17 @@ export function NewsCard({ item, headingLevel = 3, linkProps }) {
           className="news-card__cover"
           style={{ backgroundImage: coverGradient(item.id) }}
         >
-          <img
-            key={item.coverUrl}
-            src={item.coverUrl}
-            alt=""
-            loading="lazy"
-            onError={(event) => {
-              event.currentTarget.hidden = true;
-            }}
-          />
+          {item.coverUrl && (
+            <img
+              key={item.coverUrl}
+              src={item.coverUrl}
+              alt=""
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.hidden = true;
+              }}
+            />
+          )}
           <span
             aria-hidden="true"
             className="news-card__fallback"

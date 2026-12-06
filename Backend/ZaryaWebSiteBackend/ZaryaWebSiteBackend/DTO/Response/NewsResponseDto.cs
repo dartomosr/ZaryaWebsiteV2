@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace ZaryaWebSite.WebApi.DTO.Response;
 
-public record NewsResponseDto(string Id, string Title, string Summary, string CoverUrl, DateTime PublishedAt);
+public record NewsResponseDto(string Id, string Title, string Summary, string? CoverUrl, DateTime PublishedAt);
 
 public record PublishedNewsResponseDto(
     string Id,

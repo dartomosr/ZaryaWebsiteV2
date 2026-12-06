@@ -629,9 +629,10 @@ components:
           type: string
         coverUrl:
           type: string
+          nullable: true
           format: uri-reference
           minLength: 1
-          description: Публичный URL обложки. Изображение загружается отдельным GET-запросом.
+          description: Публичный URL обложки или null, если обложки нет.
         publishedAt:
           type: string
           format: date-time

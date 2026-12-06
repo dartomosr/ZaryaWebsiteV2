@@ -190,7 +190,23 @@ describe('Новости через API и MSW', () => {
     expect(requests).toBe(1);
   });
 
-  test('загружает обложку с другого origin и при ошибке показывает заголовок', async () => {
+  test('оформляет новость без обложки заголовком и анонсом на градиенте', async () => {
+    server.use(
+      http.get(base + 'news', () =>
+        HttpResponse.json([{ ...news[0], coverUrl: null }]),
+      ),
+    );
+
+    const view = renderWithProviders(<NewsPage />);
+    await screen.findByText('Новая ЗАРЯ');
+    expect(view.container.querySelector('.news-card__cover img')).toBeNull();
+    const cover = view.container.querySelector('.news-card__fallback');
+    expect(cover).toHaveAttribute('data-title', 'Новая ЗАРЯ');
+    expect(cover).toHaveAttribute('data-preview', news[0].summary);
+    expect(cover).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  test('загружает обложку с другого origin и при ошибке оставляет оформление карточки', async () => {
     vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.test/api/');
     server.use(
       http.get('https://api.example.test/api/news', () =>
@@ -215,10 +231,9 @@ describe('Новости через API и MSW', () => {
 
       fireEvent.error(image);
       expect(image).not.toBeVisible();
-      const fallback = view.container.querySelector('.news-card__fallback');
-      expect(fallback).toHaveAttribute('data-title', 'Новая ЗАРЯ');
-      expect(fallback).toHaveAttribute('data-preview', news[0].summary);
-      expect(fallback).toHaveAttribute('aria-hidden', 'true');
+      expect(
+        view.container.querySelector('.news-card__fallback'),
+      ).toBeVisible();
     } finally {
       vi.unstubAllEnvs();
     }

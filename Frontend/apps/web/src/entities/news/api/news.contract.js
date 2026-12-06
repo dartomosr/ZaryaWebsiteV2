@@ -4,12 +4,11 @@
  * @property {string} id
  * @property {string} title
  * @property {string} summary
- * @property {string} coverUrl
+ * @property {string | null} coverUrl
  * @property {string} publishedAt
  */
 
-/** @typedef {Omit<NewsSummaryDto, 'coverUrl'> & {
- *   coverUrl: string | null,
+/** @typedef {NewsSummaryDto & {
  *   coverAlt?: string,
  *   coverCaption?: string,
  *   bodyMarkdown?: string,

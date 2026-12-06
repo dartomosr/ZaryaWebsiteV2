@@ -1606,8 +1606,9 @@ paths:
       x-contract-zone: core
       summary: Список новостей с URL обложек
       description: 'Ответ — JSON-массив без обёртки пагинации. Параметры page и pageSize управляют выборкой,
-        но не повторяются в ответе. coverUrl содержит URI-reference отдельного публичного запроса изображения;
-        бинарное содержимое возвращается маршрутом GET /api/images/{id}. Подробности: guides/NEWS_RESPONSE.md.'
+        но не повторяются в ответе. coverUrl равен null, если обложки нет. В остальных случаях он содержит
+        URI-reference отдельного публичного запроса изображения; бинарное содержимое возвращается маршрутом
+        GET /api/images/{id}. Подробности: guides/NEWS_RESPONSE.md.'
       security: []
       parameters:
       - $ref: '#/components/parameters/Page'
@@ -7612,9 +7613,10 @@ components:
           type: string
         coverUrl:
           type: string
+          nullable: true
           format: uri-reference
           minLength: 1
-          description: Публичный URL обложки. Изображение загружается отдельным GET-запросом.
+          description: Публичный URL обложки или null, если обложки нет.
         publishedAt:
           type: string
           format: date-time

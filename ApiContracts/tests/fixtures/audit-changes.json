@@ -503,9 +503,10 @@
           },
           "coverUrl": {
             "type": "string",
+            "nullable": true,
             "format": "uri-reference",
             "minLength": 1,
-            "description": "Публичный URL обложки. Изображение загружается отдельным GET-запросом."
+            "description": "Публичный URL обложки или null, если обложки нет."
           },
           "publishedAt": {
             "type": "string",
@@ -5391,7 +5392,7 @@
       "path": "/paths/~1api~1news/get/description",
       "kind": "changed",
       "before": "Ответ multipart/mixed: первая часть содержит JSON-метаданные, следующие части содержат бинарные изображения. Content-ID обложки связывает бинарную часть с карточкой. Контракт предварительный, backend не подтверждал.",
-      "after": "Ответ — JSON-массив без обёртки пагинации. Параметры page и pageSize управляют выборкой, но не повторяются в ответе. coverUrl содержит URI-reference отдельного публичного запроса изображения; бинарное содержимое возвращается маршрутом GET /api/images/{id}. Подробности: guides/NEWS_RESPONSE.md."
+      "after": "Ответ — JSON-массив без обёртки пагинации. Параметры page и pageSize управляют выборкой, но не повторяются в ответе. coverUrl равен null, если обложки нет. В остальных случаях он содержит URI-reference отдельного публичного запроса изображения; бинарное содержимое возвращается маршрутом GET /api/images/{id}. Подробности: guides/NEWS_RESPONSE.md."
     },
     {
       "path": "/paths/~1api~1news/get/responses/200/content/application~1json",

@@ -10,7 +10,7 @@ export const news = newsArticles.map(
     title,
     summary,
     publishedAt,
-    coverUrl: `/api/images/${coverId ?? 'news-without-cover'}`,
+    coverUrl: coverId ? `/api/images/${coverId}` : null,
   }),
 );
 
@@ -76,7 +76,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
     return HttpResponse.json(
       source.slice(offset, offset + pageSize).map((item) => ({
         ...item,
-        coverUrl: new URL(item.coverUrl, baseUrl).href,
+        coverUrl: item.coverUrl ? new URL(item.coverUrl, baseUrl).href : null,
       })),
     );
   });

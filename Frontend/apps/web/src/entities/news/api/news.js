@@ -48,11 +48,7 @@ export async function getNews({ page = 1, pageSize = 12, signal } = {}) {
       if (Object.keys(item).some((key) => !allowedFields.includes(key))) {
         throw new Error(LOAD_ERROR);
       }
-      const card = readPublicationCard(item, url);
-      if (card.coverUrl === null) {
-        throw new Error(LOAD_ERROR);
-      }
-      return { ...card, coverUrl: card.coverUrl };
+      return readPublicationCard(item, url, { allowMissingCover: true });
     });
   } catch (error) {
     if (signal?.aborted) {

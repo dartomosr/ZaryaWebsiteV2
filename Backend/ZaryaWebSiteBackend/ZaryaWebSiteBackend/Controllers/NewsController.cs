@@ -20,9 +20,8 @@ public class NewsController(ISender sender) : ControllerBase
         var responses = new List<NewsResponseDto>(news.Count);
         foreach (var item in news)
         {
-            var imageId = await PublicationCover.FindImageIdAsync(sender, item.CoverImageId, item.Id, cancellationToken)
-                ?? PublicationCover.DefaultImageId;
-            var coverUrl = Url.RouteUrl(ImagesController.PublicImageRoute, new { id = imageId })!;
+            var imageId = await PublicationCover.FindImageIdAsync(sender, item.CoverImageId, item.Id, cancellationToken);
+            var coverUrl = imageId is null ? null : Url.RouteUrl(ImagesController.PublicImageRoute, new { id = imageId });
             responses.Add(new NewsResponseDto(item.Id, item.Title, item.Summary, coverUrl, item.PublishedAt!.Value.UtcDateTime));
         }
 
