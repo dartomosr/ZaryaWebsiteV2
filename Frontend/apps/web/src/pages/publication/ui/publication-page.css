@@ -7,8 +7,9 @@
     radial-gradient(ellipse at 100% 12%, #402548, transparent 68%), #18131b;
 }
 
-.publication-page__inner {
-  max-inline-size: 52rem;
+.container.publication-page__inner {
+  --container-max-width: 52rem;
+
   overflow-wrap: anywhere;
 }
 
@@ -75,7 +76,7 @@
 }
 
 .publication-page--news .publication-page__inner {
-  max-inline-size: 68rem;
+  --container-max-width: 68rem;
 }
 
 .publication-page--news .publication-page__navigation {
