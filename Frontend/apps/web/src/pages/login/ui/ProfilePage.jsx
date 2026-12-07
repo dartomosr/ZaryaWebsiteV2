@@ -61,14 +61,12 @@ export function ProfilePage({ signOut }) {
   const [debugModeSelected, setDebugModeSelected] = useState(false);
   const showDebug = import.meta.env.DEV && debugModeSelected;
   const session = useQuery(sessionQuery);
-  const active = session.data?.state === 'active' && Boolean(session.data.user);
-  const profile = useQuery({
-    ...profileQuery,
-    enabled: active,
-  });
+  const snapshot =
+    session.isSuccess && session.data.state === 'active' ? session.data : null;
+  const profile = useQuery(profileQuery(snapshot?.user?.id));
   const logout = useLogout(signOut);
 
-  if (session.isSuccess && !active) {
+  if (session.isSuccess && !snapshot) {
     return (
       <Navigate
         to="/login"
@@ -77,7 +75,7 @@ export function ProfilePage({ signOut }) {
     );
   }
 
-  if (!active) {
+  if (!snapshot) {
     return (
       <StatusPage
         title="Профиль"
@@ -88,6 +86,7 @@ export function ProfilePage({ signOut }) {
         {session.isError && (
           <button
             className="button button--outline"
+            disabled={session.isFetching}
             onClick={() => session.refetch()}
             type="button"
           >
@@ -98,10 +97,9 @@ export function ProfilePage({ signOut }) {
     );
   }
 
-  const snapshot = session.data;
-  const account = profile.data;
-  const capabilities = snapshot?.capabilities;
-  const displayName = account?.displayName ?? snapshot?.user?.displayName;
+  const account = profile.isSuccess ? profile.data : undefined;
+  const { capabilities } = snapshot;
+  const displayName = account?.displayName ?? snapshot.user?.displayName;
 
   return (
     <main
@@ -111,9 +109,7 @@ export function ProfilePage({ signOut }) {
     >
       <div className="container">
         <header className="profile-page__header">
-          <div>
-            <h1>Профиль</h1>
-          </div>
+          <h1>Профиль</h1>
           <button
             className="button button--outline"
             disabled={logout.isPending}
@@ -146,20 +142,6 @@ export function ProfilePage({ signOut }) {
               onClick={() => setDebugModeSelected(true)}
             >
               Отладочный вид
-            </button>
-          </div>
-        )}
-
-        {session.isError && (
-          <div className="profile-page__error">
-            <p role="alert">Не удалось обновить сессию.</p>
-            <button
-              className="button button--outline"
-              disabled={session.isFetching}
-              onClick={() => session.refetch()}
-              type="button"
-            >
-              Повторить запрос
             </button>
           </div>
         )}
@@ -252,14 +234,14 @@ export function ProfilePage({ signOut }) {
               <h2 id="profile-session-title">Сессия и права</h2>
               <Fields
                 fields={[
-                  ['Статус', snapshot?.state],
-                  ['Действует до', displayDate(snapshot?.expiresAt)],
-                  ['Следующий шаг', snapshot?.nextStep],
-                  ['Комментарии', capabilities?.canComment],
-                  ['Реакции', capabilities?.canReact],
-                  ['Доступ в CMS', capabilities?.canUseCms],
-                  ['Модерация', capabilities?.canModerate],
-                  ['Управление пользователями', capabilities?.canManageUsers],
+                  ['Статус', snapshot.state],
+                  ['Действует до', displayDate(snapshot.expiresAt)],
+                  ['Следующий шаг', snapshot.nextStep],
+                  ['Комментарии', capabilities.canComment],
+                  ['Реакции', capabilities.canReact],
+                  ['Доступ в CMS', capabilities.canUseCms],
+                  ['Модерация', capabilities.canModerate],
+                  ['Управление пользователями', capabilities.canManageUsers],
                 ]}
               />
               <ResponseJson

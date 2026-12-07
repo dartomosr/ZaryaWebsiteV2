@@ -31,9 +31,10 @@ export function LoginPage({ mockAuth }) {
     },
   });
   const signOut = useLogout(mockAuth?.logout);
-  const state = session.data?.state ?? 'anonymous';
+  const account = session.isSuccess ? session.data.user : null;
+  const state = session.isSuccess ? session.data.state : 'anonymous';
 
-  if (state === 'active' && session.data?.user) {
+  if (state === 'active') {
     return (
       <Navigate
         to="/profile"
@@ -54,7 +55,7 @@ export function LoginPage({ mockAuth }) {
 
   const actionError = signIn.isError || signOut.isError;
   const callbackError =
-    !mockAuth && !session.data?.user && params.get('error') === 'keycloak';
+    !mockAuth && !account && params.get('error') === 'keycloak';
 
   return (
     <main
@@ -94,7 +95,7 @@ export function LoginPage({ mockAuth }) {
                 {mockAuth ? 'Тестовый вход' : 'Войти через Keycloak'}
               </button>
             )}
-            {session.data?.user && (
+            {account && (
               <button
                 className="button button--outline"
                 disabled={signOut.isPending || signIn.isPending}

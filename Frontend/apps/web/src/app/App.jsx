@@ -20,7 +20,7 @@ import { SiteLayout } from '../shared/ui/site-layout/index.js';
 /** @param {import('react').ComponentProps<typeof LoginPage>} props */
 export default function App({ mockAuth }) {
   const pressKit = usePressKit();
-  const { data: session } = useQuery(sessionQuery);
+  const session = useQuery(sessionQuery);
   const { key, pathname, hash } = useLocation();
   const navigationType = useNavigationType();
   const previousLocation = useRef({ pathname, hash });
@@ -64,7 +64,7 @@ export default function App({ mockAuth }) {
         <p className="mock-notice">Тестовые данные</p>
       )}
       <SiteLayout
-        showProfileLink={session?.state === 'active'}
+        showProfileLink={session.isSuccess && session.data.state === 'active'}
         pressEmail={pressKit?.pressEmail}
         socialUrls={pressKit?.socialUrls}
       >

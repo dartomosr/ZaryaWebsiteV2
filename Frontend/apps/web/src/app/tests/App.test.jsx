@@ -167,6 +167,67 @@ test('тестовый вход открывает профиль с ответ�
   }
 });
 
+test('отказ в доступе к профилю перепроверяет сессию и возвращает на вход', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  server.use(
+    http.get('http://localhost:3000/api/me', () => {
+      endMockLogin();
+      return new HttpResponse(null, { status: 401 });
+    }),
+  );
+
+  try {
+    startMockLogin();
+    renderWithProviders(<App />, '/profile');
+    expect(
+      await screen.findByRole('heading', { name: 'Вход', level: 1 }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole('link', { name: 'Профиль' }),
+    ).not.toBeInTheDocument();
+  } finally {
+    endMockLogin();
+    scrollTo.mockRestore();
+  }
+});
+
+test('некорректный ответ API профиля отображается как ошибка', async () => {
+  server.use(
+    http.get('http://localhost:3000/api/me', () => HttpResponse.json(null)),
+  );
+
+  try {
+    startMockLogin();
+    renderWithProviders(<App />, '/profile');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Не удалось получить профиль.',
+    );
+    expect(
+      screen.getByRole('button', { name: 'Повторить запрос' }),
+    ).toBeEnabled();
+  } finally {
+    endMockLogin();
+  }
+});
+
+test('по истечении сессии шапка переключается на вход без смены страницы', async () => {
+  const expiresAt = new Date(Date.now() + 1200).toISOString();
+  window.sessionStorage.setItem('zarya-mock-login-session', expiresAt);
+
+  try {
+    renderWithProviders(<App />, '/news');
+    expect(await screen.findByRole('link', { name: 'Профиль' })).toBeVisible();
+    expect(
+      await screen.findByRole('link', { name: 'Вход' }, { timeout: 2500 }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('heading', { name: 'Новости', level: 1 }),
+    ).toBeVisible();
+  } finally {
+    endMockLogin();
+  }
+});
+
 test('при смене раздела ссылки шапки сохраняются в DOM, а меню закрывается', () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 
