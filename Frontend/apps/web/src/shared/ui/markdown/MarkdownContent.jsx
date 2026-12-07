@@ -2,6 +2,10 @@ import { isValidElement, lazy, Suspense } from 'react';
 import { Link } from 'react-router';
 import { apiBaseUrl } from '../../config/index.js';
 import { ArticlePhoto } from '../article-photo/index.js';
+import {
+  formatArticleText,
+  remarkArticleTypography,
+} from './article-typography.js';
 import './markdown-content.css';
 
 const Markdown = lazy(() => import('react-markdown'));
@@ -59,7 +63,7 @@ const articleComponents = {
           key={src}
           src={resolveArticleImage(src)}
           alt={alt}
-          caption={title}
+          caption={title && formatArticleText(title)}
         />
       );
     }
@@ -82,6 +86,7 @@ export function MarkdownContent({ children, articlePhotos = false }) {
         <Markdown
           skipHtml
           components={articlePhotos ? articleComponents : baseComponents}
+          remarkPlugins={articlePhotos ? [remarkArticleTypography] : undefined}
         >
           {children}
         </Markdown>

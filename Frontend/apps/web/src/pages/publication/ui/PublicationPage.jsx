@@ -12,6 +12,7 @@ import {
   ArticlePhoto,
 } from '../../../shared/ui/article-photo/index.js';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
+import { formatArticleText } from '../../../shared/ui/markdown/article-typography.js';
 import { NewsContinuation } from './NewsContinuation.jsx';
 import './publication-page.css';
 
@@ -126,24 +127,28 @@ export function PublicationPage({ collection }) {
                     )}
                   </p>
                 )}
-                {isNews && item.coverUrl && (
-                  <ArticlePhoto
-                    key={item.coverUrl}
-                    src={item.coverUrl}
-                    alt={item.coverAlt}
-                    caption={item.coverCaption}
-                    cover
-                  />
-                )}
-                <h1>{item.title}</h1>
+                <h1>{isNews ? formatArticleText(item.title) : item.title}</h1>
                 {isNews && (
                   <div className="publication-page__navigation">
                     {backLink}
                     {publishedDate}
                   </div>
                 )}
+                {isNews && item.coverUrl && (
+                  <ArticlePhoto
+                    key={item.coverUrl}
+                    src={item.coverUrl}
+                    alt={item.coverAlt}
+                    caption={
+                      item.coverCaption && formatArticleText(item.coverCaption)
+                    }
+                    cover
+                  />
+                )}
                 {(!isNews || !body) && (
-                  <p className="publication-page__summary">{item.summary}</p>
+                  <p className="publication-page__summary">
+                    {isNews ? formatArticleText(item.summary) : item.summary}
+                  </p>
                 )}
               </header>
               {!isNews && item.coverUrl && (

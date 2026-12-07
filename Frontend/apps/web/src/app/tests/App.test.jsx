@@ -212,6 +212,51 @@ test('перерисовка Markdown сохраняет кнопку просм
   expect(screen.getByText('Новый абзац')).toBeVisible();
 });
 
+test('типографика новости оформляет прозу и сохраняет код и адреса', async () => {
+  const markdown = [
+    '## "**Новая** ЗАРЯ"',
+    '',
+    'Сюжет- это стратегия из-за выбора героев. Главы 1–3 и диапазон 10 - 12.',
+    '',
+    '> Цитата -- это [ссылка](https://example.com/a-b?q=%22abc%22).',
+    '',
+    'Пример: `"слово" - слово`.',
+    '',
+    '~~~text',
+    '"слово" - слово',
+    '~~~',
+    '',
+    '![Кадр](/api/images/news-photo-20 "Сцена - пример")',
+  ].join('\n');
+  const { container } = renderWithProviders(
+    <MarkdownContent articlePhotos>{markdown}</MarkdownContent>,
+  );
+
+  const heading = await screen.findByRole('heading', { name: '«Новая ЗАРЯ»' });
+  expect(heading.querySelector('strong')).toHaveTextContent('Новая');
+  expect(
+    screen.getByText(
+      'Сюжет — это стратегия из-за выбора героев. Главы 1–3 и диапазон 10 - 12.',
+    ),
+  ).toBeVisible();
+  expect(container.querySelector('blockquote')?.textContent).toContain(
+    'Цитата\u00a0— это ссылка.',
+  );
+  expect(screen.getByRole('link', { name: 'ссылка' })).toHaveAttribute(
+    'href',
+    'https://example.com/a-b?q=%22abc%22',
+  );
+  expect(container.querySelector('p > code')?.textContent).toBe(
+    '"слово" - слово',
+  );
+  expect(container.querySelector('pre > code')?.textContent).toBe(
+    '"слово" - слово\n',
+  );
+  expect(container.querySelector('figcaption')?.textContent).toBe(
+    'Сцена\u00a0— пример',
+  );
+});
+
 test('новость сохраняет начальный отступ блока кода в Markdown', async () => {
   server.use(
     http.get('http://localhost:3000/api/news/markdown', () =>
