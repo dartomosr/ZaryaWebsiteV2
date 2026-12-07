@@ -16,9 +16,15 @@ const navigation = [
  *   children: import('react').ReactNode,
  *   pressEmail?: string | null,
  *   socialUrls?: string[],
+ *   showProfileLink?: boolean,
  * }} props
  */
-export function SiteLayout({ children, pressEmail, socialUrls = [] }) {
+export function SiteLayout({
+  children,
+  pressEmail,
+  socialUrls = [],
+  showProfileLink = false,
+}) {
   const { logo } = projectMedia;
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -80,11 +86,11 @@ export function SiteLayout({ children, pressEmail, socialUrls = [] }) {
               <NavLink
                 key={path}
                 className="navigation__link"
-                to={path}
+                to={showProfileLink && path === '/login' ? '/profile' : path}
                 end={path === '/'}
                 onClick={() => setMenuOpen(false)}
               >
-                {title}
+                {showProfileLink && path === '/login' ? 'Профиль' : title}
               </NavLink>
             ))}
           </nav>

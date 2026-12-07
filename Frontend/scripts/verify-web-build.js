@@ -5,7 +5,7 @@ import path from 'node:path';
 // Запрещаем ресурсы MSW даже при сборке с --mode mock.
 const root = fileURLToPath(new URL('../apps/web/dist/', import.meta.url));
 const forbidden =
-  /mockServiceWorker|virtual:msw|\[MSW\]|mock-news-|mock-update-|Вымышленный материал|Тестовые данные|next-page-error/;
+  /mockServiceWorker|virtual:msw|\[MSW\]|mock-news-|mock-update-|Вымышленный материал|Тестовые данные|next-page-error|zarya-mock-login-session|Отладочный вид/;
 /** @param {string} directory */
 async function verify(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
@@ -16,7 +16,7 @@ async function verify(directory) {
     if (entry.isDirectory()) {
       await verify(file);
     } else if (
-      /\.(js|html|json|map)$/.test(entry.name) &&
+      /\.(js|html|json|map|css)$/.test(entry.name) &&
       forbidden.test(await readFile(file, 'utf8'))
     ) {
       throw new Error(`Mock-код в production: ${file}`);

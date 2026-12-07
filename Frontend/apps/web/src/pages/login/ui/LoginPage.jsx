@@ -1,78 +1,122 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router';
-import { StatusPage } from '../../../shared/ui/status-page/StatusPage.jsx';
-import { getSession, logout, startLogin } from '../api/session.js';
+import { Link, Navigate, useSearchParams } from 'react-router';
+import { startLogin } from '../api/session.js';
+import { sessionQuery } from '../model/session-query.js';
+import { useLogout } from '../model/useLogout.js';
+import './login-page.css';
 
-const sessionKey = ['auth', 'session'];
 const accountMessages = {
   email_verification_required:
     'Подтвердите адрес электронной почты в Keycloak.',
   two_factor_required: 'Завершите вход с двухфакторной проверкой в Keycloak.',
   two_factor_setup_required:
-    'Для служебного доступа настройте двухфакторную проверку в Keycloak.',
+    'Настройте двухфакторную проверку в Keycloak для служебного доступа.',
 };
 
-export function LoginPage() {
-  const [params, setParams] = useSearchParams();
+/** @param {{ mockAuth?: { startLogin: () => void, logout: () => void } }} props */
+export function LoginPage({ mockAuth }) {
+  const [params] = useSearchParams();
   const queryClient = useQueryClient();
-  const session = useQuery({
-    queryKey: sessionKey,
-    queryFn: ({ signal }) => getSession(signal),
-    retry: false,
-  });
-  const signIn = useMutation({ mutationFn: startLogin });
-  const signOut = useMutation({
-    mutationFn: logout,
-    onSuccess: async () => {
-      setParams({}, { replace: true });
-      await queryClient.invalidateQueries({ queryKey: sessionKey });
+  const session = useQuery(sessionQuery);
+  const signIn = useMutation({
+    mutationFn: async () => {
+      if (mockAuth) {
+        mockAuth.startLogin();
+        await queryClient.invalidateQueries({
+          queryKey: sessionQuery.queryKey,
+        });
+        return;
+      }
+      await startLogin();
     },
   });
-
-  const account = session.data?.user;
+  const signOut = useLogout(mockAuth?.logout);
   const state = session.data?.state ?? 'anonymous';
-  const actionError = signIn.isError || signOut.isError;
-  const loginError = !account && params.get('error') === 'keycloak';
-  let message = 'Введите логин или email и пароль на странице Keycloak.';
+
+  if (state === 'active' && session.data?.user) {
+    return (
+      <Navigate
+        to="/profile"
+        replace
+      />
+    );
+  }
+
+  let message = mockAuth
+    ? 'Откройте профиль тестового аккаунта.'
+    : 'Войдите в аккаунт «ЗАРЯ». Логин и пароль вводятся на странице Keycloak.';
   if (session.isPending) {
     message = 'Проверяем сессию.';
-  } else if (state === 'active' && account) {
-    message = `Вы вошли как ${account.displayName}.`;
   } else if (state in accountMessages) {
     message =
       accountMessages[/** @type {keyof typeof accountMessages} */ (state)];
   }
 
+  const actionError = signIn.isError || signOut.isError;
+  const callbackError =
+    !mockAuth && !session.data?.user && params.get('error') === 'keycloak';
+
   return (
-    <StatusPage
-      title="Вход"
-      message={message}
+    <main
+      id="content"
+      className="login-page"
+      tabIndex={-1}
     >
-      {!session.isPending && state !== 'active' && (
-        <button
-          className="button zarya-button"
-          disabled={signIn.isPending || signOut.isPending}
-          onClick={() => signIn.mutate()}
-          type="button"
-        >
-          Войти через Keycloak
-        </button>
-      )}
-      {account && (
-        <button
-          className="button button--outline"
-          disabled={signOut.isPending}
-          onClick={() => signOut.mutate()}
-          type="button"
-        >
-          Выйти
-        </button>
-      )}
-      {(actionError || loginError || session.isError) && (
-        <span role="alert">
-          Не удалось завершить операцию. Повторите попытку.
-        </span>
-      )}
-    </StatusPage>
+      <div className="login-page__card">
+        <div className="login-page__body">
+          <h1>Вход</h1>
+          <p className="login-page__message">{message}</p>
+          {session.isError && <p role="alert">Не удалось проверить сессию.</p>}
+          {(actionError || callbackError) && (
+            <p role="alert">
+              Не удалось завершить операцию. Повторите попытку.
+            </p>
+          )}
+          <div className="login-page__actions">
+            {session.isError && mockAuth ? (
+              <button
+                className="button zarya-button"
+                disabled={session.isFetching}
+                onClick={() => session.refetch()}
+                type="button"
+              >
+                Повторить запрос
+              </button>
+            ) : (
+              <button
+                className="button zarya-button"
+                disabled={
+                  session.isPending || signIn.isPending || signOut.isPending
+                }
+                onClick={() => signIn.mutate()}
+                type="button"
+              >
+                {mockAuth ? 'Тестовый вход' : 'Войти через Keycloak'}
+              </button>
+            )}
+            {session.data?.user && (
+              <button
+                className="button button--outline"
+                disabled={signOut.isPending || signIn.isPending}
+                onClick={() => signOut.mutate()}
+                type="button"
+              >
+                Выйти
+              </button>
+            )}
+          </div>
+          <Link
+            className="login-page__back"
+            to="/"
+          >
+            На главную
+          </Link>
+        </div>
+        <div
+          className="login-page__brand"
+          aria-hidden="true"
+        />
+      </div>
+    </main>
   );
 }

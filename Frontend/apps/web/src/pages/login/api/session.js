@@ -1,9 +1,18 @@
 import { apiBaseUrl } from '../../../shared/config/index.js';
 
 /**
+ * @typedef {{ id: string, username: string, displayName: string,
+ *   email: string, emailVerified: boolean, role: string,
+ *   twoFactorEnabled: boolean, avatarUrl: string | null,
+ *   pendingEmail?: string | null, createdAt?: string }} UserProfile
+ * @typedef {{ canComment: boolean, canReact: boolean, canUseCms: boolean,
+ *   canModerate: boolean, canManageUsers: boolean }} Capabilities
  * @typedef {{
  *   state: 'anonymous' | 'active' | 'email_verification_required' | 'two_factor_required' | 'two_factor_setup_required',
- *   user: { displayName: string } | null,
+ *   user: UserProfile | null,
+ *   capabilities: Capabilities,
+ *   expiresAt?: string | null,
+ *   nextStep?: string | null,
  * }} Session
  */
 
@@ -26,6 +35,15 @@ async function authRequest(operation, options) {
 export async function getSession(signal) {
   const response = await authRequest('session', { signal });
   return /** @type {Session} */ (await response.json());
+}
+
+/** @param {AbortSignal} signal */
+export async function getProfile(signal) {
+  const response = await fetch(new URL('me', apiBaseUrl()), { signal });
+  if (!response.ok) {
+    throw new Error('Профиль недоступен.');
+  }
+  return /** @type {UserProfile} */ (await response.json());
 }
 
 export async function startLogin() {

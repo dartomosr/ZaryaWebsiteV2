@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import {
   Navigate,
@@ -8,7 +9,7 @@ import {
 } from 'react-router';
 import { usePressKit } from '../entities/presskit/index.js';
 import { HomePage } from '../pages/home/index.js';
-import { LoginPage } from '../pages/login/ui/LoginPage.jsx';
+import { LoginPage, ProfilePage, sessionQuery } from '../pages/login/index.js';
 import { NewsPage } from '../pages/news/index.js';
 import { NotFoundPage } from '../pages/not-found/index.js';
 import { PressKitPage } from '../pages/presskit/index.js';
@@ -16,8 +17,10 @@ import { PublicationPage } from '../pages/publication/index.js';
 import { UpdatesPage } from '../pages/updates/index.js';
 import { SiteLayout } from '../shared/ui/site-layout/index.js';
 
-export default function App() {
+/** @param {import('react').ComponentProps<typeof LoginPage>} props */
+export default function App({ mockAuth }) {
   const pressKit = usePressKit();
+  const { data: session } = useQuery(sessionQuery);
   const { key, pathname, hash } = useLocation();
   const navigationType = useNavigationType();
   const previousLocation = useRef({ pathname, hash });
@@ -61,6 +64,7 @@ export default function App() {
         <p className="mock-notice">Тестовые данные</p>
       )}
       <SiteLayout
+        showProfileLink={session?.state === 'active'}
         pressEmail={pressKit?.pressEmail}
         socialUrls={pressKit?.socialUrls}
       >
@@ -106,7 +110,11 @@ export default function App() {
           />
           <Route
             path="/login"
-            element={<LoginPage />}
+            element={<LoginPage mockAuth={mockAuth} />}
+          />
+          <Route
+            path="/profile"
+            element={<ProfilePage signOut={mockAuth?.logout} />}
           />
           <Route
             path="*"

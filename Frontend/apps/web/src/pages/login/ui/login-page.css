@@ -1,0 +1,67 @@
+.login-page {
+  display: grid;
+  min-height: 68svh;
+  align-content: center;
+  padding: clamp(2.5rem, 8vw, 7rem) clamp(1rem, 5vw, 3rem);
+  color: var(--zarya-paper);
+  background: radial-gradient(ellipse at 70% 8%, #382242, #171319 72%);
+}
+
+.login-page__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
+  width: min(100%, 55rem);
+  margin-inline: auto;
+  border: 1px solid #6b4d79;
+  background: #251b2c;
+}
+
+.login-page__body {
+  display: grid;
+  justify-items: start;
+  align-content: center;
+  gap: 1.15rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+  border-top: 3px solid var(--zarya-amber);
+}
+
+.login-page__body h1 {
+  font: 900 clamp(2.2rem, 6vw, 4rem) / 1.05 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+
+.login-page__message {
+  max-width: 37ch;
+  color: var(--zarya-muted);
+}
+
+.login-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.login-page__back {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.login-page__brand {
+  min-height: 20rem;
+  background:
+    url('../../../shared/assets/brand/zarya-black.png') center / 58% auto
+      no-repeat,
+    repeating-linear-gradient(130deg, #26162620 0 1px, transparent 1px 14px),
+    var(--zarya-amber);
+}
+
+@media (max-width: 620px) {
+  .login-page__card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .login-page__brand {
+    display: none;
+  }
+}
