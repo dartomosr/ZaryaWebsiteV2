@@ -326,10 +326,6 @@
   align-self: center;
 }
 
-html:has(.article-photo) {
-  scrollbar-gutter: stable;
-}
-
 html:has(.article-photo-dialog[open]) {
   overflow: hidden;
 }

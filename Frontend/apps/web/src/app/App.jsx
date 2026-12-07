@@ -16,9 +16,11 @@ import { PressKitPage } from '../pages/presskit/index.js';
 import { PublicationPage } from '../pages/publication/index.js';
 import { UpdatesPage } from '../pages/updates/index.js';
 import { SiteLayout } from '../shared/ui/site-layout/index.js';
+import { useScrollbarWidth } from './useScrollbarWidth.js';
 
 /** @param {import('react').ComponentProps<typeof LoginPage>} props */
 export default function App({ mockAuth }) {
+  useScrollbarWidth();
   const pressKit = usePressKit();
   const session = useQuery(sessionQuery);
   const { key, pathname, hash } = useLocation();

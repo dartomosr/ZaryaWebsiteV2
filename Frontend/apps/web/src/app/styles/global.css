@@ -5,6 +5,7 @@
   background: #141318;
   color-scheme: dark;
   line-height: 1.6;
+  scrollbar-color: #b486c4 #2c2037;
   --accent: #f5bb61;
   --zarya-amber: #ffaa0f;
   --zarya-violet: #d293ec;
@@ -41,6 +42,13 @@
       center top / 100% clamp(17rem, 26vw, 26rem) no-repeat,
     linear-gradient(to top, #26182b, #26182b40 13rem, transparent 22rem) #171319;
   --site-header-height: clamp(4.25rem, 5.9vw, 6.25rem);
+  --site-min-width: 320px;
+  /* Match the width available on a page with a classic scrollbar. */
+  --site-content-width: max(
+    var(--site-min-width),
+    100vw - var(--site-scrollbar-width, 0px)
+  );
+  --site-scrollbar-space: max(0px, 100% - var(--site-content-width));
 }
 
 * {
@@ -49,7 +57,17 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: var(--site-min-width);
+  scrollbar-color: auto;
+}
+
+.scrollbar-measure {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100px;
+  height: 100px;
+  overflow: hidden scroll;
+  visibility: hidden;
 }
 
 a {
@@ -91,8 +109,18 @@ h2 {
 }
 
 .container {
-  width: min(100% - 64px, 1360px);
-  margin-inline: auto;
+  --container-gutter: 32px;
+  --container-max-width: 1360px;
+
+  width: min(
+    100% - var(--site-scrollbar-space) - 2 * var(--container-gutter),
+    var(--container-max-width)
+  );
+  margin-inline: max(
+      var(--container-gutter),
+      (100% - var(--site-scrollbar-space) - var(--container-max-width)) / 2
+    )
+    auto;
 }
 
 .button {
@@ -203,7 +231,8 @@ h2 {
 }
 
 .mock-notice {
-  padding: 7px 24px;
+  padding-block: 7px;
+  padding-inline: 24px calc(24px + var(--site-scrollbar-space));
   text-align: center;
   background: #342642;
   color: #e5d0f0;
@@ -212,7 +241,7 @@ h2 {
 
 @media (max-width: 767px) {
   .container {
-    width: calc(100% - 40px);
+    --container-gutter: 20px;
   }
 }
 

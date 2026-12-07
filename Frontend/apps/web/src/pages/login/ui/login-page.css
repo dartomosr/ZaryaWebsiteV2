@@ -1,8 +1,12 @@
 .login-page {
+  --login-inline-padding: clamp(1rem, 5vw, 3rem);
+
   display: grid;
   min-height: 68svh;
   align-content: center;
-  padding: clamp(2.5rem, 8vw, 7rem) clamp(1rem, 5vw, 3rem);
+  padding-block: clamp(2.5rem, 8vw, 7rem);
+  padding-inline: var(--login-inline-padding)
+    calc(var(--login-inline-padding) + var(--site-scrollbar-space));
   color: var(--zarya-paper);
   background: radial-gradient(ellipse at 70% 8%, #382242, #171319 72%);
 }
