@@ -516,7 +516,9 @@ test('лента обновлений открывает публикацию с
       name: 'Глобальная карта',
     });
     expect(firstUpdate).toHaveAttribute('href', '/updates/mock-update-1');
-    expect(within(firstUpdate).getByAltText('')).toBeInTheDocument();
+    expect(within(firstUpdate).queryByAltText('')).not.toBeInTheDocument();
+    expect(within(firstUpdate).getByText('0.4.2')).toBeVisible();
+    expect(firstUpdate).toHaveAccessibleDescription('Версия 0.4.2');
     fireEvent.click(firstUpdate);
     await screen.findByRole('heading', {
       level: 1,
@@ -581,7 +583,8 @@ test('лента обновлений использует nextPage и проп�
     }),
   );
   renderWithProviders(<App />, '/updates');
-  await screen.findByRole('link', { name: 'Первый релиз' });
+  const firstUpdate = await screen.findByRole('link', { name: 'Первый релиз' });
+  expect(within(firstUpdate).getByText('1.0')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
   await screen.findByRole('link', { name: 'Второй релиз' });
   expect(screen.getAllByRole('link', { name: 'Первый релиз' })).toHaveLength(1);

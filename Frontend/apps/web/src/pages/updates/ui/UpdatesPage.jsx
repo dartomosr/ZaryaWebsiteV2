@@ -18,20 +18,24 @@ export default function UpdatesPage() {
       hasMore={hasMore}
       loadMore={loadMore}
     >
-      <ul
-        className="updates-page__grid"
+      <ol
+        className="updates-timeline"
+        role="list"
         aria-busy={loading}
       >
         {items.map((item) => (
-          <li key={item.id}>
+          <li
+            key={item.id}
+            className="updates-timeline__entry"
+          >
             <UpdateCard
               item={item}
               headingLevel={2}
-              variant="illustrated"
+              variant="accented"
             />
           </li>
         ))}
-      </ul>
+      </ol>
     </PublicationFeed>
   );
 }

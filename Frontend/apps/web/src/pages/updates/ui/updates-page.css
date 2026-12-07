@@ -1,7 +1,44 @@
-.updates-page__grid {
+.updates-timeline {
+  --timeline-axis: 0.25rem;
+  --timeline-gutter: min(1.5rem, calc(var(--container-gutter) - 0.5rem));
+
+  position: relative;
   display: grid;
-  gap: 0.75rem;
+  gap: 0.625rem;
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.updates-timeline::before {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--timeline-axis);
+  border-inline-start: 1px solid var(--zarya-line);
+  content: '';
+}
+
+.updates-timeline__entry {
+  position: relative;
+  padding-inline-start: var(--timeline-gutter);
+}
+
+.updates-timeline__entry::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: var(--timeline-axis);
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-start: -0.25rem;
+  border: 1px solid var(--zarya-amber);
+  border-radius: 50%;
+  background: var(--zarya-amber);
+  translate: 0 -50%;
+  content: '';
+}
+
+@media (min-width: 768px) {
+  .updates-timeline {
+    margin-inline-start: calc(-1 * var(--timeline-gutter));
+  }
 }

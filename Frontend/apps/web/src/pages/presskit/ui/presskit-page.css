@@ -1,7 +1,6 @@
 .presskit-page {
   --zarya-line: #594162;
 
-  min-block-size: 70svh;
   padding-block: clamp(1.5rem, 5vw, 5rem);
   color: var(--zarya-paper);
   background:

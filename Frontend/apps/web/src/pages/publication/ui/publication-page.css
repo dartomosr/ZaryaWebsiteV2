@@ -1,7 +1,6 @@
 .publication-page {
   --zarya-line: #5a4162;
 
-  min-block-size: 70svh;
   padding-block: clamp(2rem, 5vw, 5rem);
   color: var(--zarya-paper);
   background:

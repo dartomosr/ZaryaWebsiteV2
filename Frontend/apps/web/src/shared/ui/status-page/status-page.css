@@ -1,5 +1,4 @@
 .status-page {
-  min-height: 68svh;
   padding-block: clamp(2rem, 8vw, 7rem);
   color: var(--zarya-paper);
   background: radial-gradient(ellipse at 90% 15%, #42234b, #171319 72%);

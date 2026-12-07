@@ -10,7 +10,7 @@ import './publication-feed.css';
  *   loadingMessage: string,
  *   emptyMessage: string,
  *   loadLabel: string,
- *   variant?: 'banner' | 'inline',
+ *   actionVariant?: 'button' | 'star',
  *   endMessage?: string,
  *   hasItems: boolean,
  *   loading: boolean,
@@ -27,7 +27,7 @@ export function PublicationFeed({
   loadingMessage,
   emptyMessage,
   loadLabel,
-  variant = 'banner',
+  actionVariant = 'button',
   endMessage,
   hasItems,
   loading,
@@ -44,7 +44,7 @@ export function PublicationFeed({
   return (
     <main
       id="content"
-      className={`publication-feed publication-feed--${variant}`}
+      className="publication-feed"
       tabIndex={-1}
     >
       <header className="publication-feed__masthead">
@@ -78,8 +78,10 @@ export function PublicationFeed({
           </p>
         )}
         {hasMore && (
-          <div className="publication-feed__actions">
-            {variant === 'inline' ? (
+          <div
+            className={`publication-feed__actions publication-feed__actions--${actionVariant}`}
+          >
+            {actionVariant === 'star' ? (
               <StarAction
                 onClick={loadMore}
                 disabled={loading}

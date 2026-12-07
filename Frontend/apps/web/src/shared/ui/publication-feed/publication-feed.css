@@ -2,56 +2,25 @@
   --accent: var(--zarya-amber);
   --zarya-line: #5a4162;
 
-  min-height: 70svh;
-  color: var(--zarya-paper);
-  background: var(--zarya-publication-feed-background);
-}
-
-.publication-feed--banner .publication-feed__masthead {
   position: relative;
   isolation: isolate;
-  overflow: hidden;
-  padding-block: clamp(2.75rem, 6vw, 6rem);
-  border-bottom: 1px solid var(--zarya-line);
-  background: linear-gradient(115deg, #25172e, #43283c 68%, #473127);
+  color: var(--zarya-paper);
+  background: var(--zarya-news-background);
 }
 
-.publication-feed--banner .publication-feed__masthead::before,
-.publication-feed--banner .publication-feed__masthead::after {
-  position: absolute;
-  z-index: -1;
-  content: '';
+.publication-feed__masthead {
+  padding-block: clamp(1.75rem, 5vw, 4.25rem) 0;
 }
 
-.publication-feed--banner .publication-feed__masthead::before {
-  inset: 0 0 0 48%;
-  background:
-    linear-gradient(90deg, transparent, #ffaa0f16),
-    repeating-linear-gradient(122deg, #ffaa0f14 0 1px, transparent 1px 18px);
-  clip-path: polygon(28% 0, 100% 0, 100% 100%, 0 100%);
-}
-
-.publication-feed--banner .publication-feed__masthead::after {
-  top: 50%;
-  right: max(4vw, (100% - 1260px) / 2);
-  width: clamp(8rem, 21vw, 18rem);
-  aspect-ratio: 1;
-  background: var(--zarya-amber);
-  mask: url('../../assets/brand/zarya-black.png') center / contain no-repeat;
-  transform: translateY(-50%);
-  opacity: 0.2;
+.publication-feed__masthead > .container {
+  padding-block-end: 1.75rem;
+  border-block-end: 1px solid rgb(81 64 91 / 85%);
 }
 
 .publication-feed__masthead h1 {
   font: 900 clamp(2.4rem, 6vw, 5.25rem) / 1 var(--zarya-font-display);
   overflow-wrap: anywhere;
   text-transform: uppercase;
-}
-
-.publication-feed--banner .publication-feed__masthead h1 {
-  padding-inline-start: clamp(0.65rem, 1.8vw, 1.5rem);
-  border-inline-start: 3px solid var(--zarya-amber);
-  font-size: clamp(2.4rem, 8vw, 7rem);
 }
 
 .publication-feed__masthead p {
@@ -62,13 +31,8 @@
   font-size: clamp(1rem, 1.4vw, 1.1875rem);
 }
 
-.publication-feed--banner .publication-feed__masthead p {
-  margin-block-start: 1rem;
-  font-style: italic;
-}
-
 .publication-feed__feed {
-  padding-block: clamp(1.75rem, 5vw, 4.5rem) clamp(3rem, 7vw, 6rem);
+  padding-block: clamp(1.25rem, 3vw, 2.75rem) clamp(3rem, 7vw, 6rem);
 }
 
 .publication-feed__feed > .state-message:first-child {
@@ -83,27 +47,12 @@
   margin-top: clamp(1.5rem, 4vw, 3rem);
 }
 
-.publication-feed--banner .publication-feed__actions::before,
-.publication-feed--banner .publication-feed__actions::after {
+.publication-feed__actions--button::before,
+.publication-feed__actions--button::after {
   flex: 1;
   height: 1px;
   background: var(--zarya-line);
   content: '';
-}
-
-@media (max-width: 599px) {
-  .publication-feed--banner .publication-feed__masthead::after {
-    right: -1rem;
-    opacity: 0.1;
-  }
-}
-
-.publication-feed--inline .publication-feed__masthead {
-  padding-block: clamp(1.75rem, 5vw, 4.25rem) 0;
-}
-
-.publication-feed--inline .publication-feed__feed {
-  padding-block-start: clamp(1.25rem, 3vw, 2.75rem);
 }
 
 .publication-feed__end {

@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { NewsCard, useNewsFeed } from '../../../entities/news/index.js';
 import { PublicationFeed } from '../../../shared/ui/publication-feed/index.js';
-import './news-page.css';
 
 /** @param {{ scrollPosition?: number, onOpenNews?: () => void }} props */
 export default function NewsPage({ scrollPosition, onOpenNews }) {
@@ -32,7 +31,7 @@ export default function NewsPage({ scrollPosition, onOpenNews }) {
       loadingMessage="Загрузка новостей…"
       emptyMessage="Опубликованных новостей пока нет."
       loadLabel="Загрузить новости"
-      variant="inline"
+      actionVariant="star"
       endMessage="На этом новости все"
       hasItems={items.length > 0}
       loading={loading}

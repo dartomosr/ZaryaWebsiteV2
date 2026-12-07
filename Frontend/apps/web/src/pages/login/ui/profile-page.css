@@ -1,5 +1,4 @@
 .profile-page {
-  min-height: 68svh;
   padding-block: clamp(2.5rem, 6vw, 5.5rem);
   color: var(--zarya-paper);
   background: radial-gradient(ellipse at 86% 0%, #43264f, #19141d 72%);
