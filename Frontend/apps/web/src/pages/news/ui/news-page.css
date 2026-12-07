@@ -1,16 +1,7 @@
-.publication-feed--inline {
+.publication-feed.publication-feed--inline {
   position: relative;
   isolation: isolate;
-}
-
-.publication-feed--inline::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0 0 auto;
-  height: clamp(17rem, 26vw, 26rem);
-  background: var(--zarya-news-glow);
-  pointer-events: none;
-  content: '';
+  background: var(--zarya-news-background);
 }
 
 .publication-feed--inline .publication-feed__masthead > .container {

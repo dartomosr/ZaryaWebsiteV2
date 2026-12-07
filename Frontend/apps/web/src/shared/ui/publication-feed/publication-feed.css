@@ -4,8 +4,7 @@
 
   min-height: 70svh;
   color: var(--zarya-paper);
-  background:
-    radial-gradient(ellipse at 82% 55%, #332038, transparent 70%), #171319;
+  background: var(--zarya-publication-feed-background);
 }
 
 .publication-feed--banner .publication-feed__masthead {

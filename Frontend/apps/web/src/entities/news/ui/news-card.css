@@ -15,9 +15,14 @@
   overflow-wrap: anywhere;
 }
 
-.news-card:hover,
-.news-card:focus-within {
+.news-card:has(:focus-visible) {
   border-color: var(--zarya-amber);
+}
+
+@media (hover: hover) {
+  .news-card:hover {
+    border-color: var(--zarya-amber);
+  }
 }
 
 .news-card__link {
@@ -131,7 +136,7 @@
 }
 
 @media (min-width: 768px) and (hover: hover) {
-  .news-card-stack:is(:hover, :focus-within) .news-card {
+  .news-card-stack:is(:hover, :has(:focus-visible)) .news-card {
     border-color: #dfabf6;
     box-shadow: 0 0 1rem
       color-mix(in srgb, var(--zarya-violet) 21%, transparent);
@@ -173,22 +178,22 @@
       box-shadow 240ms ease-out;
   }
 
-  .news-card-stack:is(:hover, :focus-within) {
+  .news-card-stack:is(:hover, :has(:focus-visible)) {
     z-index: 1;
   }
 
-  .news-card-stack:is(:hover, :focus-within)::before {
+  .news-card-stack:is(:hover, :has(:focus-visible))::before {
     transform: translate(-5px, 11px) rotate(-1.4deg);
     opacity: 0.8;
   }
 
-  .news-card-stack:is(:hover, :focus-within)::after {
+  .news-card-stack:is(:hover, :has(:focus-visible))::after {
     transform: translate(6px, 21px) rotate(1.8deg);
     opacity: 0.45;
     transition-delay: 36ms;
   }
 
-  .news-card-stack:is(:hover, :focus-within) .news-card {
+  .news-card-stack:is(:hover, :has(:focus-visible)) .news-card {
     transform: translateY(-3px);
   }
 }

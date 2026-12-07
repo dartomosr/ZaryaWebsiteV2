@@ -28,13 +28,18 @@
     0% 50%,
     37% 37%
   );
-  --zarya-news-glow: radial-gradient(
-    ellipse 66% 128% at 58% -28%,
-    rgb(255 148 45 / 32%),
-    rgb(242 120 27 / 15%) 52%,
-    rgb(231 96 24 / 4.5%) 78%,
-    transparent
-  );
+  --zarya-publication-feed-background:
+    radial-gradient(ellipse at 82% 55%, #332038, transparent 70%), #171319;
+  --zarya-news-background:
+    radial-gradient(
+        ellipse 66% 128% at 58% -28%,
+        rgb(255 148 45 / 32%),
+        rgb(242 120 27 / 15%) 52%,
+        rgb(231 96 24 / 4.5%) 78%,
+        transparent
+      )
+      center top / 100% clamp(17rem, 26vw, 26rem) no-repeat,
+    linear-gradient(to top, #26182b, #26182b40 13rem, transparent 22rem) #171319;
   --site-header-height: clamp(4.25rem, 5.9vw, 6.25rem);
 }
 

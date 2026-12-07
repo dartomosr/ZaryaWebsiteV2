@@ -72,9 +72,7 @@
   --accent: var(--zarya-amber);
 
   padding-block: clamp(1.25rem, 3.2vw, 3rem) clamp(3rem, 7vw, 6rem);
-  background:
-    linear-gradient(to top, #26182b, #26182b40 13rem, transparent 22rem),
-    linear-gradient(to bottom, #302419, #201b17 9rem, #161616 19rem);
+  background: var(--zarya-news-background);
 }
 
 .publication-page--news .publication-page__inner {
