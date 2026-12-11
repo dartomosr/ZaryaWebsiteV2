@@ -29,17 +29,32 @@
 }
 
 .update-card__version {
+  --update-version-max-size: clamp(2rem, 8vw, 4rem);
+
   grid-column: 1;
-  font: 900 clamp(2rem, 5.5vw, 3.625rem) / 1 var(--zarya-font-display);
-  overflow-wrap: anywhere;
+  display: grid;
+  align-items: center;
+  min-inline-size: 0;
+  container-type: inline-size;
+  font-family: var(--zarya-font-display);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.update-card__version-value,
+.update-card__version-highlight {
+  font-size: min(
+    var(--update-version-max-size),
+    calc(100cqi / var(--update-version-width))
+  );
+  white-space: nowrap;
 }
 
 .update-card--accented .update-card__version {
+  --update-version-max-size: clamp(1.875rem, 5vw, 3.25rem);
+
   position: relative;
-  display: grid;
-  align-items: center;
   align-self: stretch;
-  font-size: clamp(1.875rem, 5vw, 3.25rem);
 }
 
 .update-card__version-highlight {
@@ -137,11 +152,6 @@
 @media (max-width: 767px) {
   .update-card {
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .update-card--accented .update-card__version {
-    justify-self: start;
-    max-inline-size: 100%;
   }
 
   .update-card__version-highlight {

@@ -14,6 +14,7 @@ import {
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
 import { formatArticleText } from '../../../shared/ui/markdown/article-typography.js';
 import { NewsContinuation } from './NewsContinuation.jsx';
+import { UpdateContinuation } from './UpdateContinuation.jsx';
 import './publication-page.css';
 
 /**
@@ -89,12 +90,14 @@ export function PublicationPage({ collection }) {
     <main
       id="content"
       className={
-        isNews ? 'publication-page publication-page--news' : 'publication-page'
+        isNews
+          ? 'publication-page publication-page--news'
+          : 'publication-page publication-page--update'
       }
       tabIndex={-1}
     >
       <div className="container publication-page__inner">
-        {(!isNews || !item) && backLink}
+        {!item && backLink}
         {query.isPending && <p role="status">Загрузка публикации…</p>}
         {query.isError && !item && (
           <div className="state-message state-message--error">
@@ -113,6 +116,8 @@ export function PublicationPage({ collection }) {
           <article className="publication-page__article">
             <ArticleMedia key={id}>
               <header className="publication-page__header">
+                {!isNews && backLink}
+                <h1>{formatArticleText(item.title)}</h1>
                 {!isNews && (
                   <p className="publication-page__meta">
                     {item.version && <span>Версия {item.version}</span>}
@@ -127,7 +132,6 @@ export function PublicationPage({ collection }) {
                     )}
                   </p>
                 )}
-                <h1>{isNews ? formatArticleText(item.title) : item.title}</h1>
                 {isNews && (
                   <div className="publication-page__navigation">
                     {backLink}
@@ -147,7 +151,7 @@ export function PublicationPage({ collection }) {
                 )}
                 {(!isNews || !body) && (
                   <p className="publication-page__summary">
-                    {isNews ? formatArticleText(item.summary) : item.summary}
+                    {formatArticleText(item.summary)}
                   </p>
                 )}
               </header>
@@ -170,6 +174,7 @@ export function PublicationPage({ collection }) {
                 </section>
               ))}
             </ArticleMedia>
+            {!isNews && <UpdateContinuation id={id} />}
           </article>
         )}
         {isNews && item && <NewsContinuation id={id} />}

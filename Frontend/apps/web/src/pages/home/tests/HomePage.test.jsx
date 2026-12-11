@@ -42,13 +42,19 @@ test('ошибка последних новостей допускает пов
 test('главная показывает три обновления с версиями и датами', async () => {
   renderWithProviders(<HomePage />);
   const updates = within(screen.getByRole('region', { name: 'Обновления' }));
-  await updates.findByText('0.4.2');
-  const firstUpdate = updates.getByRole('link', { name: 'Глобальная карта' });
+  const firstUpdate = await updates.findByRole('link', {
+    name: 'Кампания: от подготовки отряда до разбора результатов операции',
+  });
+  expect(firstUpdate).toHaveAttribute(
+    'href',
+    '/updates/mock-update-archive-1.0.0',
+  );
+  expect(within(firstUpdate).getByText('1.0.0')).toBeVisible();
   expect(within(firstUpdate).queryByAltText('')).not.toBeInTheDocument();
   expect(updates.getAllByRole('listitem')).toHaveLength(3);
-  expect(updates.getByText('18.07.2026')).toHaveAttribute(
+  expect(updates.getByText('09.08.2026')).toHaveAttribute(
     'datetime',
-    '2026-07-18T12:00:00.000Z',
+    '2026-08-09T12:00:00.000Z',
   );
   expect(updates.getByRole('link', { name: 'Все обновления' })).toHaveAttribute(
     'href',

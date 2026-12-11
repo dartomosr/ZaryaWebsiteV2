@@ -10,7 +10,7 @@ import {
 } from '../../../shared/api/publication.js';
 import { apiBaseUrl } from '../../../shared/config/index.js';
 
-const sectionTitles = Object.freeze({
+export const sectionTitles = Object.freeze({
   newFeatures: 'Нововведения',
   changes: 'Изменения',
   fixes: 'Исправления',
@@ -32,6 +32,8 @@ function readUpdateCard(value, url) {
   }
   return { ...card, version: item.version };
 }
+
+/** @typedef {ReturnType<typeof readUpdateCard>} UpdateListItem */
 
 /**
  * @param {number} page

@@ -516,6 +516,24 @@ test('лента обновлений открывает публикацию с
       name: 'Глобальная карта',
     });
     expect(firstUpdate).toHaveAttribute('href', '/updates/mock-update-1');
+    const scale = screen.getByRole('navigation', { name: 'Шкала версий' });
+    await within(scale).findByRole('button', {
+      name: 'Ветка 0.0: перейти к 0.0.0',
+    });
+    const labels = within(scale)
+      .getAllByRole('button')
+      .map((mark) => mark.getAttribute('aria-label'));
+    expect(labels).toHaveLength(36);
+    const firstOriginal = labels.indexOf('Перейти к версии 0.4.2');
+    expect(labels.slice(firstOriginal, firstOriginal + 3)).toEqual([
+      'Перейти к версии 0.4.2',
+      'Перейти к версии 0.4.1',
+      'Ветка 0.4: перейти к 0.4.0',
+    ]);
+    expect(labels.slice(firstOriginal + 7, firstOriginal + 9)).toEqual([
+      'Перейти к версии 0.2.2',
+      'Ветка 0.2: перейти к 0.2.1',
+    ]);
     expect(within(firstUpdate).queryByAltText('')).not.toBeInTheDocument();
     expect(within(firstUpdate).getByText('0.4.2')).toBeVisible();
     expect(firstUpdate).toHaveAccessibleDescription('Версия 0.4.2');
@@ -535,6 +553,32 @@ test('лента обновлений открывает публикацию с
   }
 });
 
+test('поиск обновлений охватывает архив, а темы берутся из секций публикаций', async () => {
+  renderWithProviders(<App />, '/updates');
+  const search = screen.getByRole('searchbox', { name: 'Поиск обновлений' });
+  fireEvent.change(search, { target: { value: '0.0.2' } });
+
+  const release = await screen.findByRole('link', {
+    name: 'Сброс выбора клетки',
+  });
+  expect(release).toHaveAttribute('href', '/updates/mock-update-13');
+
+  fireEvent.change(screen.getByRole('combobox', { name: 'Тема' }), {
+    target: { value: 'Исправления' },
+  });
+  expect(
+    await screen.findByRole('link', { name: 'Сброс выбора клетки' }),
+  ).toBeVisible();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Релизы' }));
+  expect(
+    await screen.findByText('По этим условиям ничего не найдено.'),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole('link', { name: 'Сброс выбора клетки' }),
+  ).not.toBeInTheDocument();
+});
+
 test.each([
   ['/news', 'Все новости'],
   ['/updates', 'Все обновления'],
@@ -551,7 +595,7 @@ test.each([
   },
 );
 
-test('лента обновлений использует nextPage и пропускает повторы', async () => {
+test('лента обновлений автоматически загружает nextPage и пропускает повторы', async () => {
   const first = {
     id: 'release-1',
     title: 'Первый релиз',
@@ -585,7 +629,6 @@ test('лента обновлений использует nextPage и проп�
   renderWithProviders(<App />, '/updates');
   const firstUpdate = await screen.findByRole('link', { name: 'Первый релиз' });
   expect(within(firstUpdate).getByText('1.0')).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Показать ещё' }));
   await screen.findByRole('link', { name: 'Второй релиз' });
   expect(screen.getAllByRole('link', { name: 'Первый релиз' })).toHaveLength(1);
   expect(

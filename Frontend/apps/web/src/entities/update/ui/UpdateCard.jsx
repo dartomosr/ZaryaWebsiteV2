@@ -2,6 +2,11 @@ import { Link } from 'react-router';
 import { publicationDate } from '../../../shared/api/publication.js';
 import './update-card.css';
 
+const narrowVersionGlyphs = new Map([
+  ['.', 0.28],
+  ['1', 0.42],
+]);
+
 /**
  * @param {{
  *   item: {
@@ -21,6 +26,11 @@ export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
     variant === 'default'
       ? 'update-card'
       : `update-card update-card--${variant}`;
+  // Estimate the width in ems using the Zarya Poster digit and separator widths.
+  const versionWidth = [...(item.version ?? '')].reduce((width, character) => {
+    const glyphWidth = narrowVersionGlyphs.get(character);
+    return width + (glyphWidth ?? (/[0-9]/.test(character) ? 0.64 : 1.15));
+  }, 0);
 
   return (
     <Link
@@ -30,9 +40,16 @@ export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
       aria-description={item.version ? `Версия ${item.version}` : undefined}
     >
       {item.version && (
-        <strong className="update-card__version">
+        <strong
+          className="update-card__version"
+          style={
+            /** @type {import('react').CSSProperties & {'--update-version-width': number}} */ ({
+              '--update-version-width': versionWidth,
+            })
+          }
+        >
           <span className="update-card__version-label">Версия </span>
-          {item.version}
+          <span className="update-card__version-value">{item.version}</span>
           {variant === 'accented' && (
             <span
               className="update-card__version-highlight"
