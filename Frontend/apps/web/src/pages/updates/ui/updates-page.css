@@ -7,6 +7,8 @@
   padding-block: clamp(2rem, 5vw, 4.5rem) clamp(3rem, 6vw, 6rem);
   background: var(--zarya-publication-top-glow) #171615;
   color: var(--zarya-paper);
+  /* Do not move the document to follow elements changing during a rail preview. */
+  overflow-anchor: none;
 }
 
 .updates-page > .container {
@@ -122,7 +124,6 @@
 
 .updates-timeline li {
   min-inline-size: 0;
-  scroll-margin-block-start: 1rem;
 }
 
 .updates-detail {
@@ -133,9 +134,12 @@
 }
 
 .updates-detail__track {
+  --updates-detail-slots: 9;
+
+  position: absolute;
+  inset: 0;
   display: grid;
-  block-size: 100%;
-  grid-auto-rows: calc(100% / 9);
+  grid-auto-rows: calc(100% / var(--updates-detail-slots));
 }
 
 .updates-detail::before,
@@ -211,11 +215,11 @@
 }
 
 .updates-timeline[data-aiming='true'] .update-card {
-  filter: brightness(0.87) contrast(0.96);
+  opacity: 0.84;
 }
 
 .updates-timeline[data-aiming='true'] .update-card:focus-visible {
-  filter: none;
+  opacity: 1;
 }
 
 .updates-detail,
@@ -322,13 +326,18 @@
 
 .updates-rail__tick:is(
   [aria-current],
-  [data-reading='true'],
   [data-target='true'],
   :hover,
   :focus-visible
 ),
 .updates-strip button[aria-current] {
   color: var(--accent);
+}
+
+.updates-rail__tick[data-reading='true']:not([aria-current]):not(
+    :is([data-target='true'], :hover, :focus-visible)
+  ) {
+  color: #ce9c63;
 }
 
 .updates-rail__tick:is([data-target='true'], :hover, :focus-visible) {
@@ -377,7 +386,7 @@
 
   .updates-timeline .update-card {
     transition:
-      filter 230ms var(--updates-ease),
+      opacity 230ms var(--updates-ease),
       border-color 160ms var(--updates-ease);
   }
 }
@@ -422,9 +431,5 @@
 
   .updates-strip button[aria-current] {
     border-block-end-color: var(--accent);
-  }
-
-  .updates-timeline li {
-    scroll-margin-block-start: 4.5rem;
   }
 }

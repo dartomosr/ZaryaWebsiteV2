@@ -3,7 +3,8 @@ import {
   useUpdatesFeed,
   useUpdateTopics,
 } from '../../../entities/update/index.js';
-import { UpdatesTimeline, versionInfo } from './UpdatesTimeline.jsx';
+import { versionInfo } from '../model/version-info.js';
+import { UpdatesTimeline } from './UpdatesTimeline.jsx';
 import './updates-page.css';
 
 const scales = [
@@ -47,7 +48,7 @@ export default function UpdatesPage() {
   }, [hasMore, loading, error, loadMore]);
 
   const busy = loading || topics.loading;
-  const filtered = Boolean(search || topic || scale !== 'all');
+  const filtered = Boolean(words.length || topic || scale !== 'all');
 
   return (
     <main

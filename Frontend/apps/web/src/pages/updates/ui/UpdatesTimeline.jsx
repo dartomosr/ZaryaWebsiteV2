@@ -1,17 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UpdateCard } from '../../../entities/update/index.js';
-
-/** @param {string | null} version */
-export function versionInfo(version) {
-  const match = version?.trim().match(/^v?(\d+\.\d+)\.(\d+)(?:[-+].+)?$/i);
-  if (!match) {
-    return { branch: version?.trim() || 'Без версии', type: 'other' };
-  }
-  return {
-    branch: match[1],
-    type: Number(match[2]) === 0 ? 'release' : 'patch',
-  };
-}
+import { versionInfo } from '../model/version-info.js';
 
 /** @typedef {import('../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 
@@ -19,6 +8,14 @@ function scrollBehavior() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     ? 'instant'
     : 'smooth';
+}
+
+/** @param {HTMLElement} scroller @param {number} position */
+function clampRailScroll(scroller, position) {
+  return Math.max(
+    0,
+    Math.min(position, scroller.scrollHeight - scroller.clientHeight),
+  );
 }
 
 /** @param {{ items: UpdateListItem[] }} props */
@@ -73,27 +70,19 @@ export function UpdatesTimeline({ items }) {
     const entries = Array.from(timeline.children);
     let frame = 0;
     function measure() {
-      const first = entries[0];
-      if (!first) {
-        return;
-      }
-      const baseline =
-        parseFloat(window.getComputedStyle(first).scrollMarginTop) + 2;
-      let current = first;
+      const center = window.innerHeight / 2;
+      let current = entries[0];
+      let nearest = Infinity;
       for (const entry of entries) {
-        if (entry.getBoundingClientRect().top > baseline) {
+        const { top, bottom } = entry.getBoundingClientRect();
+        const distance = Math.max(top - center, center - bottom, 0);
+        if (distance > nearest) {
           break;
         }
         current = entry;
+        nearest = distance;
       }
-      const root = document.documentElement;
-      if (
-        root.scrollHeight - window.scrollY <= window.innerHeight + 2 &&
-        window.scrollY > 0
-      ) {
-        current = entries.at(-1) ?? current;
-      }
-      setActiveId(current.getAttribute('data-update-id') ?? '');
+      setActiveId(current?.getAttribute('data-update-id') ?? '');
     }
     function schedule() {
       window.cancelAnimationFrame(frame);
@@ -146,9 +135,12 @@ export function UpdatesTimeline({ items }) {
       if (!scroller || wheelTarget.current === null) {
         return;
       }
-      const distance = wheelTarget.current - scroller.scrollTop;
+      // The archive or viewport can shrink while an animated wheel event is in flight.
+      const target = clampRailScroll(scroller, wheelTarget.current);
+      wheelTarget.current = target;
+      const distance = target - scroller.scrollTop;
       if (Math.abs(distance) < 2) {
-        scroller.scrollTop = wheelTarget.current;
+        scroller.scrollTop = target;
         wheelTarget.current = null;
         return;
       }
@@ -181,14 +173,12 @@ export function UpdatesTimeline({ items }) {
       const wheelUnits = [1, 16, scroller.clientHeight];
       const unit = wheelUnits[event.deltaMode] ?? 1;
       const step = event.deltaY * unit * 0.7;
-      const destination = Math.max(
-        0,
-        Math.min(
-          (wheelTarget.current ?? scroller.scrollTop) + step,
-          scroller.scrollHeight - scroller.clientHeight,
-        ),
+      const destination = clampRailScroll(
+        scroller,
+        (wheelTarget.current ?? scroller.scrollTop) + step,
       );
       if (scrollBehavior() === 'instant') {
+        wheelTarget.current = null;
         scroller.scrollTop = destination;
         syncAimWithPointer();
         return;
@@ -212,6 +202,9 @@ export function UpdatesTimeline({ items }) {
 
   function startBrowsing() {
     window.clearTimeout(reset.current);
+    // Stop automatic following before the pointer starts selecting ticks.
+    const scroller = rail.current;
+    scroller?.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
     setBrowsing(true);
   }
 
@@ -233,7 +226,7 @@ export function UpdatesTimeline({ items }) {
     );
     if (entry instanceof HTMLElement) {
       entry.focus({ preventScroll: true });
-      entry.scrollIntoView({ block: 'start', behavior: scrollBehavior() });
+      entry.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
     }
     window.clearTimeout(reset.current);
     setAimId('');
@@ -250,7 +243,9 @@ export function UpdatesTimeline({ items }) {
         <div
           className="updates-detail__track"
           data-slide={aim.slide}
-          style={{ transform: `translateY(${((4 - aimIndex) * 100) / 9}%)` }}
+          style={{
+            transform: `translateY(calc(50% - ${aimIndex + 0.5} * 100% / var(--updates-detail-slots)))`,
+          }}
         >
           {items.map((item) => (
             <div
@@ -301,6 +296,10 @@ export function UpdatesTimeline({ items }) {
             if (event.pointerType === 'mouse') {
               pointer.current = { x: event.clientX, y: event.clientY };
             }
+          }}
+          onPointerLeave={() => {
+            pointer.current = null;
+            setAimId('');
           }}
         >
           {items.map((item) => {
