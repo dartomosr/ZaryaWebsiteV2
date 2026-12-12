@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+
+export function scrollBehavior() {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ? 'instant'
+    : 'smooth';
+}
+
+// Card heights vary. Locate the first bottom below the center, then check
+// the gap above that card. Only logarithmically many DOM reads are needed.
+/** @param {HTMLCollection} entries @param {number} center */
+function readingIndex(entries, center) {
+  let low = 0;
+  let high = entries.length - 1;
+  while (low < high) {
+    const mid = Math.floor((low + high) / 2);
+    if (entries[mid].getBoundingClientRect().bottom < center) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
+  }
+  if (low > 0) {
+    const gap = entries[low].getBoundingClientRect().top - center;
+    if (
+      gap > 0 &&
+      gap > center - entries[low - 1].getBoundingClientRect().bottom
+    ) {
+      return low - 1;
+    }
+  }
+  return low;
+}
+
+/** @param {import('../../../entities/update/index.js').UpdateListItem[]} items @param {boolean} browsing */
+export function useTimelineReading(items, browsing) {
+  const list = useRef(/** @type {HTMLOListElement|null} */ (null));
+  const rail = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const mobile = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const detail = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const [activeId, setActiveId] = useState('');
+
+  useEffect(() => {
+    const timeline = list.current;
+    const nav = rail.current?.parentElement;
+    const indicator = detail.current;
+    if (!timeline || !nav || !indicator) {
+      return undefined;
+    }
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const center = window.innerHeight / 2;
+      const index = readingIndex(timeline.children, center);
+      setActiveId(
+        timeline.children[index]?.getAttribute('data-update-id') ?? '',
+      );
+      // Center the vernier within the part between the page header and footer.
+      if (nav.clientHeight) {
+        const inset = parseFloat(getComputedStyle(nav).top) || 0;
+        const { top, bottom } = nav.getBoundingClientRect();
+        const hiddenBottom = Math.max(0, bottom - window.innerHeight + inset);
+        const hiddenTop = Math.max(0, inset - top);
+        nav.style.paddingTop = hiddenTop + 'px';
+        nav.style.paddingBottom = hiddenBottom + 'px';
+        indicator.style.setProperty('--hidden-top', hiddenTop + 'px');
+        indicator.style.setProperty('--hidden-bottom', hiddenBottom + 'px');
+      }
+    };
+    const schedule = () => {
+      if (!frame) {
+        frame = window.requestAnimationFrame(measure);
+      }
+    };
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(schedule);
+    observer?.observe(timeline);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    schedule();
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [items]);
+
+  useEffect(() => {
+    const scroller = rail.current;
+    const strip = mobile.current;
+    if (browsing || !scroller || !strip) {
+      return undefined;
+    }
+    const follow = () => {
+      if (scroller.clientHeight) {
+        const mark = scroller.querySelector('[aria-current]');
+        if (mark instanceof HTMLElement) {
+          scroller.scrollTo({
+            top:
+              mark.offsetTop - (scroller.clientHeight - mark.offsetHeight) / 2,
+            behavior: scrollBehavior(),
+          });
+        }
+      }
+      if (strip.clientWidth) {
+        const branch = strip.querySelector('[aria-current]');
+        if (branch instanceof HTMLElement) {
+          strip.scrollTo({
+            left:
+              branch.offsetLeft - (strip.clientWidth - branch.offsetWidth) / 2,
+            behavior: scrollBehavior(),
+          });
+        }
+      }
+    };
+    follow();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
+    observer?.observe(scroller);
+    observer?.observe(strip);
+    return () => observer?.disconnect();
+  }, [activeId, browsing, items]);
+  return { list, rail, detail, mobile, activeId };
+}

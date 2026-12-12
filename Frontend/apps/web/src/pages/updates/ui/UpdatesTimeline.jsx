@@ -1,14 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  memo,
+  useLayoutEffect,
+  useMemo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { UpdateCard } from '../../../entities/update/index.js';
-import { versionInfo } from '../model/version-info.js';
+import { scrollBehavior, useTimelineReading } from './useTimelineReading.js';
+import { buildVersionScale } from '../model/version-info.js';
 
 /** @typedef {import('../../../entities/update/index.js').UpdateListItem} UpdateListItem */
-
-function scrollBehavior() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ? 'instant'
-    : 'smooth';
-}
 
 /** @param {HTMLElement} scroller @param {number} position */
 function clampRailScroll(scroller, position) {
@@ -18,114 +21,144 @@ function clampRailScroll(scroller, position) {
   );
 }
 
+/** @param {{items: UpdateListItem[], marks: ReturnType<typeof buildVersionScale>['marks']}} props */
+function Entries({ items, marks }) {
+  return (
+    <>
+      {items.map((item, index) => (
+        <li
+          key={item.id}
+          data-update-id={item.id}
+          data-scale={marks[index].type}
+          tabIndex={-1}
+        >
+          <UpdateCard
+            item={item}
+            headingLevel={2}
+          />
+        </li>
+      ))}
+    </>
+  );
+}
+const TimelineEntries = memo(Entries);
+const NEIGHBOR_COUNT = 4;
+
 /** @param {{ items: UpdateListItem[] }} props */
 export function UpdatesTimeline({ items }) {
-  const list = useRef(/** @type {HTMLOListElement | null} */ (null));
-  const rail = useRef(/** @type {HTMLDivElement | null} */ (null));
-  const mobile = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const [browsing, setBrowsing] = useState(false);
+  const { list, rail, detail, mobile, activeId } = useTimelineReading(
+    items,
+    browsing,
+  );
   const reset = useRef(0);
-  const inside = useRef(false);
   const pointer = useRef(/** @type {{x: number, y: number} | null} */ (null));
   const wheelTarget = useRef(/** @type {number | null} */ (null));
-  const [activeId, setActiveId] = useState('');
+
   const [aim, setAim] = useState({ id: '', visible: false, slide: false });
   const setAimId = useCallback((/** @type {string} */ id) => {
     setAim((current) => {
       if (id === (current.visible ? current.id : '')) {
         return current;
       }
-      return id
-        ? { id, visible: true, slide: current.visible }
-        : { ...current, visible: false, slide: false };
+      if (!id) {
+        return { ...current, visible: false };
+      }
+      return { id, visible: true, slide: current.visible };
     });
   }, []);
-  const [browsing, setBrowsing] = useState(false);
-  /** @type {Map<string, UpdateListItem>} */
-  const branchTargets = new Map();
-  /** @type {Map<string, string>} */
-  const oldestByBranch = new Map();
-  for (const item of items) {
-    const { branch, type } = versionInfo(item.version);
-    // The feed is newest first, so the last available entry is the fallback start.
-    oldestByBranch.set(branch, item.id);
-    const target = branchTargets.get(branch);
-    if (
-      !target ||
-      (type === 'release' && versionInfo(target.version).type !== 'release')
-    ) {
-      branchTargets.set(branch, item);
-    }
-  }
-  const active = items.find(({ id }) => id === activeId) ?? items[0];
-  const activeBranch = versionInfo(active.version).branch;
-  const aimIndex = items.findIndex(({ id }) => id === aim.id);
-  const aimId = aim.visible ? aim.id : '';
+  const { branches, marks, indexById } = useMemo(
+    () => buildVersionScale(items),
+    [items],
+  );
+  const activeIndex = indexById.get(activeId) ?? 0;
+  const active = items[activeIndex];
+  const activeBranch = marks[activeIndex].branch;
+  const aimIndex = indexById.get(aim.id) ?? -1;
   const isAiming = aim.visible && aimIndex >= 0;
+  const aimId = isAiming ? aim.id : '';
+  const start = Math.max(0, aimIndex - NEIGHBOR_COUNT);
 
-  useEffect(() => {
-    const timeline = list.current;
-    if (!timeline) {
-      return undefined;
-    }
-    const entries = Array.from(timeline.children);
-    let frame = 0;
-    function measure() {
-      const center = window.innerHeight / 2;
-      let current = entries[0];
-      let nearest = Infinity;
-      for (const entry of entries) {
-        const { top, bottom } = entry.getBoundingClientRect();
-        const distance = Math.max(top - center, center - bottom, 0);
-        if (distance > nearest) {
-          break;
-        }
-        current = entry;
-        nearest = distance;
-      }
-      setActiveId(current?.getAttribute('data-update-id') ?? '');
-    }
-    function schedule() {
-      window.cancelAnimationFrame(frame);
-      frame = window.requestAnimationFrame(measure);
-    }
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(schedule);
-    observer?.observe(timeline);
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    schedule();
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      window.cancelAnimationFrame(frame);
-    };
-  }, [items]);
-
-  useEffect(() => {
-    if (browsing) {
+  const syncAimWithPointer = useCallback(() => {
+    const scroller = rail.current;
+    if (!pointer.current || !scroller) {
       return;
     }
-    const scroller = rail.current;
-    const mark = scroller?.querySelector('[data-reading="true"]');
-    if (scroller?.clientHeight && mark instanceof HTMLElement) {
-      scroller.scrollTo({
-        top: mark.offsetTop - (scroller.clientHeight - mark.offsetHeight) / 2,
-        behavior: scrollBehavior(),
-      });
+    const { x, y } = pointer.current;
+    const mark = document.elementFromPoint(x, y)?.closest('[data-aim-id]');
+    if (mark instanceof HTMLElement && scroller.contains(mark)) {
+      setAimId(mark.dataset.aimId ?? '');
+    } else {
+      setAimId('');
     }
-    const strip = mobile.current;
-    const branch = strip?.querySelector('[aria-current]');
-    if (strip?.clientWidth && branch instanceof HTMLElement) {
-      strip.scrollTo({
-        left: branch.offsetLeft - (strip.clientWidth - branch.offsetWidth) / 2,
-        behavior: scrollBehavior(),
-      });
-    }
-  }, [active.id, activeBranch, browsing, items]);
+  }, [rail, setAimId]);
 
+  // Filtering can replace the tick under a stationary mouse without a scroll event.
+  useLayoutEffect(() => {
+    syncAimWithPointer();
+  }, [items, syncAimWithPointer]);
+
+  // Only the right label follows the tick at the scroll boundaries.
+  useLayoutEffect(() => {
+    const scroller = rail.current;
+    const tick = scroller?.children[aimIndex];
+    if (!isAiming || !scroller || !tick) {
+      return undefined;
+    }
+    // When the user switches from keys to the mouse, Enter must still
+    // activate the visible target. Never take focus from the search field.
+    if (
+      pointer.current &&
+      scroller.contains(document.activeElement) &&
+      tick instanceof HTMLElement
+    ) {
+      tick.focus({ preventScroll: true });
+    }
+    function align() {
+      if (!(tick instanceof HTMLElement) || !scroller) {
+        return;
+      }
+      const rect = tick.getBoundingClientRect();
+      const bounds = scroller.getBoundingClientRect();
+      const center = rect.top + rect.height / 2;
+      // Keep the entire label legible on a partially exposed tick.
+      const half = (tick.querySelector('strong')?.offsetHeight ?? 0) / 2;
+      const y = Math.max(
+        bounds.top + half,
+        Math.min(center, bounds.bottom - half),
+      );
+
+      tick.style.setProperty('--label-shift', y - center + 'px');
+    }
+    align();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    observer?.observe(scroller);
+    scroller.addEventListener('scroll', align);
+    window.addEventListener('resize', align);
+    return () => {
+      observer?.disconnect();
+      scroller.removeEventListener('scroll', align);
+      window.removeEventListener('resize', align);
+    };
+  }, [aimIndex, isAiming, items, rail]);
+
+  const startBrowsing = useCallback(() => {
+    window.clearTimeout(reset.current);
+    const scroller = rail.current;
+    scroller?.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
+    setBrowsing(true);
+  }, [rail]);
+
+  const endBrowsing = useCallback(() => {
+    pointer.current = null;
+    wheelTarget.current = null;
+    window.clearTimeout(reset.current);
+    setAimId('');
+    reset.current = window.setTimeout(() => {
+      setBrowsing(false);
+    }, 220);
+  }, [setAimId]);
   useEffect(() => {
     const scroller = rail.current;
     let wheelFrame = 0;
@@ -152,24 +185,17 @@ export function UpdatesTimeline({ items }) {
       wheelFrame = window.requestAnimationFrame(advanceWheel);
     }
     let lastFrame = 0;
-    function syncAimWithPointer() {
-      if (!pointer.current || !scroller) {
-        return;
-      }
-      const { x, y } = pointer.current;
-      const mark = document.elementFromPoint(x, y)?.closest('[data-aim-id]');
-      setAimId(
-        mark && scroller.contains(mark)
-          ? (mark.getAttribute('data-aim-id') ?? '')
-          : '',
-      );
-    }
     /** @param {WheelEvent} event */
     function scrollRail(event) {
       if (event.ctrlKey || !scroller) {
         return;
       }
       event.preventDefault();
+      if (!pointer.current) {
+        startBrowsing();
+        pointer.current = { x: event.clientX, y: event.clientY };
+        syncAimWithPointer();
+      }
       const wheelUnits = [1, 16, scroller.clientHeight];
       const unit = wheelUnits[event.deltaMode] ?? 1;
       const step = event.deltaY * unit * 0.7;
@@ -189,41 +215,87 @@ export function UpdatesTimeline({ items }) {
         wheelFrame = window.requestAnimationFrame(advanceWheel);
       }
     }
+    function cancelAim(/** @type {KeyboardEvent} */ event) {
+      if (event.key === 'Escape' && pointer.current) {
+        endBrowsing();
+      }
+    }
+    document.addEventListener('keydown', cancelAim);
     const navigation = scroller?.parentElement;
     navigation?.addEventListener('wheel', scrollRail, { passive: false });
     scroller?.addEventListener('scroll', syncAimWithPointer);
+    window.addEventListener('resize', syncAimWithPointer);
     return () => {
+      document.removeEventListener('keydown', cancelAim);
       navigation?.removeEventListener('wheel', scrollRail);
       scroller?.removeEventListener('scroll', syncAimWithPointer);
+      window.removeEventListener('resize', syncAimWithPointer);
       window.cancelAnimationFrame(wheelFrame);
       window.clearTimeout(reset.current);
     };
-  }, [setAimId]);
+  }, [rail, startBrowsing, syncAimWithPointer, endBrowsing]);
 
-  function startBrowsing() {
-    window.clearTimeout(reset.current);
-    // Stop automatic following before the pointer starts selecting ticks.
-    const scroller = rail.current;
-    scroller?.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
-    setBrowsing(true);
+  /** @param {import('react').KeyboardEvent<HTMLDivElement>} event */
+  function navigateRail(event) {
+    const tick = event.target;
+    if (!(tick instanceof HTMLButtonElement)) {
+      return;
+    }
+    let next;
+    switch (event.key) {
+      case 'ArrowUp':
+        next = tick.previousElementSibling;
+        break;
+      case 'ArrowDown':
+        next = tick.nextElementSibling;
+        break;
+      case 'Home':
+        next = event.currentTarget.firstElementChild;
+        break;
+      case 'End':
+        next = event.currentTarget.lastElementChild;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    pointer.current = null;
+    wheelTarget.current = null;
+    if (next instanceof HTMLElement) {
+      next.focus({ preventScroll: true });
+    }
   }
 
-  function endBrowsing() {
+  /** @param {import('react').FocusEvent<HTMLDivElement>} event */
+  function focusTick(event) {
+    const tick = event.target;
+    if (
+      pointer.current ||
+      !(tick instanceof HTMLButtonElement) ||
+      !tick.matches(':focus-visible')
+    ) {
+      return;
+    }
     wheelTarget.current = null;
-    window.clearTimeout(reset.current);
-    setAimId('');
-    reset.current = window.setTimeout(() => {
-      setBrowsing(false);
-    }, 350);
+    startBrowsing();
+    const scroller = event.currentTarget;
+    const top = tick.offsetTop;
+    const bottom = top + tick.offsetHeight;
+    if (
+      top < scroller.scrollTop ||
+      bottom > scroller.scrollTop + scroller.clientHeight
+    ) {
+      scroller.scrollTop =
+        top - (scroller.clientHeight - tick.offsetHeight) / 2;
+    }
+    setAimId(tick.dataset.aimId ?? '');
   }
 
   /** @param {string} id */
   function jump(id) {
     pointer.current = null;
     wheelTarget.current = null;
-    const entry = Array.from(list.current?.children ?? []).find(
-      (node) => node.getAttribute('data-update-id') === id,
-    );
+    const entry = list.current?.children[indexById.get(id) ?? -1];
     if (entry instanceof HTMLElement) {
       entry.focus({ preventScroll: true });
       entry.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
@@ -234,82 +306,109 @@ export function UpdatesTimeline({ items }) {
   }
 
   return (
-    <div className="updates-layout">
+    <>
       <div
+        ref={detail}
         className="updates-detail"
         aria-hidden="true"
         data-aiming={isAiming}
       >
-        <div
-          className="updates-detail__track"
-          data-slide={aim.slide}
-          style={{
-            transform: `translateY(calc(50% - ${aimIndex + 0.5} * 100% / var(--updates-detail-slots)))`,
-          }}
-        >
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="updates-detail__mark"
-              data-target={item.id === aim.id}
-            >
-              <span>{item.version ?? item.title}</span>
+        <div className="updates-detail__window">
+          <div
+            className="updates-detail__track"
+            data-slide={aim.slide}
+          >
+            {aimIndex >= 0 &&
+              items
+                .slice(start, aimIndex + NEIGHBOR_COUNT + 1)
+                .map((item, i) => {
+                  const offset = start + i - aimIndex;
+                  return (
+                    <div
+                      key={item.id}
+                      className="updates-detail__mark"
+                      data-center={offset === 0}
+                      data-reading={item.id === active.id}
+                      style={{ transform: 'translateY(' + offset * 100 + '%)' }}
+                    >
+                      <span>{item.version ?? item.title}</span>
+                    </div>
+                  );
+                })}
+          </div>
+          {aimIndex >= 0 && (
+            <div className="updates-detail__focus">
+              <span>{items[aimIndex].version ?? items[aimIndex].title}</span>
             </div>
-          ))}
+          )}
         </div>
       </div>
       <nav
         className="updates-rail"
         aria-label="Шкала версий"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            endBrowsing();
+            event.currentTarget.focus({ preventScroll: true });
+          }
+        }}
+        tabIndex={-1}
         onPointerEnter={(event) => {
           if (event.pointerType === 'mouse') {
-            inside.current = true;
             startBrowsing();
           }
         }}
-        onPointerLeave={() => {
-          inside.current = false;
-          pointer.current = null;
-          endBrowsing();
+        onPointerLeave={(event) => {
+          if (!event.currentTarget.querySelector('button:focus-visible')) {
+            endBrowsing();
+          }
         }}
         onBlur={(event) => {
-          if (
-            !inside.current &&
-            !event.currentTarget.contains(event.relatedTarget)
-          ) {
+          if (!event.currentTarget.contains(event.relatedTarget)) {
             endBrowsing();
           }
         }}
       >
         <div className="updates-rail__position">
-          <span>
-            На экране <strong>{activeBranch}</strong>
-          </span>
-          <span className="updates-rail__hint">
-            Колесо: выбор · Клик: переход
-          </span>
+          <span>На экране</span>
+          <strong>{active.version ?? active.title}</strong>
+          <span className="updates-rail__hint">Колесо для выбора</span>
         </div>
         <div
           className="updates-rail__scroll"
           ref={rail}
+          onKeyDown={navigateRail}
+          onFocus={focusTick}
+          onPointerDown={() => {
+            wheelTarget.current = null;
+          }}
           onPointerMove={(event) => {
             if (event.pointerType === 'mouse') {
+              if (!browsing || !pointer.current) {
+                startBrowsing();
+              }
+              const tick =
+                event.target instanceof Element &&
+                event.target.closest('[data-aim-id]');
+              setAimId(tick ? (tick.getAttribute('data-aim-id') ?? '') : '');
               pointer.current = { x: event.clientX, y: event.clientY };
             }
           }}
-          onPointerLeave={() => {
+          onPointerLeave={(event) => {
+            if (!pointer.current) {
+              return;
+            }
             pointer.current = null;
+            // Mouse selection has taken over from the keyboard. Release the
+            // tick on exit so Enter cannot activate a cancelled preview.
+            if (event.currentTarget.contains(document.activeElement)) {
+              event.currentTarget.parentElement?.focus({ preventScroll: true });
+            }
             setAimId('');
           }}
         >
-          {items.map((item) => {
-            const { branch } = versionInfo(item.version);
-            const target = branchTargets.get(branch);
-            const branchStart =
-              target && versionInfo(target.version).type === 'release'
-                ? target.id
-                : oldestByBranch.get(branch);
-            const isBranchMark = branchStart === item.id;
+          {items.map((item, index) => {
+            const { branch, isBranchMark } = marks[index];
             const label = item.version ?? item.title;
             return (
               <button
@@ -325,20 +424,15 @@ export function UpdatesTimeline({ items }) {
                     ? `Ветка ${branch}: перейти к ${label}`
                     : `Перейти к версии ${label}`
                 }
-                aria-current={
-                  isBranchMark && branch === activeBranch ? 'true' : undefined
-                }
+                aria-current={active.id === item.id ? 'true' : undefined}
+                tabIndex={item.id === (aimId || active.id) ? 0 : -1}
                 data-aim-id={item.id}
                 data-target={aimId === item.id}
                 data-reading={active.id === item.id}
-                onPointerEnter={() => setAimId(item.id)}
-                onFocus={() => {
-                  startBrowsing();
-                  setAimId(item.id);
-                }}
                 onClick={() => jump(item.id)}
               >
-                {isBranchMark ? branch : null}
+                {isBranchMark && <span>{branch}</span>}
+                {aimId === item.id && <strong>{label}</strong>}
               </button>
             );
           })}
@@ -352,13 +446,13 @@ export function UpdatesTimeline({ items }) {
           className="updates-strip__scroll"
           ref={mobile}
         >
-          {[...branchTargets].map(([branch, target]) => {
+          {[...branches].map(([branch, index]) => {
             return (
               <button
                 type="button"
                 key={branch}
                 aria-current={branch === activeBranch ? 'true' : undefined}
-                onClick={() => jump(target.id)}
+                onClick={() => jump(items[index].id)}
               >
                 {branch}
               </button>
@@ -373,20 +467,11 @@ export function UpdatesTimeline({ items }) {
         aria-label="Опубликованные обновления"
         role="list"
       >
-        {items.map((item) => (
-          <li
-            key={item.id}
-            data-update-id={item.id}
-            data-scale={versionInfo(item.version).type}
-            tabIndex={-1}
-          >
-            <UpdateCard
-              item={item}
-              headingLevel={2}
-            />
-          </li>
-        ))}
+        <TimelineEntries
+          items={items}
+          marks={marks}
+        />
       </ol>
-    </div>
+    </>
   );
 }

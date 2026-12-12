@@ -563,9 +563,21 @@ test('поиск обновлений охватывает архив, а тем
   });
   expect(release).toHaveAttribute('href', '/updates/mock-update-13');
 
-  fireEvent.change(screen.getByRole('combobox', { name: 'Тема' }), {
-    target: { value: 'Исправления' },
-  });
+  const topic = screen.getByRole('combobox', { name: 'Тема' });
+  fireEvent.click(topic);
+  const selectedTopic = screen.getByRole('option', { name: 'Все темы' });
+  fireEvent.keyDown(topic, { key: 'End' });
+  expect(topic).toHaveAttribute(
+    'aria-activedescendant',
+    screen.getByRole('option', { name: 'Баланс' }).id,
+  );
+  expect(selectedTopic).toHaveAttribute('aria-selected', 'true');
+  fireEvent.keyDown(topic, { key: 'Escape' });
+  expect(topic).toHaveTextContent('Все темы');
+  expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+  fireEvent.click(topic);
+  fireEvent.click(screen.getByRole('option', { name: 'Исправления' }));
+  expect(topic).toHaveTextContent('Исправления');
   expect(
     await screen.findByRole('link', { name: 'Сброс выбора клетки' }),
   ).toBeVisible();

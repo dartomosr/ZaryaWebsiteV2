@@ -4,6 +4,7 @@ import {
   useUpdateTopics,
 } from '../../../entities/update/index.js';
 import { versionInfo } from '../model/version-info.js';
+import { UpdateTopicSelect } from './UpdateTopicSelect.jsx';
 import { UpdatesTimeline } from './UpdatesTimeline.jsx';
 import './updates-page.css';
 
@@ -24,22 +25,24 @@ export default function UpdatesPage() {
     .split(/\s+/)
     .filter(Boolean);
   const candidates = items.filter((item) => {
-    const { type } = versionInfo(item.version);
+    if (scale !== 'all' && versionInfo(item.version).type !== scale) {
+      return false;
+    }
+    if (!words.length) {
+      return true;
+    }
     const searchable = [item.version, item.title, item.summary]
       .join(' ')
       .toLocaleLowerCase('ru');
-    return (
-      (scale === 'all' || type === scale) &&
-      words.every((word) => searchable.includes(word))
-    );
+    return words.every((word) => searchable.includes(word));
   });
   const topics = useUpdateTopics(
     topic ? candidates.map(({ id }) => id) : [],
     topic,
   );
-  const visible = candidates.filter(
-    ({ id }) => !topic || topics.matches.has(id),
-  );
+  const visible = topic
+    ? candidates.filter(({ id }) => topics.matches.has(id))
+    : candidates;
 
   useEffect(() => {
     if (hasMore && !loading && !error) {
@@ -57,109 +60,142 @@ export default function UpdatesPage() {
       tabIndex={-1}
     >
       <div className="container">
-        <header className="updates-page__heading">
-          <h1>Обновления</h1>
-          <p>Хроника разработки «ЗАРЯ: Марш Революции»</p>
-        </header>
-        <div
-          className="updates-controls"
-          aria-label="Фильтры обновлений"
-          role="group"
-        >
-          <div
-            className="updates-controls__scale"
-            role="group"
-            aria-label="Масштаб"
-          >
-            {scales.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={scale === value}
-                onClick={() => setScale(value)}
+        <div className="updates-layout">
+          <div className="updates-layout__intro">
+            <header className="updates-page__heading">
+              <h1>Обновления</h1>
+              <p>Хроника разработки «ЗАРЯ: Марш Революции»</p>
+            </header>
+            <div
+              className="updates-controls"
+              aria-label="Фильтры обновлений"
+              role="group"
+            >
+              <div
+                className="updates-controls__scale"
+                role="group"
+                aria-label="Масштаб"
               >
-                {label}
+                {scales.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={scale === value}
+                    onClick={() => setScale(value)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <UpdateTopicSelect
+                titles={topics.titles}
+                value={topic}
+                onChange={setTopic}
+              />
+              <label className="updates-controls__search">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.25"
+                >
+                  <circle
+                    cx="10"
+                    cy="10"
+                    r="6.5"
+                  />
+                  <path d="m15 15 6 6" />
+                </svg>
+                <input
+                  type="search"
+                  aria-label="Поиск обновлений"
+                  placeholder="Версия или текст"
+                  title="Поиск по версии, заголовку или тексту"
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                />
+              </label>
+              <button
+                className="updates-controls__reset"
+                aria-label="Сбросить"
+                type="button"
+                disabled={!filtered}
+                title="Сбросить фильтры и поиск"
+                onClick={() => {
+                  setScale('all');
+                  setTopic('');
+                  setSearch('');
+                }}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M4 4v6h6M4 10a8 8 0 1 1 1 7" />
+                </svg>
+                <span>Сбросить</span>
               </button>
-            ))}
-          </div>
-          <select
-            aria-label="Тема"
-            value={topic}
-            onChange={(event) => setTopic(event.target.value)}
-          >
-            <option value="">Все темы</option>
-            {topics.titles.map((title) => (
-              <option key={title}>{title}</option>
-            ))}
-          </select>
-          <input
-            type="search"
-            aria-label="Поиск обновлений"
-            placeholder="Версия, заголовок или текст"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-          {filtered && (
-            <button
-              type="button"
-              onClick={() => {
-                setScale('all');
-                setTopic('');
-                setSearch('');
-              }}
-            >
-              Сбросить
-            </button>
-          )}
-        </div>
+            </div>
 
-        {busy && (
-          <p
-            className="updates-status"
-            role="status"
-          >
-            {topics.loading ? 'Проверяем темы обновлений…' : 'Загружаем архив…'}
-          </p>
-        )}
-        {error && (
-          <div
-            className="updates-status"
-            role="alert"
-          >
-            Не удалось загрузить весь архив.{' '}
-            <button
-              type="button"
-              onClick={loadMore}
-            >
-              Повторить
-            </button>
+            {busy && (
+              <p
+                className="updates-status"
+                role="status"
+              >
+                {topics.loading
+                  ? 'Проверяем темы обновлений…'
+                  : 'Загружаем архив…'}
+              </p>
+            )}
+            {error && (
+              <div
+                className="updates-status"
+                role="alert"
+              >
+                Не удалось загрузить весь архив.{' '}
+                <button
+                  type="button"
+                  onClick={loadMore}
+                >
+                  Повторить
+                </button>
+              </div>
+            )}
+            {topics.error && (
+              <div
+                className="updates-status"
+                role="alert"
+              >
+                Не удалось проверить темы некоторых обновлений.{' '}
+                <button
+                  type="button"
+                  onClick={topics.retry}
+                >
+                  Повторить
+                </button>
+              </div>
+            )}
+            {!busy && !error && !topics.error && !visible.length && (
+              <p
+                className="updates-status"
+                role="status"
+              >
+                {filtered
+                  ? 'По этим условиям ничего не найдено.'
+                  : 'Опубликованных обновлений пока нет.'}
+              </p>
+            )}
           </div>
-        )}
-        {topics.error && (
-          <div
-            className="updates-status"
-            role="alert"
-          >
-            Не удалось проверить темы некоторых обновлений.{' '}
-            <button
-              type="button"
-              onClick={topics.retry}
-            >
-              Повторить
-            </button>
-          </div>
-        )}
-        {!busy && !error && !topics.error && !visible.length && (
-          <p
-            className="updates-status"
-            role="status"
-          >
-            {filtered
-              ? 'По этим условиям ничего не найдено.'
-              : 'Опубликованных обновлений пока нет.'}
-          </p>
-        )}
-        {visible.length > 0 && <UpdatesTimeline items={visible} />}
+          {visible.length > 0 && <UpdatesTimeline items={visible} />}
+        </div>
       </div>
     </main>
   );
