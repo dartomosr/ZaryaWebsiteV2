@@ -553,6 +553,38 @@ test('лента обновлений открывает публикацию с
   }
 });
 
+test('поиск различает ветку, точную версию и упоминание номера в тексте', async () => {
+  const items = ['1.0.0', 'v1.0.1', '1.0.10', '0.1.0', '11.0.0', '1.01.0'].map(
+    (version, index) => ({
+      id: 'release-' + index,
+      title: 'Выпуск ' + index,
+      version,
+      summary: index === 1 ? 'Кампания' : 'Сравнение с 1.0',
+      coverUrl: null,
+      publishedAt: '2026-11-03T12:00:00Z',
+    }),
+  );
+  server.use(
+    http.get('http://localhost:3000/api/updates', ({ request }) => {
+      const pageSize = Number(
+        new URL(request.url).searchParams.get('pageSize'),
+      );
+      return HttpResponse.json({ items, page: 1, pageSize, nextPage: null });
+    }),
+  );
+  renderWithProviders(<App />, '/updates');
+  await screen.findByRole('link', { name: 'Выпуск 5' });
+  const search = screen.getByRole('searchbox', { name: 'Поиск обновлений' });
+  fireEvent.change(search, { target: { value: '1.0' } });
+  expect(screen.getAllByRole('link', { name: /^Выпуск/ })).toHaveLength(3);
+  for (const value of ['1.0.1', 'V1.0 кампания']) {
+    fireEvent.change(search, { target: { value } });
+    expect(screen.getByRole('link', { name: /^Выпуск/ })).toHaveAccessibleName(
+      'Выпуск 1',
+    );
+  }
+});
+
 test('поиск обновлений охватывает архив, а темы берутся из секций публикаций', async () => {
   renderWithProviders(<App />, '/updates');
   const search = screen.getByRole('searchbox', { name: 'Поиск обновлений' });

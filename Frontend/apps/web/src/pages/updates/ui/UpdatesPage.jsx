@@ -24,17 +24,41 @@ export default function UpdatesPage() {
     .trim()
     .split(/\s+/)
     .filter(Boolean);
+  /** @type {string[]} */
+  const versions = [];
+  /** @type {string[]} */
+  const terms = [];
+  for (const word of words) {
+    if (/^v?\d+\.\d+(?:\.\d+(?:[-+].+)?)?$/.test(word)) {
+      versions.push(word.replace(/^v/, ''));
+    } else {
+      terms.push(word);
+    }
+  }
   const candidates = items.filter((item) => {
-    if (scale !== 'all' && versionInfo(item.version).type !== scale) {
+    if (scale === 'all' && !words.length) {
+      return true;
+    }
+    const info = versionInfo(item.version);
+    if (scale !== 'all' && info.type !== scale) {
       return false;
     }
-    if (!words.length) {
+    if (versions.length) {
+      const number = item.version?.trim().toLowerCase().replace(/^v/, '');
+      const matches = versions.every(
+        (query) => query === number || query === info.branch,
+      );
+      if (!matches) {
+        return false;
+      }
+    }
+    if (!terms.length) {
       return true;
     }
     const searchable = [item.version, item.title, item.summary]
       .join(' ')
       .toLocaleLowerCase('ru');
-    return words.every((word) => searchable.includes(word));
+    return terms.every((word) => searchable.includes(word));
   });
   const topics = useUpdateTopics(
     topic ? candidates.map(({ id }) => id) : [],
