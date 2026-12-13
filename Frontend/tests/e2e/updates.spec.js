@@ -107,7 +107,10 @@ test('колесо меняет цель, но не чтение и не цен�
 test('при фильтрации патчей обе шкалы ведут к началу доступной ветки', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Патчи' }).click();
+  await expect(page.getByRole('button', { name: 'Патчи' })).toHaveCount(0);
+  // «просмотр» и «проверить» оставляют оба патча без базового релиза.
+  await page.getByRole('searchbox').fill('0.4 про');
+  await expect(page.locator('.updates-rail__tick')).toHaveCount(2);
   await expect(
     page.getByRole('button', { name: 'Ветка 0.4: перейти к 0.4.0' }),
   ).toHaveCount(0);

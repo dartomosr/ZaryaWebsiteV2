@@ -11,7 +11,6 @@ import './updates-page.css';
 const scales = [
   ['all', 'Все'],
   ['release', 'Релизы'],
-  ['patch', 'Патчи'],
 ];
 
 export default function UpdatesPage() {
