@@ -17,10 +17,16 @@ const narrowVersionGlyphs = new Map([
  *     publishedAt: string,
  *   },
  *   headingLevel?: 2 | 3,
+ *   onOpen?: (id:string) => void,
  *   variant?: 'default' | 'accented',
  * }} props
  */
-export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
+export function UpdateCard({
+  item,
+  headingLevel = 3,
+  onOpen,
+  variant = 'default',
+}) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const className =
     variant === 'default'
@@ -36,6 +42,8 @@ export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
     <Link
       className={className}
       to={'/updates/' + encodeURIComponent(item.id)}
+      state={onOpen ? { fromUpdates: true } : undefined}
+      onClick={onOpen ? () => onOpen(item.id) : undefined}
       aria-label={item.title}
       aria-description={item.version ? `Версия ${item.version}` : undefined}
     >

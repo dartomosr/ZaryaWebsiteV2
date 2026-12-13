@@ -82,6 +82,23 @@ test('ответ текущего сервера отображается без
   expect(updates.queryByText('Версия')).not.toBeInTheDocument();
 });
 
+test('после сетевой ошибки FAQ загружается повторно без смены страницы', async () => {
+  server.use(
+    http.get(base + 'faq', () => HttpResponse.error(), { once: true }),
+  );
+  renderWithProviders(<HomePage />);
+  const retry = await screen.findByRole('button', {
+    name: 'Повторить загрузку ответов',
+  });
+  fireEvent.click(retry);
+  expect(
+    await screen.findByText('На какой платформе планируется выпуск?'),
+  ).toBeVisible();
+  expect(
+    screen.queryByText('Не удалось загрузить ответы на вопросы.'),
+  ).not.toBeInTheDocument();
+});
+
 test('FAQ скрыт без опубликованных ответов', async () => {
   server.use(http.get(base + 'faq', () => HttpResponse.json({ items: [] })));
 

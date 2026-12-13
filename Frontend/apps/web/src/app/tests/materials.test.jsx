@@ -1,0 +1,103 @@
+import { fireEvent, screen, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw/http';
+import { expect, test, vi } from 'vitest';
+import { server } from '../../../../../mocks/server.js';
+import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';
+import App from '../App.jsx';
+
+test('сбой дополнительных материалов сохраняет файлы и допускает повтор', async () => {
+  server.use(
+    http.get(
+      'http://localhost:3000/api/presskit',
+      () => new HttpResponse(null, { status: 503 }),
+      { once: true },
+    ),
+  );
+  renderWithProviders(<App />, '/materials');
+  const retry = await screen.findByRole('button', {
+    name: 'Повторить загрузку материалов',
+  });
+  expect(
+    screen.getByRole('link', { name: 'Арт с флагом (PNG)' }),
+  ).toBeVisible();
+  fireEvent.click(retry);
+  expect(
+    await screen.findByRole('link', { name: 'Скачать ZIP' }),
+  ).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('отсутствие FAQ и PressKit не вызывает предупреждений о сбое', async () => {
+  server.use(
+    http.get(
+      'http://localhost:3000/api/faq',
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+    http.get(
+      'http://localhost:3000/api/presskit',
+      () => new HttpResponse(null, { status: 404 }),
+    ),
+  );
+  renderWithProviders(<App />);
+  await screen.findByText('Новая ЗАРЯ');
+  expect(
+    screen.queryByRole('heading', { name: 'FAQ' }),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  const footer = within(screen.getByRole('contentinfo'));
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    fireEvent.click(footer.getByRole('link', { name: 'Материалы' }));
+    expect(
+      await screen.findByRole('link', { name: 'Арт с флагом (PNG)' }),
+    ).toBeVisible();
+  } finally {
+    scrollTo.mockRestore();
+  }
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('старый адрес PressKit открывает материалы с файлами', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+  try {
+    renderWithProviders(<App />, '/presskit');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Материалы' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Логотип «ЗАРЯ» (PNG)' }),
+    ).toHaveAttribute('download');
+    expect(
+      screen.getByRole('link', { name: 'Арт с флагом (PNG)' }),
+    ).toHaveAttribute('download');
+  } finally {
+    scrollTo.mockRestore();
+  }
+});
+
+test('опубликованный PressKit добавляет архив и контакты', async () => {
+  server.use(
+    http.get('http://localhost:3000/api/presskit', () =>
+      HttpResponse.json({
+        content: {
+          longDescription: 'Тестовое опубликованное описание.',
+          pressEmail: 'press@example.test',
+          socialUrls: ['https://social.example.test/zarya'],
+        },
+        media: [],
+        zipUrl: 'https://cdn.example.test/presskit.zip',
+      }),
+    ),
+  );
+  renderWithProviders(<App />, '/materials');
+  expect(
+    await screen.findByText('Тестовое опубликованное описание.'),
+  ).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Скачать ZIP' })).toHaveAttribute(
+    'href',
+    'https://cdn.example.test/presskit.zip',
+  );
+  expect(
+    screen.getByRole('link', { name: 'press@example.test' }),
+  ).toHaveAttribute('href', 'mailto:press@example.test');
+});

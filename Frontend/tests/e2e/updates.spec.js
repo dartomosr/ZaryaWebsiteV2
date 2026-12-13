@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { getResponse } from 'msw';
 import { updatesHandlers } from '../../mocks/updates.js';
@@ -5,6 +6,13 @@ import { updatesHandlers } from '../../mocks/updates.js';
 test.beforeEach(async ({ page, baseURL }) => {
   const origin = baseURL ?? 'http://127.0.0.1:5173';
   const handlers = updatesHandlers(new URL('/api/', origin).href);
+  await page.route('**/api/images/eos', (route) =>
+    route.fulfill({
+      path: fileURLToPath(
+        new URL('../../mocks/assets/eos.webp', import.meta.url),
+      ),
+    }),
+  );
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({ status: 401 }),
   );
@@ -27,6 +35,74 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.goto(new URL('/updates', origin).href);
   await expect(page.locator('.updates-rail__tick')).toHaveCount(36);
   await page.evaluate(() => document.fonts.ready);
+});
+
+test('поиск, тема и масштаб сохраняются в адресе и при возврате из выпуска', async ({
+  page,
+}) => {
+  const input = page.getByRole('searchbox');
+  await input.pressSequentially('0.4');
+  await expect(input).toHaveValue('0.4');
+  await page.getByRole('button', { name: 'Релизы' }).click();
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Изменения' }).click();
+  const card = page.locator('[data-update-id="mock-update-3"]');
+  await expect(card).toBeVisible();
+  const url = page.url();
+  expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+    q: '0.4',
+    topic: 'changes',
+    scale: 'release',
+  });
+  await page.reload();
+  await expect(page.locator('.updates-timeline > li')).toHaveCount(1);
+  await card.getByRole('link').click();
+  await page.locator('.publication-page__back').click();
+  await expect(page).toHaveURL(url);
+  await expect(card).toBeFocused();
+  await expect(input).toHaveValue('0.4');
+  await expect(page.getByRole('combobox')).toHaveText('Изменения');
+  await expect(page.getByRole('button', { name: 'Релизы' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Подробно' }).click();
+  await card.getByRole('link', { name: 'Первый обзор Эоса' }).click();
+  await expect(page.locator('.publication-page__back')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(url);
+  await expect(card).toBeFocused();
+  await page.getByRole('button', { name: 'Сбросить' }).click();
+  await expect(page.locator('.updates-timeline > li')).toHaveCount(36);
+  expect(new URL(page.url()).search).toBe('');
+});
+
+test('сброс темы отменяет очередь фоновых запросов', async ({ page }) => {
+  let count = 0;
+  let release;
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/api/updates/*', async (route) => {
+    count++;
+    await gate;
+    await route.abort();
+  });
+  try {
+    await page.getByRole('combobox').click();
+    await page.getByRole('option', { name: 'Баланс' }).click();
+    await expect.poll(() => count).toBe(4);
+    await page.getByRole('button', { name: 'Сбросить' }).click();
+    await expect(page.locator('.updates-timeline > li')).toHaveCount(36);
+  } finally {
+    release();
+  }
+  await page.unroute('**/api/updates/*');
+  expect(count).toBe(4);
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Баланс' }).click();
+  await expect(page.getByText('Проверяем темы обновлений…')).toHaveCount(0);
+  await expect(page.locator('[data-update-id="mock-update-2"]')).toBeVisible();
 });
 
 test('подробный вид подгружает ближайшие карточки и сохраняет выбор', async ({

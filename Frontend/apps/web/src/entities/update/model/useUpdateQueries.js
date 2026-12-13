@@ -1,14 +1,11 @@
+import { loadTopicDetails } from './topic-queue.js';
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import {
   publicationQueryOptions,
   usePublicationFeed,
 } from '../../../shared/api/usePublicationFeed.js';
 import { uniquePublications } from '../../../shared/api/publication.js';
-import {
-  getUpdates,
-  getUpdatePublication,
-  sectionTitles,
-} from '../api/updates.js';
+import { getUpdates, getUpdatePublication } from '../api/updates.js';
 
 const PREVIEW_SIZE = 3;
 export function useLatestUpdates() {
@@ -44,7 +41,10 @@ export function useUpdateDetails(id) {
 /** @param {string[]} ids @param {string} topic */
 export function useUpdateTopics(ids, topic) {
   const queries = useQueries({
-    queries: ids.map(updateOptions),
+    queries: ids.map((id) => ({
+      ...updateOptions(id),
+      queryFn: ({ signal }) => loadTopicDetails(id, signal),
+    })),
   });
   const matches = new Set(
     ids.filter((_, index) =>
@@ -53,7 +53,6 @@ export function useUpdateTopics(ids, topic) {
   );
   const failed = queries.filter(({ isError }) => isError);
   return {
-    titles: Object.values(sectionTitles),
     matches,
     loading: queries.some(({ isFetching }) => isFetching),
     error: failed.length > 0,

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
-import { useUpdateDetails } from '../../../entities/update/index.js';
-import { publicationDate } from '../../../shared/api/publication.js';
-import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
+import { useUpdateDetails } from '../../../../entities/update/index.js';
+import { publicationDate } from '../../../../shared/api/publication.js';
+import { MarkdownContent } from '../../../../shared/ui/markdown/MarkdownContent.jsx';
 import './detailed-update.css';
 
 /** @param {{ id: string }} props */
@@ -69,14 +69,18 @@ function LazyUpdateSections({ id }) {
   );
 }
 
-/** @param {{item: import('../../../entities/update/index.js').UpdateListItem}} props */
-export function DetailedUpdate({ item }) {
+/** @param {{item: import('../../../../entities/update/index.js').UpdateListItem, onOpen?: (id:string)=>void}} props */
+export function DetailedUpdate({ item, onOpen }) {
   return (
     <article className="detailed-update">
       <header>
         <div>
           <h2>
-            <Link to={'/updates/' + encodeURIComponent(item.id)}>
+            <Link
+              state={{ fromUpdates: true }}
+              onClick={() => onOpen?.(item.id)}
+              to={'/updates/' + encodeURIComponent(item.id)}
+            >
               {item.title}
             </Link>
           </h2>

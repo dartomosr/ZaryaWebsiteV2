@@ -10,7 +10,7 @@ import './presskit-page.css';
 
 export function PressKitPage() {
   const { flag, logo } = projectMedia;
-  const pressKit = usePressKit();
+  const { data: pressKit, isError, isFetching, refetch } = usePressKit();
   const assets = [
     {
       ...logo,
@@ -95,6 +95,19 @@ export function PressKitPage() {
           >
             Материалы для публикаций
           </h2>
+          {isError && (
+            <div className="state-message state-message--error">
+              <p role="alert">Не удалось загрузить дополнительные материалы.</p>
+              <button
+                type="button"
+                className="button button--outline"
+                disabled={isFetching}
+                onClick={() => void refetch()}
+              >
+                Повторить загрузку материалов
+              </button>
+            </div>
+          )}
           <MediaGallery
             items={assets}
             download

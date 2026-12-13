@@ -3,7 +3,12 @@ import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx
 import { getFaq } from '../api/faq.js';
 
 export default function HomeFaq() {
-  const { data: items } = useQuery({
+  const {
+    data: items,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['faq'],
     queryFn: ({ signal }) => getFaq(signal),
     staleTime: 60_000,
@@ -11,7 +16,7 @@ export default function HomeFaq() {
     refetchOnWindowFocus: false,
     networkMode: 'always',
   });
-  if (!items?.length) {
+  if (!items?.length && !isError) {
     return null;
   }
 
@@ -28,8 +33,21 @@ export default function HomeFaq() {
           FAQ
         </h2>
       </div>
+      {isError && (
+        <div className="state-message state-message--error">
+          <p role="alert">Не удалось загрузить ответы на вопросы.</p>
+          <button
+            type="button"
+            className="button button--outline"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            Повторить загрузку ответов
+          </button>
+        </div>
+      )}
       <div className="home-faq">
-        {items.map(({ id, question, answerMarkdown }) => (
+        {items?.map(({ id, question, answerMarkdown }) => (
           <details key={id}>
             <summary>{question}</summary>
             <MarkdownContent>{answerMarkdown}</MarkdownContent>

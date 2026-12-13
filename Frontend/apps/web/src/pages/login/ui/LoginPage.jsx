@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
-import { startLogin } from '../api/session.js';
-import { sessionQuery } from '../model/session-query.js';
-import { useLogout } from '../model/useLogout.js';
+import {
+  startLogin,
+  sessionQuery,
+  useLogout,
+} from '../../../entities/session/index.js';
 import './login-page.css';
 
 const accountMessages = {
@@ -74,7 +76,7 @@ export function LoginPage({ mockAuth }) {
             </p>
           )}
           <div className="login-page__actions">
-            {session.isError && mockAuth ? (
+            {session.isError ? (
               <button
                 className="button zarya-button"
                 disabled={session.isFetching}

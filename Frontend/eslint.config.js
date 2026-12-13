@@ -2,6 +2,49 @@ import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier/flat';
+import { dirname, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const webRoot = fileURLToPath(new URL('./apps/web/src/', import.meta.url));
+const layers = ['shared', 'entities', 'pages', 'app'];
+
+// Resolve relative paths before checking boundaries, including re-exports.
+const webImports = {
+  create(context) {
+    const file = context.filename;
+    const [layer, slice] = relative(webRoot, file).split(sep);
+    function check({ source }) {
+      if (!source?.value?.startsWith('.')) {
+        return;
+      }
+      const target = resolve(dirname(file), source.value);
+      const [to, name, ...path] = relative(webRoot, target).split(sep);
+      if (layers.indexOf(to) > layers.indexOf(layer)) {
+        context.report({
+          node: source,
+          message: 'Импорт из вышестоящего слоя FSD.',
+        });
+      } else if (to === 'entities' || to === 'pages') {
+        if (to === layer && name !== slice) {
+          context.report({
+            node: source,
+            message: 'Импорт между слайсами одного слоя FSD.',
+          });
+        } else if (to !== layer && path.join('/') !== 'index.js') {
+          context.report({
+            node: source,
+            message: 'Используйте публичный index.js слайса.',
+          });
+        }
+      }
+    }
+    return {
+      ImportDeclaration: check,
+      ExportNamedDeclaration: check,
+      ExportAllDeclaration: check,
+    };
+  },
+};
 
 export default [
   {
@@ -14,6 +57,11 @@ export default [
     ],
   },
   js.configs.recommended,
+  {
+    files: ['apps/web/src/{app,pages,entities,shared}/**/*.{js,jsx}'],
+    plugins: { zarya: { rules: { 'web-imports': webImports } } },
+    rules: { 'zarya/web-imports': 'error' },
+  },
   {
     files: ['**/*.{js,jsx,mjs,cjs}'],
     languageOptions: {

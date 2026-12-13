@@ -58,7 +58,10 @@ export function accountHandlers(baseUrl) {
     }),
     http.get(new URL('me', baseUrl).href, () => {
       if (!readExpiry()) {
-        return new HttpResponse(null, { status: 401, headers });
+        return HttpResponse.json(
+          { code: 'UNAUTHORIZED', message: 'Sign in to continue.' },
+          { status: 401, headers },
+        );
       }
       return HttpResponse.json(profile, { headers });
     }),

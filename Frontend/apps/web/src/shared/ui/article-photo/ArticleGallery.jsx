@@ -1,6 +1,7 @@
 import { createContext, useCallback, useMemo, useRef, useState } from 'react';
 import { ArticleGalleryDialog } from './ArticleGalleryDialog.jsx';
 import './article-photo.css';
+import './article-photo-dialog.css';
 
 /** @typedef {{ id: string, src: string, alt: string, caption?: string }} Photo */
 /** @typedef {Map<HTMLButtonElement, Photo>} PhotoTriggers */

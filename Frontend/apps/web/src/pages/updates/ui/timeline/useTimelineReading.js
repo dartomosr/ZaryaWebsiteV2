@@ -33,7 +33,7 @@ function readingIndex(entries, center) {
 }
 
 /**
- * @param {import('../../../entities/update/index.js').UpdateListItem[]} items
+ * @param {import('../../../../entities/update/index.js').UpdateListItem[]} items
  * @param {boolean} browsing
  * @param {boolean} detailed
  */
