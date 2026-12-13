@@ -6,7 +6,7 @@ export function scrollBehavior() {
     : 'smooth';
 }
 
-// Card heights vary. Locate the first bottom below the center, then check
+// Card heights vary. Locate the first bottom below the reading line, then check
 // the gap above that card. Only logarithmically many DOM reads are needed.
 /** @param {HTMLCollection} entries @param {number} center */
 function readingIndex(entries, center) {
@@ -32,8 +32,12 @@ function readingIndex(entries, center) {
   return low;
 }
 
-/** @param {import('../../../entities/update/index.js').UpdateListItem[]} items @param {boolean} browsing */
-export function useTimelineReading(items, browsing) {
+/**
+ * @param {import('../../../entities/update/index.js').UpdateListItem[]} items
+ * @param {boolean} browsing
+ * @param {boolean} detailed
+ */
+export function useTimelineReading(items, browsing, detailed) {
   const list = useRef(/** @type {HTMLOListElement|null} */ (null));
   const rail = useRef(/** @type {HTMLDivElement|null} */ (null));
   const mobile = useRef(/** @type {HTMLDivElement|null} */ (null));
@@ -51,10 +55,23 @@ export function useTimelineReading(items, browsing) {
     const measure = () => {
       frame = 0;
       const center = window.innerHeight / 2;
-      const index = readingIndex(timeline.children, center);
-      setActiveId(
-        timeline.children[index]?.getAttribute('data-update-id') ?? '',
-      );
+      // Detailed jumps align the heading near the top, even on short patches.
+      const readingLine = detailed ? Math.min(center, 160) : center;
+      const index = readingIndex(timeline.children, readingLine);
+      let current = timeline.children[index];
+      // Near the footer several targets share the same final scroll position.
+      const focused = document.activeElement;
+      if (focused?.parentElement === timeline) {
+        const { top, bottom } = focused.getBoundingClientRect();
+        if (
+          top >= 0 &&
+          bottom <= window.innerHeight &&
+          timeline.getBoundingClientRect().bottom <= window.innerHeight + 1
+        ) {
+          current = focused;
+        }
+      }
+      setActiveId(current?.getAttribute('data-update-id') ?? '');
       // Center the vernier within the part between the page header and footer.
       if (nav.clientHeight) {
         const inset = parseFloat(getComputedStyle(nav).top) || 0;
@@ -77,16 +94,18 @@ export function useTimelineReading(items, browsing) {
         ? null
         : new ResizeObserver(schedule);
     observer?.observe(timeline);
+    timeline.addEventListener('focusin', schedule);
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     schedule();
     return () => {
       observer?.disconnect();
+      timeline.removeEventListener('focusin', schedule);
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       window.cancelAnimationFrame(frame);
     };
-  }, [items]);
+  }, [items, detailed]);
 
   useEffect(() => {
     const scroller = rail.current;

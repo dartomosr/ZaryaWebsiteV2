@@ -553,6 +553,47 @@ test('лента обновлений открывает публикацию с
   }
 });
 
+test('подробная карточка сохраняет сводку при ошибке и повторяет загрузку', async () => {
+  let attempts = 0;
+  server.use(
+    http.get(
+      'http://localhost:3000/api/updates/mock-update-archive-1.0.0',
+      () => {
+        attempts += 1;
+        if (attempts === 1) {
+          return new HttpResponse(null, { status: 503 });
+        }
+        return undefined;
+      },
+    ),
+  );
+  try {
+    renderWithProviders(<App />, '/updates');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: '1.0.0' },
+    });
+    await screen.findByText('1.0.0', {
+      selector: '.update-card__version-value',
+    });
+    expect(attempts).toBe(0);
+    fireEvent.click(screen.getByRole('button', { name: 'Подробно' }));
+    const card = within(await screen.findByRole('article'));
+    await card.findByRole('alert');
+    expect(card.getByText(/^Объединили подготовку/)).toBeVisible();
+    fireEvent.click(await card.findByRole('button', { name: 'Повторить' }));
+    expect(card.getByRole('link')).toHaveAttribute(
+      'href',
+      '/updates/mock-update-archive-1.0.0',
+    );
+    expect(
+      await card.findByText('Перед выходом доступна сводка снаряжения.'),
+    ).toBeVisible();
+    expect(attempts).toBe(2);
+  } finally {
+    localStorage.removeItem('zarya.updates.view');
+  }
+});
+
 test('поиск различает ветку, точную версию и упоминание номера в тексте', async () => {
   const items = ['1.0.0', 'v1.0.1', '1.0.10', '0.1.0', '11.0.0', '1.01.0'].map(
     (version, index) => ({
@@ -576,7 +617,11 @@ test('поиск различает ветку, точную версию и у�
   await screen.findByRole('link', { name: 'Выпуск 5' });
   const search = screen.getByRole('searchbox', { name: 'Поиск обновлений' });
   fireEvent.change(search, { target: { value: '1.0' } });
-  expect(screen.getAllByRole('link', { name: /^Выпуск/ })).toHaveLength(3);
+  expect(
+    screen
+      .getAllByRole('link', { name: /^Выпуск/ })
+      .map((link) => link.getAttribute('aria-label')),
+  ).toEqual(['Выпуск 0', 'Выпуск 1', 'Выпуск 2']);
   for (const value of ['1.0.1', 'V1.0 кампания']) {
     fireEvent.change(search, { target: { value } });
     expect(screen.getByRole('link', { name: /^Выпуск/ })).toHaveAccessibleName(

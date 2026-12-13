@@ -3,7 +3,7 @@ import {
   useUpdatesFeed,
   useUpdateTopics,
 } from '../../../entities/update/index.js';
-import { versionInfo } from '../model/version-info.js';
+import { filterUpdates } from '../model/filter-updates.js';
 import { UpdateTopicSelect } from './UpdateTopicSelect.jsx';
 import { UpdatesTimeline } from './UpdatesTimeline.jsx';
 import './updates-page.css';
@@ -13,52 +13,47 @@ const scales = [
   ['release', 'Релизы'],
 ];
 
+const views = [
+  {
+    detailed: false,
+    label: 'Компактно',
+    icon: 'M3 3h18v3H3z M3 10.5h18v3H3z M3 18h18v3H3z',
+  },
+  {
+    detailed: true,
+    label: 'Подробно',
+    icon: 'M3 3h18v18H3z M6 8h12M6 12h12M6 16h8',
+  },
+];
+
+const viewKey = 'zarya.updates.view';
+
+function readDetailedView() {
+  try {
+    return localStorage.getItem(viewKey) === 'detailed';
+  } catch {
+    return false;
+  }
+}
+
 export default function UpdatesPage() {
   const { items, loading, error, hasMore, loadMore } = useUpdatesFeed();
   const [scale, setScale] = useState('all');
   const [topic, setTopic] = useState('');
   const [search, setSearch] = useState('');
-  const words = search
-    .toLocaleLowerCase('ru')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  /** @type {string[]} */
-  const versions = [];
-  /** @type {string[]} */
-  const terms = [];
-  for (const word of words) {
-    if (/^v?\d+\.\d+(?:\.\d+(?:[-+].+)?)?$/.test(word)) {
-      versions.push(word.replace(/^v/, ''));
-    } else {
-      terms.push(word);
+  const [detailed, setDetailed] = useState(readDetailedView);
+
+  /** @param {boolean} value */
+  function changeView(value) {
+    setDetailed(value);
+    try {
+      localStorage.setItem(viewKey, value ? 'detailed' : 'compact');
+    } catch {
+      // The view still works when browser storage is disabled.
     }
   }
-  const candidates = items.filter((item) => {
-    if (scale === 'all' && !words.length) {
-      return true;
-    }
-    const info = versionInfo(item.version);
-    if (scale !== 'all' && info.type !== scale) {
-      return false;
-    }
-    if (versions.length) {
-      const number = item.version?.trim().toLowerCase().replace(/^v/, '');
-      const matches = versions.every(
-        (query) => query === number || query === info.branch,
-      );
-      if (!matches) {
-        return false;
-      }
-    }
-    if (!terms.length) {
-      return true;
-    }
-    const searchable = [item.version, item.title, item.summary]
-      .join(' ')
-      .toLocaleLowerCase('ru');
-    return terms.every((word) => searchable.includes(word));
-  });
+
+  const candidates = filterUpdates(items, search, scale);
   const topics = useUpdateTopics(
     topic ? candidates.map(({ id }) => id) : [],
     topic,
@@ -74,12 +69,13 @@ export default function UpdatesPage() {
   }, [hasMore, loading, error, loadMore]);
 
   const busy = loading || topics.loading;
-  const filtered = Boolean(words.length || topic || scale !== 'all');
+  const filtered = Boolean(search.trim() || topic || scale !== 'all');
 
   return (
     <main
       id="content"
       className="updates-page"
+      data-detailed={detailed}
       tabIndex={-1}
     >
       <div className="container">
@@ -166,6 +162,34 @@ export default function UpdatesPage() {
                 </svg>
                 <span>Сбросить</span>
               </button>
+              <div
+                className="updates-controls__view"
+                role="group"
+                aria-label="Вид обновлений"
+              >
+                {views.map((view) => (
+                  <button
+                    key={view.label}
+                    type="button"
+                    aria-pressed={detailed === view.detailed}
+                    aria-label={view.label}
+                    title={view.label}
+                    onClick={() => changeView(view.detailed)}
+                  >
+                    <svg
+                      aria-hidden="true"
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <path d={view.icon} />
+                    </svg>
+                  </button>
+                ))}
+              </div>
             </div>
 
             {busy && (
@@ -217,7 +241,12 @@ export default function UpdatesPage() {
               </p>
             )}
           </div>
-          {visible.length > 0 && <UpdatesTimeline items={visible} />}
+          {visible.length > 0 && (
+            <UpdatesTimeline
+              items={visible}
+              detailed={detailed}
+            />
+          )}
         </div>
       </div>
     </main>

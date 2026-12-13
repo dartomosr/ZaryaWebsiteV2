@@ -5,6 +5,9 @@ import { updatesHandlers } from '../../mocks/updates.js';
 test.beforeEach(async ({ page, baseURL }) => {
   const origin = baseURL ?? 'http://127.0.0.1:5173';
   const handlers = updatesHandlers(new URL('/api/', origin).href);
+  await page.route('**/api/auth/session', (route) =>
+    route.fulfill({ status: 401 }),
+  );
   await page.route('**/api/presskit', (route) =>
     route.fulfill({ status: 404 }),
   );
@@ -24,6 +27,98 @@ test.beforeEach(async ({ page, baseURL }) => {
   await page.goto(new URL('/updates', origin).href);
   await expect(page.locator('.updates-rail__tick')).toHaveCount(36);
   await page.evaluate(() => document.fonts.ready);
+});
+
+test('подробный вид подгружает ближайшие карточки и сохраняет выбор', async ({
+  page,
+}) => {
+  const details = new Set();
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/api/updates/')) {
+      details.add(path);
+    }
+  });
+  const compact = page.getByRole('button', { name: 'Компактно' });
+  const detailed = page.getByRole('button', { name: 'Подробно' });
+  await expect(compact).toHaveAttribute('aria-pressed', 'true');
+  await detailed.click();
+  const cards = page.locator('.updates-timeline article');
+  await expect(cards.first().getByRole('heading', { level: 3 })).toHaveCount(4);
+  await expect(
+    cards.first().getByText('Перед выходом доступна сводка снаряжения.'),
+  ).toBeVisible();
+  expect(details.size).toBeGreaterThan(0);
+  expect(details.size).toBeLessThan(await cards.count());
+  const target = page.locator('.updates-rail__tick').nth(12);
+  await target.click();
+  await expect(
+    cards.nth(12).locator('.markdown-content').first(),
+  ).toBeInViewport();
+  await expect(target).toHaveAttribute('aria-current', 'true');
+  await page.reload();
+  await expect(detailed).toHaveAttribute('aria-pressed', 'true');
+  const input = page.getByRole('searchbox');
+  await input.fill('0.4.0');
+  await expect(
+    cards.getByRole('link', { name: 'одноимённом разделе' }),
+  ).toHaveAttribute('href', '/materials');
+  await compact.click();
+  await expect(cards).toHaveCount(0);
+  await expect(input).toHaveValue('0.4.0');
+  await expect(page.locator('.updates-timeline .update-card')).toHaveCount(1);
+});
+
+test('у подвала шкала отмечает выбранную подробную карточку', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Подробно' }).click();
+  const ticks = page.locator('.updates-rail__tick');
+  const cards = page.locator('.updates-timeline > li');
+  const last = (await ticks.count()) - 1;
+  for (const index of [last, last - 1, last]) {
+    const tick = ticks.nth(index);
+    await tick.click();
+    const card = cards.nth(index);
+    await expect(card).toBeFocused();
+    await expect(card.locator('.markdown-content').first()).toBeVisible();
+    await expect(tick).toHaveAttribute('aria-current', 'true');
+  }
+});
+
+test('узкий экран сохраняет тему и сводку без доступа к локальному хранилищу', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Storage disabled', 'SecurityError');
+      },
+    });
+  });
+  await page.reload();
+  await page.getByRole('searchbox').fill('1.0');
+  await page.getByRole('combobox').click();
+  await page.getByRole('option', { name: 'Нововведения' }).click();
+  await page.getByRole('button', { name: 'Подробно' }).click();
+  const card = page.locator('.updates-timeline article');
+  await expect(card).toHaveCount(1);
+  await expect(card.getByRole('heading', { level: 3 })).toHaveCount(4);
+  await expect(page.getByRole('combobox')).toHaveText('Нововведения');
+  await expect(page.getByRole('searchbox')).toHaveValue('1.0');
+  const summary = card.locator('.detailed-update__summary');
+  await expect(summary).toBeVisible();
+  expect(
+    await summary.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top -
+        node.previousElementSibling.getBoundingClientRect().bottom,
+    ),
+  ).toBeLessThanOrEqual(9);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    320,
+  );
 });
 
 test('после стрелок Enter открывает выпуск под мышью', async ({ page }) => {

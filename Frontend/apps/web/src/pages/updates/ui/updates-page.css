@@ -31,7 +31,9 @@
 
 .updates-controls {
   display: grid;
-  grid-template-columns: auto minmax(max-content, 1fr) minmax(10rem, 14rem) auto;
+  grid-template-columns:
+    auto minmax(max-content, 1fr) minmax(10rem, 14rem)
+    auto auto;
   align-items: center;
   gap: 0 1rem;
   margin-block-end: 1.35rem;
@@ -251,6 +253,20 @@
   visibility: hidden;
 }
 
+.updates-controls__view {
+  display: flex;
+  color: var(--updates-muted);
+}
+.updates-controls__view button {
+  display: grid;
+  place-items: center;
+  min-inline-size: 2.75rem;
+}
+.updates-controls__view button[aria-pressed='true'] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+
 .updates-status button {
   min-block-size: 2.75rem;
   padding: 0.35rem 0.8rem;
@@ -277,7 +293,7 @@
   }
 }
 
-@container (41rem <= width < 46rem) {
+@container (width < 51rem) {
   .updates-controls {
     column-gap: 0.6rem;
   }
@@ -285,15 +301,14 @@
     display: none;
   }
 }
-@container (width < 41rem) {
+@container (width < 45rem) {
   .updates-controls {
     grid-template-columns: 1fr auto auto;
     gap: 0 0.5rem;
     background: linear-gradient(var(--zarya-line), var(--zarya-line)) 0 50% /
       100% 1px no-repeat;
   }
-  .updates-controls__topic,
-  .updates-controls__search {
+  .updates-controls__topic {
     grid-column: span 2;
   }
   .updates-controls__topic,
@@ -323,6 +338,9 @@
   }
 }
 @container (width < 22rem) {
+  .updates-controls__search svg {
+    display: none;
+  }
   .updates-controls input {
     font-size: 0.875rem;
   }
@@ -366,7 +384,7 @@
   list-style: none;
 }
 
-.updates-timeline li {
+.updates-timeline > li {
   position: relative;
   min-inline-size: 0;
 }
@@ -523,7 +541,7 @@
 }
 
 /* Fade a static tile over the card without filtering its text. */
-.updates-timeline li::after {
+.updates-timeline > li::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -532,8 +550,7 @@
   opacity: 0;
 }
 
-.updates-timeline[data-aiming='true']
-  li:not(:has(.update-card:focus-visible))::after {
+.updates-timeline[data-aiming='true'] > li:not(:has(:focus-visible))::after {
   opacity: 0.25;
 }
 
@@ -720,7 +737,7 @@
     transition: color 210ms var(--updates-ease);
   }
   .updates-detail,
-  .updates-timeline li::after {
+  .updates-timeline > li::after {
     transition: opacity 210ms var(--updates-ease);
   }
   .updates-detail__track[data-slide='true'] .updates-detail__mark {

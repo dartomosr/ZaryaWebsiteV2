@@ -1,4 +1,4 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query';
 import {
   publicationQueryOptions,
   usePublicationFeed,
@@ -27,14 +27,24 @@ export function useUpdatesFeed() {
   return usePublicationFeed('updates', getUpdates);
 }
 
+/** @param {string} id */
+function updateOptions(id) {
+  return queryOptions({
+    ...publicationQueryOptions,
+    queryKey: ['updates', 'publication', id],
+    queryFn: ({ signal }) => getUpdatePublication(id, signal),
+  });
+}
+
+/** @param {string} id */
+export function useUpdateDetails(id) {
+  return useQuery(updateOptions(id));
+}
+
 /** @param {string[]} ids @param {string} topic */
 export function useUpdateTopics(ids, topic) {
   const queries = useQueries({
-    queries: ids.map((id) => ({
-      ...publicationQueryOptions,
-      queryKey: ['updates', 'publication', id],
-      queryFn: ({ signal }) => getUpdatePublication(id, signal),
-    })),
+    queries: ids.map(updateOptions),
   });
   const matches = new Set(
     ids.filter((_, index) =>

@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { UpdateCard } from '../../../entities/update/index.js';
+import { DetailedUpdate } from './DetailedUpdate.jsx';
 import { scrollBehavior, useTimelineReading } from './useTimelineReading.js';
 import { buildVersionScale } from '../model/version-info.js';
 
@@ -21,8 +22,14 @@ function clampRailScroll(scroller, position) {
   );
 }
 
-/** @param {{items: UpdateListItem[], marks: ReturnType<typeof buildVersionScale>['marks']}} props */
-function Entries({ items, marks }) {
+/**
+ * @param {{
+ *   items: UpdateListItem[],
+ *   marks: ReturnType<typeof buildVersionScale>['marks'],
+ *   detailed: boolean,
+ * }} props
+ */
+function Entries({ items, marks, detailed }) {
   return (
     <>
       {items.map((item, index) => (
@@ -32,10 +39,14 @@ function Entries({ items, marks }) {
           data-scale={marks[index].type}
           tabIndex={-1}
         >
-          <UpdateCard
-            item={item}
-            headingLevel={2}
-          />
+          {detailed ? (
+            <DetailedUpdate item={item} />
+          ) : (
+            <UpdateCard
+              item={item}
+              headingLevel={2}
+            />
+          )}
         </li>
       ))}
     </>
@@ -44,12 +55,13 @@ function Entries({ items, marks }) {
 const TimelineEntries = memo(Entries);
 const NEIGHBOR_COUNT = 4;
 
-/** @param {{ items: UpdateListItem[] }} props */
-export function UpdatesTimeline({ items }) {
+/** @param {{ items: UpdateListItem[], detailed: boolean }} props */
+export function UpdatesTimeline({ items, detailed }) {
   const [browsing, setBrowsing] = useState(false);
   const { list, rail, detail, mobile, activeId } = useTimelineReading(
     items,
     browsing,
+    detailed,
   );
   const reset = useRef(0);
   const pointer = useRef(/** @type {{x: number, y: number} | null} */ (null));
@@ -298,7 +310,11 @@ export function UpdatesTimeline({ items }) {
     const entry = list.current?.children[indexById.get(id) ?? -1];
     if (entry instanceof HTMLElement) {
       entry.focus({ preventScroll: true });
-      entry.scrollIntoView({ block: 'center', behavior: scrollBehavior() });
+      entry.scrollIntoView(
+        detailed
+          ? { block: 'start', behavior: 'instant' }
+          : { block: 'center', behavior: scrollBehavior() },
+      );
     }
     window.clearTimeout(reset.current);
     setAimId('');
@@ -468,6 +484,7 @@ export function UpdatesTimeline({ items }) {
         role="list"
       >
         <TimelineEntries
+          detailed={detailed}
           items={items}
           marks={marks}
         />
