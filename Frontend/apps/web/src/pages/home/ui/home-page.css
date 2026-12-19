@@ -430,9 +430,15 @@
   }
 
   .home-hero {
-    --hero-title-shade: linear-gradient(180deg, #14151fa6, transparent 62%);
+    --hero-top: clamp(2.5rem, 12svh, 7rem);
+    --hero-title-shade: linear-gradient(
+      180deg,
+      #14151fa6,
+      #14151f94 calc(var(--hero-top) + 14rem),
+      transparent calc(var(--hero-top) + 24rem)
+    );
 
-    padding-block-start: clamp(2.5rem, 12svh, 7rem);
+    padding-block-start: var(--hero-top);
   }
 
   .home-hero__art {

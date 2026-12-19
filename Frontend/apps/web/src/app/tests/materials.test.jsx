@@ -41,7 +41,7 @@ test('отсутствие FAQ и PressKit не вызывает предупр�
   renderWithProviders(<App />);
   await screen.findByText('Новая ЗАРЯ');
   expect(
-    screen.queryByRole('heading', { name: 'FAQ' }),
+    screen.queryByRole('heading', { name: 'Частые вопросы' }),
   ).not.toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   const footer = within(screen.getByRole('contentinfo'));

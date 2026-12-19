@@ -1,9 +1,11 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useLayoutEffect, useRef } from 'react';
 import { NewsCard, useNewsFeed } from '../../../entities/news/index.js';
 import { PublicationFeed } from '../../../shared/ui/publication-feed/index.js';
 
 /** @param {{ scrollPosition?: number, onOpenNews?: () => void }} props */
 export default function NewsPage({ scrollPosition, onOpenNews }) {
+  usePageMetadata('Новости', 'Публикации проекта «ЗАРЯ: Марш Революции».');
   const { items, loading, error, hasMore, loadMore } = useNewsFeed();
   const restored = useRef(false);
   const linkProps = onOpenNews && {

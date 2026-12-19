@@ -30,7 +30,7 @@ export default function HomeFaq() {
           className="home-section-heading"
           id="faq-title"
         >
-          FAQ
+          Частые вопросы
         </h2>
       </div>
       {isError && (

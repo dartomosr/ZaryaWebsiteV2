@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
 import { StatusPage } from '../../../shared/ui/status-page/StatusPage.jsx';
@@ -11,6 +12,7 @@ import { ProfileDetails } from './ProfileDetails.jsx';
 import './profile-page.css';
 /** @param {{ signOut?: () => void }} props */
 export function ProfilePage({ signOut }) {
+  usePageMetadata('Профиль', 'Профиль пользователя ЗАРЯ.');
   const session = useQuery(sessionQuery);
   const snapshot =
     session.isSuccess && session.data.state === 'active' ? session.data : null;

@@ -1,49 +1,22 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import {
-  useInfiniteQuery,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { sessionQuery } from '../../../entities/session/index.js';
+import { Unavailable } from '../model/discussion.js';
 import {
-  messages,
-  reactions,
-  saveChange,
-  SessionExpired,
-  Unavailable,
-} from '../model/discussion.js';
+  useDiscussionChange,
+  useReactions,
+  useThread,
+} from '../model/useDiscussion.js';
+import { CommentEditor } from './CommentEditor.jsx';
 import { Avatar } from '../../../shared/ui/avatar/Avatar.jsx';
 import { VoteIcon } from './DiscussionIcons.jsx';
 import './discussion.css';
 
 /** @typedef {import('../model/discussion.js').Message} Message */
-/** @typedef {{path:string,account?:string,canWrite:boolean}} Access */
+/** @typedef {import('../model/useDiscussion.js').Access} Access */
 
-/** @param {string} path */
-function useChange(path) {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: saveChange,
-    retry: false,
-    onSuccess: (_, change) => {
-      const resource = change.path.endsWith('/reaction')
-        ? 'reactions'
-        : 'comments';
-      return client.invalidateQueries({
-        queryKey: ['discussion', path, resource],
-      });
-    },
-    onError: async (error) => {
-      if (error instanceof SessionExpired) {
-        await client.resetQueries({ queryKey: sessionQuery.queryKey });
-      }
-    },
-  });
-}
-
-/** @param {{id:string,enabled:boolean}} props */
+/** @param {{ id: string, enabled: boolean }} props */
 export function Discussion({ id, enabled }) {
   const session = useQuery(sessionQuery);
 
@@ -57,12 +30,7 @@ export function Discussion({ id, enabled }) {
       enabled && user?.emailVerified && current?.capabilities.canComment,
     ),
   };
-  const votes = useQuery({
-    queryKey: ['discussion', path, 'reactions', access.account],
-    queryFn: ({ signal }) => reactions(path, signal),
-    retry: false,
-    gcTime: 0,
-  });
+  const votes = useReactions(access);
   const comments = useThread(access);
   const noVotes = votes.error instanceof Unavailable;
   const noComments = comments.error instanceof Unavailable;
@@ -126,7 +94,7 @@ export function Discussion({ id, enabled }) {
           {enabled && user?.emailVerified && !access.canWrite && (
             <p>Публикация комментариев недоступна.</p>
           )}
-          {access.canWrite && <Editor access={access} />}
+          {access.canWrite && <CommentEditor access={access} />}
           <Thread
             access={access}
             query={comments}
@@ -137,10 +105,16 @@ export function Discussion({ id, enabled }) {
   );
 }
 
-/** @param {{access:Access,allowed:boolean,query:import('@tanstack/react-query').UseQueryResult<Awaited<ReturnType<typeof reactions>>>}} props */
+/**
+ * @param {{
+ *   access: Access,
+ *   allowed: boolean,
+ *   query: ReturnType<typeof useReactions>
+ * }} props
+ */
 function Reactions({ access, allowed, query }) {
   const { path, account } = access;
-  const change = useChange(path);
+  const change = useDiscussionChange(path);
   return (
     <>
       <div
@@ -186,7 +160,7 @@ function Reactions({ access, allowed, query }) {
   );
 }
 
-/** @param {{access:Access,root?:Message}} props */
+/** @param {{ access: Access, root?: Message }} props */
 function Replies({ access, root }) {
   const query = useThread(access, root);
   return (
@@ -197,20 +171,8 @@ function Replies({ access, root }) {
     />
   );
 }
-/** @param {Access} access @param {Message} [root] */
-function useThread(access, root) {
-  const path = root
-    ? 'comments/' + encodeURIComponent(root.id) + '/replies'
-    : access.path + '/comments';
-  return useInfiniteQuery({
-    queryKey: ['discussion', access.path, 'comments', root?.id],
-    initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => messages(path, pageParam, signal),
-    getNextPageParam: (last) => last.nextPage,
-    retry: false,
-  });
-}
-/** @param {{access:Access,root?:Message,query:ReturnType<typeof useThread>}} props */
+
+/** @param {{ access: Access, root?: Message, query: ReturnType<typeof useThread> }} props */
 function Thread({ access, root, query }) {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const byId = new Map(items.map((item) => [item.id, item]));
@@ -257,11 +219,11 @@ function Thread({ access, root, query }) {
   );
 }
 
-/** @param {{access:Access,item:Message,target?:Message}} props */
+/** @param {{ access: Access, item: Message, target?: Message }} props */
 function Entry({ access, item, target }) {
   const [mode, setMode] = useState('');
   const [expanded, setExpanded] = useState(true);
-  const remove = useChange(access.path);
+  const remove = useDiscussionChange(access.path);
   const own = Boolean(access.account && access.account === item.author.id);
   return (
     <div
@@ -358,7 +320,7 @@ function Entry({ access, item, target }) {
             </div>
           )}
           {access.canWrite && (mode === 'reply' || mode === 'edit') && (
-            <Editor
+            <CommentEditor
               access={access}
               item={item}
               edit={mode === 'edit'}
@@ -387,87 +349,5 @@ function Entry({ access, item, target }) {
         </>
       )}
     </div>
-  );
-}
-
-/** @param {{access:Access,item?:Message,edit?:boolean,close?:()=>void}} props */
-function Editor({ access, item, edit, close }) {
-  const [text, setText] = useState((edit && item?.text) || '');
-  const change = useChange(access.path);
-  let label = 'Ваш комментарий';
-  if (item) {
-    label = edit
-      ? 'Изменить комментарий'
-      : 'Ответ для ' + item.author.displayName;
-  }
-  return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (!text.trim() || change.isPending) {
-          return;
-        }
-        const body = { text: text.trim() };
-        const success = () => {
-          setText('');
-          close?.();
-        };
-        if (edit && item) {
-          change.mutate(
-            {
-              method: 'PATCH',
-              path: 'comments/' + encodeURIComponent(item.id),
-              body,
-            },
-            { onSuccess: success },
-          );
-          return;
-        }
-        change.mutate(
-          {
-            method: 'POST',
-            path: access.path + '/comments',
-            body: {
-              ...body,
-              rootId: item?.rootId ?? item?.id ?? null,
-              replyToCommentId: item?.id ?? null,
-            },
-          },
-          { onSuccess: success },
-        );
-      }}
-    >
-      <label>
-        <span className={item ? undefined : 'discussion__sr'}>{label}</span>
-        <textarea
-          rows={2}
-          placeholder="Напишите комментарий…"
-          maxLength={1000}
-          value={text}
-          disabled={change.isPending}
-          onChange={(event) => setText(event.target.value)}
-        />
-      </label>
-      <div className="discussion__actions">
-        <button
-          className="button"
-          type="submit"
-          disabled={!text.trim() || change.isPending}
-        >
-          {edit ? 'Сохранить' : 'Отправить'}
-        </button>
-        {close && (
-          <button
-            type="button"
-            disabled={change.isPending}
-            onClick={close}
-          >
-            Отмена
-          </button>
-        )}
-        <small>{text.length} / 1000</small>
-      </div>
-      {change.error && <p role="alert">{change.error.message}</p>}
-    </form>
   );
 }

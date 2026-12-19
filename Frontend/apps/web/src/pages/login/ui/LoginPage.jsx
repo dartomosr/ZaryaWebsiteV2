@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 import {
@@ -18,6 +19,7 @@ const accountMessages = {
 
 /** @param {{ mockAuth?: { startLogin: () => void, logout: () => void } }} props */
 export function LoginPage({ mockAuth }) {
+  usePageMetadata('Вход в аккаунт', 'Вход в аккаунт ЗАРЯ.');
   const [params] = useSearchParams();
   const queryClient = useQueryClient();
   const session = useQuery(sessionQuery);

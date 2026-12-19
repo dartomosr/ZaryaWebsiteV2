@@ -8,13 +8,13 @@ import { fileURLToPath } from 'node:url';
 const webRoot = fileURLToPath(new URL('./apps/web/src/', import.meta.url));
 const layers = ['shared', 'entities', 'pages', 'app'];
 
-// Resolve relative paths before checking boundaries, including re-exports.
+// Проверяем также реэкспорты и динамические импорты со строковым путём.
 const webImports = {
   create(context) {
     const file = context.filename;
     const [layer, slice] = relative(webRoot, file).split(sep);
     function check({ source }) {
-      if (!source?.value?.startsWith('.')) {
+      if (typeof source?.value !== 'string' || !source.value.startsWith('.')) {
         return;
       }
       const target = resolve(dirname(file), source.value);
@@ -40,6 +40,7 @@ const webImports = {
     }
     return {
       ImportDeclaration: check,
+      ImportExpression: check,
       ExportNamedDeclaration: check,
       ExportAllDeclaration: check,
     };

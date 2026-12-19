@@ -7,11 +7,13 @@ test('карточка новости открывает статью с Markdow
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
     renderWithProviders(<App />, '/news');
+    expect(document.title).toBe('Новости | ЗАРЯ: Марш Революции');
     fireEvent.click(await screen.findByRole('link', { name: 'Новая ЗАРЯ' }));
     await screen.findByRole('heading', {
       level: 1,
       name: 'Новая ЗАРЯ',
     });
+    expect(document.title).toBe('Новая ЗАРЯ | ЗАРЯ: Марш Революции');
     expect(await screen.findByText(/^Да, не все смогли/)).toBeVisible();
     expect(screen.getAllByText(/^Летний перерыв позади/)).toHaveLength(1);
     expect(screen.getByText('Что интересно именно вам?')).toBeVisible();

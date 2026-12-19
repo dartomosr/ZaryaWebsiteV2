@@ -158,7 +158,7 @@ test('FAQ скрыт без опубликованных ответов', async 
   renderWithProviders(<HomePage />);
   await screen.findByText('Развязка годовой разработки');
   expect(
-    screen.queryByRole('heading', { name: 'FAQ' }),
+    screen.queryByRole('heading', { name: 'Частые вопросы' }),
   ).not.toBeInTheDocument();
 });
 
@@ -184,7 +184,9 @@ test('FAQ выводит ответы Markdown в порядке публика�
     ),
   );
   renderWithProviders(<HomePage />);
-  const faq = within(await screen.findByRole('region', { name: 'FAQ' }));
+  const faq = within(
+    await screen.findByRole('region', { name: 'Частые вопросы' }),
+  );
   const firstQuestion = faq.getByText('Первый вопрос');
   expect(firstQuestion.closest('details')).not.toHaveAttribute('open');
   expect(faq.getAllByText(/вопрос/, { selector: 'summary' })).toEqual([

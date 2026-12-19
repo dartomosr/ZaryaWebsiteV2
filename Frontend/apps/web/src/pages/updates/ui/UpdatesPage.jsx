@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useUpdateFilters } from '../model/useUpdateFilters.js';
 import { useUpdateView } from '../model/useUpdateView.js';
 import { useUpdatesArchive } from '../model/useUpdatesArchive.js';
@@ -9,6 +10,10 @@ import './timeline/timeline.css';
 import './timeline/version-rail.css';
 /** @param {{restoreId?: string, onOpenUpdate?: (id: string) => void}} props */
 export default function UpdatesPage({ restoreId, onOpenUpdate }) {
+  usePageMetadata(
+    'Обновления',
+    'История версий и список изменений игры «ЗАРЯ: Марш Революции».',
+  );
   const filters = useUpdateFilters();
   const view = useUpdateView();
   const { busy, error, loadMore, topics, visible } = useUpdatesArchive(filters);

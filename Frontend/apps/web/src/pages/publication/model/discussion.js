@@ -1,8 +1,27 @@
 import { apiBaseUrl } from '../../../shared/config/index.js';
 import { getCsrfToken } from '../../../entities/session/index.js';
 
-/** @typedef {{id:string,author:{id:string|null,displayName:string,avatarUrl:string|null},text:string|null,createdAt:string,editedAt:string|null,isPlaceholder:boolean,repliesCount:number,rootId:string|null,replyToCommentId:string|null}} Message */
-/** @typedef {{path:string,method:'POST'|'PUT'|'PATCH'|'DELETE',body?:object}} Change */
+/**
+ * @typedef {{
+ *   id: string,
+ *   author: { id: string | null, displayName: string, avatarUrl: string | null },
+ *   text: string | null,
+ *   createdAt: string,
+ *   editedAt: string | null,
+ *   isPlaceholder: boolean,
+ *   repliesCount: number,
+ *   rootId: string | null,
+ *   replyToCommentId: string | null
+ * }} Message
+ */
+
+/**
+ * @typedef {{
+ *   path: string,
+ *   method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+ *   body?: object
+ * }} Change
+ */
 
 export class Unavailable extends Error {}
 export class SessionExpired extends Error {}

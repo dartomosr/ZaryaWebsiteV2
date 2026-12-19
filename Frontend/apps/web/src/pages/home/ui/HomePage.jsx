@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import {
   LOAD_ERROR,
   NewsCard,
@@ -16,6 +17,7 @@ import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
 
 export default function HomePage() {
+  usePageMetadata('', gameDescription);
   const { items, loading, error, retry } = useLatestNews();
   const { flag } = projectMedia;
 

@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { LOAD_ERROR } from '../../../shared/api/publication.js';
 import { usePublication } from '../model/usePublication.js';
@@ -17,6 +18,12 @@ export function PublicationPage({ collection }) {
   const backLabel = isNews ? 'Все новости' : 'Все обновления';
   const query = usePublication(collection, id);
   const item = query.data;
+  const section = isNews ? 'Новости' : 'Обновления';
+  const fallback = item === null ? 'Публикация не найдена' : section;
+  usePageMetadata(
+    item?.title ?? fallback,
+    item?.summary || item?.title || fallback,
+  );
   const Content = isNews ? NewsContent : UpdateContent;
   /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
   function returnToFeed(event) {

@@ -1,3 +1,4 @@
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useState } from 'react';
 import { usePressKit } from '../../../entities/presskit/index.js';
 import {
@@ -9,6 +10,10 @@ import { MediaGallery } from '../../../shared/ui/media-gallery/MediaGallery.jsx'
 import './presskit-page.css';
 
 export function PressKitPage() {
+  usePageMetadata(
+    'Материалы',
+    'Арты, скриншоты и логотипы игры «ЗАРЯ: Марш Революции».',
+  );
   const { flag, logo } = projectMedia;
   const { data: pressKit, isError, isFetching, refetch } = usePressKit();
   const [filter, setFilter] = useState('Все');
