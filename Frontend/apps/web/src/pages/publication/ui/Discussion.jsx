@@ -95,7 +95,7 @@ export function Discussion({ collection, id, enabled }) {
           {enabled && user?.emailVerified && !access.canWrite && (
             <p>Публикация комментариев недоступна.</p>
           )}
-          {access.canWrite && <CommentEditor access={access} />}
+          {enabled && user?.emailVerified && <CommentEditor access={access} />}
           <Thread
             access={access}
             query={comments}
@@ -320,7 +320,7 @@ function Entry({ access, item, target }) {
               {remove.error && <p role="alert">{remove.error.message}</p>}
             </div>
           )}
-          {access.canWrite && (mode === 'reply' || mode === 'edit') && (
+          {(mode === 'reply' || mode === 'edit') && (
             <CommentEditor
               access={access}
               item={item}

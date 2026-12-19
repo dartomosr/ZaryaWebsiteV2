@@ -21,11 +21,14 @@ export function CommentEditor({ access, item, edit, close }) {
       ? 'Изменить комментарий'
       : 'Ответ для ' + item.author.displayName;
   }
+  if (!access.canWrite && !item && !text) {
+    return null;
+  }
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!text.trim() || change.isPending) {
+        if (!access.canWrite || !text.trim() || change.isPending) {
           return;
         }
         const body = { text: text.trim() };
@@ -65,7 +68,7 @@ export function CommentEditor({ access, item, edit, close }) {
           placeholder="Напишите комментарий…"
           maxLength={1000}
           value={text}
-          disabled={change.isPending}
+          disabled={!access.canWrite || change.isPending}
           onChange={(event) => setText(event.target.value)}
         />
       </label>
@@ -73,7 +76,7 @@ export function CommentEditor({ access, item, edit, close }) {
         <button
           className="button"
           type="submit"
-          disabled={!text.trim() || change.isPending}
+          disabled={!access.canWrite || !text.trim() || change.isPending}
         >
           {edit ? 'Сохранить' : 'Отправить'}
         </button>

@@ -12,6 +12,7 @@
     "npm": ">=11"
   },
   "scripts": {
+    "dev:discussion:mock": "node scripts/dev-discussion.js",
     "dev:web": "npm run dev --workspace @zarya/web",
     "dev:cms": "npm run dev --workspace @zarya/cms",
     "dev:moderation": "npm run dev --workspace @zarya/moderation",
@@ -22,6 +23,7 @@
     "test:unit": "npm run test:unit --workspace apps",
     "build": "npm run build --workspace apps",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build",
+    "test:discussion": "playwright test --config playwright.discussion.config.js",
     "test:e2e": "playwright test",
     "dev:web:mock": "npm run dev:mock --workspace @zarya/web",
     "dev:cms:mock": "npm run dev:mock --workspace @zarya/cms",

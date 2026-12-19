@@ -20,6 +20,7 @@ test('гостю на прямой ссылке доступен только в
 test.each(['moderator', 'admin', 'owner'])(
   '%s видит модерацию без управления ролями до потери сеанса',
   async (name) => {
+    window.history.replaceState({}, '', '/#access');
     startMockLogin(name);
     passChallenge();
     render(<App />);

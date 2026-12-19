@@ -1,0 +1,287 @@
+aside a.navitem:hover {
+  color: var(--zarya-amber);
+}
+.mod-count {
+  font: 900 28px var(--zarya-font-display);
+  color: var(--zarya-amber);
+  margin-left: 17px;
+}
+.mod-filters,
+.mod-filters label,
+.mod-filters div,
+.mod-footer,
+.mod-footer div,
+.mod-summary span:first-child,
+.mod-list button,
+.mod-ban-detail > div {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  justify-content: space-between;
+}
+.mod-filters {
+  margin-bottom: 20px;
+}
+.mod-filters label {
+  width: min(360px, 44%);
+  background: #171615;
+  border: 1px solid #655648;
+  color: var(--zarya-muted);
+  gap: 10px;
+  padding: 11px 14px;
+}
+.mod-filters input {
+  min-width: 0;
+  width: 100%;
+  color: #fffaf2;
+}
+.mod-filters input::placeholder {
+  color: var(--zarya-muted);
+}
+.mod-filters div {
+  gap: 20px;
+  color: var(--zarya-muted);
+  font-weight: 600;
+}
+.mod-filters div button {
+  padding: 11px 0;
+  border-bottom: 2px solid transparent;
+}
+.mod-filters [aria-pressed='true'] {
+  color: var(--zarya-amber);
+  border-color: var(--zarya-amber);
+}
+.mod-feedback {
+  margin: 0 0 16px;
+}
+.mod-list,
+.mod-table {
+  background: #211f1c;
+  border: 1px solid var(--zarya-line);
+  min-width: 0;
+}
+.mod-list button {
+  width: 100%;
+  padding: 16px 18px;
+  min-height: 86px;
+}
+.mod-list button + button {
+  border-top: 1px solid var(--zarya-line);
+}
+.mod-list button:hover,
+.mod-list [aria-pressed='true'],
+.mod-table .selected {
+  background: #30271e;
+  color: #fffaf2;
+  box-shadow: inset 3px 0 var(--zarya-amber);
+}
+.mod-summary {
+  min-width: 0;
+  flex: 1;
+}
+.mod-summary span:first-child {
+  margin-bottom: 5px;
+}
+.mod-summary strong,
+.mod-preview,
+.mod-table td > span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mod-summary strong {
+  font-size: 18px;
+}
+.mod-summary small {
+  flex-shrink: 0;
+}
+.mod-summary b,
+.mod-context b {
+  color: #d293ec;
+}
+.mod-list button svg {
+  width: 16px;
+}
+.mod-card {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.mod-card .person b {
+  font-size: 23px;
+}
+.mod-text {
+  white-space: pre-wrap;
+  font-size: 21px;
+  line-height: 1.45;
+  margin: 20px 0;
+  max-height: 30vh;
+  overflow: auto;
+}
+.mod-meta,
+.mod-footer {
+  font-size: 15px;
+  color: var(--zarya-muted);
+}
+.mod-meta a,
+.mod-footer b,
+.mod-footer button {
+  color: var(--zarya-amber);
+}
+.mod-meta svg[aria-hidden] {
+  width: 15px;
+  height: 15px;
+}
+.mod-context {
+  margin: 20px 0 10px;
+  max-height: 25vh;
+  overflow: auto;
+}
+.mod-context > div {
+  padding-left: 16px;
+  border-left: 2px solid #795e83;
+  color: #d293ec;
+}
+.mod-context > div + div {
+  margin-top: 14px;
+}
+.mod-context p {
+  margin: 6px 0 0;
+  color: #fffaf2;
+  white-space: pre-wrap;
+}
+.mod-reason,
+.mod-quote {
+  margin: 16px 0;
+  background: #191716;
+  border-left: 2px solid var(--zarya-amber);
+  padding: 12px 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 22vh;
+  overflow: auto;
+}
+.mod-card .actions {
+  margin-top: 20px;
+}
+.mod-footer {
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+.mod-table {
+  overflow: auto;
+}
+.mod-table table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  min-width: 650px;
+  text-align: left;
+}
+.mod-table th,
+.mod-table td {
+  padding: 19px;
+  border-bottom: 1px solid var(--zarya-line);
+  overflow-wrap: anywhere;
+}
+.mod-table th:first-child {
+  width: 27%;
+}
+.mod-table thead {
+  background: #191817;
+  color: var(--zarya-muted);
+  font-size: 16px;
+}
+.mod-table tbody th button {
+  font-weight: 700;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.mod-table .selected th {
+  color: var(--zarya-amber);
+}
+.mod-table td.mod-ban-detail {
+  padding: 26px 32px;
+  background: #1c1a18;
+}
+.mod-ban-detail .kicker {
+  margin-bottom: 13px;
+}
+.mod-ban-detail p {
+  margin-bottom: 7px;
+  white-space: pre-wrap;
+}
+.mod-ban-detail button {
+  flex-shrink: 0;
+}
+.mod-dialog {
+  background: #28231f;
+  color: #fffaf2;
+  border: 1px solid #655648;
+  border-top: 3px solid var(--zarya-amber);
+  width: min(510px, 94vw);
+  padding: 30px;
+  overflow-wrap: anywhere;
+}
+.mod-dialog::backdrop {
+  background: #000a;
+}
+.mod-dialog h2 {
+  margin-bottom: 22px;
+  font: 900 30px/1.1 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+.mod-dialog textarea {
+  font: inherit;
+  color: inherit;
+  background: #171615;
+  border: 1px solid #655648;
+  padding: 11px;
+  resize: vertical;
+  min-height: 70px;
+  max-height: 30vh;
+}
+.mod-dialog .mod-quote {
+  margin: 0;
+}
+@media (max-width: 1190px) {
+  .mod-list button {
+    padding: 13px;
+    gap: 6px;
+  }
+  .mod-summary strong {
+    font-size: 17px;
+  }
+  .mod-summary small {
+    font-size: 14px;
+  }
+  .mod-table td,
+  .mod-table th {
+    padding: 14px;
+  }
+  .mod-card .actions {
+    gap: 12px;
+  }
+  .mod-text {
+    font-size: 19px;
+  }
+}
+@media (max-width: 800px) {
+  .mod-filters {
+    flex-wrap: wrap;
+  }
+  .mod-filters label {
+    width: 100%;
+  }
+  .mod-footer {
+    font-size: 14px;
+  }
+}
+
+.mod-context-pages {
+  display: flex;
+  gap: 14px;
+}

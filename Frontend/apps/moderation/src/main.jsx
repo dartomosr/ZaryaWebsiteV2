@@ -7,14 +7,20 @@ if (!root) {
   throw new Error('Не найден корневой элемент приложения');
 }
 let mockAuth;
+const changes = new EventTarget();
 if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const { enableMocking } = await import('../../../mocks/staff-browser.js');
   const login = await import('../../../mocks/login-session.js');
   mockAuth = login.mockAuth;
+  const { watchDiscussion } = await import('../../../mocks/discussion-sync.js');
+  await watchDiscussion(() => changes.dispatchEvent(new Event('change')));
   await enableMocking(apiBaseUrl());
 }
 createRoot(root).render(
   <StrictMode>
-    <App mockAuth={mockAuth} />
+    <App
+      changes={changes}
+      mockAuth={mockAuth}
+    />
   </StrictMode>,
 );

@@ -1,3 +1,4 @@
+import { banUntil } from './discussion-state.js';
 /** @typedef {import('@zarya/auth').UserProfile} Profile */
 const storageKey = 'zarya-mock-login-session';
 const selectedKey = 'zarya-mock-account';
@@ -26,7 +27,9 @@ function sample(username, label, role = 'user') {
     password: 'Zarya123',
     codes: new Set(['reserve-' + username]),
     pendingUntil: 0,
-    banUntil: 0,
+    get banUntil() {
+      return banUntil(profile.id);
+    },
     deleted: false,
   };
 }
@@ -41,8 +44,6 @@ export const accounts = [
   sample('admin', 'Администратор', 'admin'),
   sample('owner', 'Владелец', 'owner'),
 ];
-accounts[3].banUntil = Date.now() + 3600000;
-accounts[4].banUntil = Infinity;
 /** @typedef {ReturnType<typeof sample>} Account */
 
 /** @param {string} username @param {string} email @param {string} displayName @param {string} password */

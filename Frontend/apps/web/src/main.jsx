@@ -9,15 +9,19 @@ const root = document.getElementById('root');
 if (!root) {
   throw new Error('Не найден корневой элемент приложения');
 }
+const queryClient = new QueryClient();
 let mockAuth;
 if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const { enableMocking } = await import('../../../mocks/browser.js');
   const login = await import('../../../mocks/login-session.js');
   mockAuth = login.mockAuth;
+  const { watchDiscussion } = await import('../../../mocks/discussion-sync.js');
+  await watchDiscussion(() => {
+    void queryClient.invalidateQueries({ queryKey: ['discussion'] });
+    void queryClient.invalidateQueries({ queryKey: ['auth', 'session'] });
+  });
   await enableMocking(apiBaseUrl());
 }
-
-const queryClient = new QueryClient();
 
 createRoot(root).render(
   <StrictMode>

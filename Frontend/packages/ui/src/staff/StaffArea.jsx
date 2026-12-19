@@ -94,20 +94,20 @@ export function StaffArea({ app, auth, mockAuth, navigation, children }) {
   );
 }
 
-/** @param {{icon:import('react').ComponentProps<typeof StaffIcon>['name'],label:string,active?:boolean}} props */
-export function StaffItem({ icon, label, active }) {
+/** @param {{icon:import('react').ComponentProps<typeof StaffIcon>['name'],label:string,active?:boolean,href?:string}} props */
+export function StaffItem({ icon, label, active, href }) {
   const item = (
     <>
       <StaffIcon name={icon} />
       <span>{label}</span>
     </>
   );
-  if (active) {
+  if (active || href) {
     return (
       <a
-        href="#workspace"
-        className="navitem current"
-        aria-current="page"
+        href={href ?? '#workspace'}
+        className={active ? 'navitem current' : 'navitem'}
+        aria-current={active ? 'page' : undefined}
         aria-label={label}
         title={label}
       >

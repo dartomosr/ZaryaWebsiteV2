@@ -31,13 +31,13 @@ export function AccessPage({ user }) {
           </div>
         </section>
         <section className="detail moderation-sections">
-          <h2 className="kicker">Разделы в разработке</h2>
+          <h2 className="kicker">Разделы модерации</h2>
           <h3>
-            <StaffIcon name="comments" /> Комментарии
+            <StaffIcon name="comments" /> <a href="#comments">Комментарии</a>
           </h3>
           <p>Просмотр обсуждений, скрытие и восстановление комментариев.</p>
           <h3>
-            <StaffIcon name="ban" /> Запреты
+            <StaffIcon name="ban" /> <a href="#bans">Запреты</a>
           </h3>
           <p>
             Просмотр и снятие ограничений, временные и бессрочные запреты на

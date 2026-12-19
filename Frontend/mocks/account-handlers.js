@@ -151,7 +151,7 @@ async function changeAvatar(account, data) {
 
 /**
  * @param {string} baseUrl
- * @param {(id:string,erase:boolean)=>void} deleteContributions
+ * @param {(id:string,erase:boolean)=>void|Promise<boolean>} deleteContributions
  */
 export function accountHandlers(baseUrl, deleteContributions) {
   const usedTokens = new Set();
@@ -211,7 +211,7 @@ export function accountHandlers(baseUrl, deleteContributions) {
       return response;
     };
   }
-  /** @param {(account:Account,data:Data)=>Response} handle */
+  /** @param {(account:Account,data:Data)=>Response|Promise<Response>} handle */
   function sensitive(handle) {
     return allowed(async (account, data) => {
       if ((data.currentPassword ?? data.password) !== account.password) {
@@ -393,7 +393,7 @@ export function accountHandlers(baseUrl, deleteContributions) {
     route(
       'post',
       'me/delete',
-      sensitive((account, data) => {
+      sensitive(async (account, data) => {
         if (account.profile.role === 'owner') {
           return fail(409, 'Передайте владение.');
         }
@@ -402,7 +402,14 @@ export function accountHandlers(baseUrl, deleteContributions) {
         ) {
           return fail(400, 'Выберите действие.');
         }
-        deleteContributions(account.profile.id, data.comments === 'erase_text');
+        if (
+          (await deleteContributions(
+            account.profile.id,
+            data.comments === 'erase_text',
+          )) === false
+        ) {
+          return fail(409, 'Обсуждение изменилось. Повторите попытку.');
+        }
         if (account.profile.avatarUrl) {
           URL.revokeObjectURL(account.profile.avatarUrl);
         }

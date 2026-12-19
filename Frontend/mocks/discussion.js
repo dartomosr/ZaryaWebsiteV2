@@ -1,5 +1,6 @@
+import { state, commit, status, visibleReplies } from './discussion-state.js';
 import { commentsEnabled, updateSamples } from './updates.js';
-import { discussions, initialComments } from './discussion-fixtures.js';
+import { discussions } from './discussion-fixtures.js';
 import { http, HttpResponse } from 'msw/http';
 import { snapshot, csrf, accounts } from './login-session.js';
 
@@ -80,13 +81,19 @@ export function discussionHandlers(baseUrl) {
     }
     return selected;
   }
-  /** @typedef {import('../apps/web/src/pages/publication/model/discussion.js').Message & {materialId:string,materialType:'news'|'update',author:{deleted:boolean}}} Row */
+  /** @typedef {import('./discussion-state.js').Row} Row */
   const updates = updateSamples(baseUrl);
-  /** @type {Row[]} */
-  const rows = initialComments(updates);
   /** @param {Row[]} list */
   function publicComments(list) {
-    return list.map((row) => {
+    return list.flatMap((source) => {
+      const repliesCount = source.rootId ? 0 : visibleReplies(source.id).length;
+      const row = { ...source, repliesCount };
+      if (status(row) !== 'visible') {
+        if (!repliesCount) {
+          return [];
+        }
+        return [{ ...row, text: null, isPlaceholder: true }];
+      }
       const profile = accounts.find(
         (a) => !a.deleted && a.profile.id === row.author.id,
       )?.profile;
@@ -126,7 +133,7 @@ export function discussionHandlers(baseUrl) {
   }
   /** @param {unknown} id */
   function find(id) {
-    return rows.find((row) => row.id === id);
+    return state.rows.find((row) => row.id === id);
   }
   /** @param {unknown} value @returns {value is string} */
   function valid(value) {
@@ -149,7 +156,7 @@ export function discussionHandlers(baseUrl) {
           ? page(
               request,
               publicComments(
-                rows.filter(
+                state.rows.filter(
                   (row) =>
                     row.materialType === materialType &&
                     row.materialId === params.id &&
@@ -164,6 +171,7 @@ export function discussionHandlers(baseUrl) {
         if (error) {
           return error;
         }
+        const body = await request.json().catch(() => null);
         if (!materials.some((item) => item.id === params.id)) {
           return failure(404);
         }
@@ -173,7 +181,6 @@ export function discussionHandlers(baseUrl) {
             { status: 403, headers },
           );
         }
-        const body = await request.json();
         if (
           !body ||
           typeof body !== 'object' ||
@@ -193,12 +200,11 @@ export function discussionHandlers(baseUrl) {
             root.materialType !== materialType ||
             root.materialId !== params.id ||
             !target ||
-            target.isPlaceholder ||
+            status(target) !== 'visible' ||
             (target.rootId ?? target.id) !== root.id
           ) {
             return failure(422);
           }
-          root.repliesCount++;
         }
         const profile = snapshot().user;
         if (!profile) {
@@ -222,15 +228,17 @@ export function discussionHandlers(baseUrl) {
           isPlaceholder: false,
           repliesCount: 0,
         };
-        rows.unshift(row);
+        if (!(await commit({ ...state, rows: [row, ...state.rows] }))) {
+          return failure(409);
+        }
         return HttpResponse.json(row, { status: 201, headers });
       }),
     ];
   }
   /** @param {string} id @param {boolean} erase */
-  function deleteContributions(id, erase) {
-    votes.delete(id);
-    for (const row of rows) {
+  async function deleteContributions(id, erase) {
+    const next = structuredClone(state);
+    for (const row of next.rows) {
       if (row.author.id !== id) {
         continue;
       }
@@ -243,22 +251,15 @@ export function discussionHandlers(baseUrl) {
       if (erase) {
         row.text = null;
         row.isPlaceholder = true;
+        delete next.hidden[row.id];
       }
     }
-    for (const row of [...rows]) {
-      if (row.rootId && row.isPlaceholder) {
-        rows.splice(rows.indexOf(row), 1);
-        const root = find(row.rootId);
-        if (root) {
-          root.repliesCount--;
-        }
-      }
+    next.bans = next.bans.filter((ban) => ban.userId !== id);
+    if (!(await commit(next))) {
+      return false;
     }
-    for (const row of [...rows]) {
-      if (row.isPlaceholder && !row.repliesCount) {
-        rows.splice(rows.indexOf(row), 1);
-      }
-    }
+    votes.delete(id);
+    return true;
   }
   const handlers = [
     http.get(new URL('reactions/types', baseUrl).href, () =>
@@ -306,24 +307,21 @@ export function discussionHandlers(baseUrl) {
       if (!root || root.rootId) {
         return failure(404);
       }
-      return page(
-        request,
-        publicComments(rows.filter((row) => row.rootId === params.id)),
-      );
+      return page(request, publicComments(visibleReplies(root.id)));
     }),
     http.patch(comment, async ({ request, params }) => {
       const error = denied(request);
       if (error) {
         return error;
       }
+      const body = await request.json().catch(() => null);
       const row = find(params.id);
-      if (!row || row.isPlaceholder) {
+      if (!row || status(row) !== 'visible') {
         return failure(404);
       }
       if (row.author.id !== snapshot().user?.id) {
         return failure(403);
       }
-      const body = await request.json();
       if (
         !body ||
         typeof body !== 'object' ||
@@ -332,11 +330,22 @@ export function discussionHandlers(baseUrl) {
       ) {
         return failure(422);
       }
-      row.text = body.text;
-      row.editedAt = new Date().toISOString();
-      return HttpResponse.json(row, { headers });
+      const edited = {
+        ...row,
+        text: body.text,
+        editedAt: new Date().toISOString(),
+      };
+      if (
+        !(await commit({
+          ...state,
+          rows: state.rows.map((item) => (item === row ? edited : item)),
+        }))
+      ) {
+        return failure(409);
+      }
+      return HttpResponse.json(edited, { headers });
     }),
-    http.delete(comment, ({ request, params }) => {
+    http.delete(comment, async ({ request, params }) => {
       const error = denied(request);
       if (error) {
         return error;
@@ -348,18 +357,16 @@ export function discussionHandlers(baseUrl) {
       if (row.author.id !== snapshot().user?.id) {
         return failure(403);
       }
-      if (row.repliesCount) {
-        row.isPlaceholder = true;
-        row.text = null;
-      } else {
-        rows.splice(rows.indexOf(row), 1);
-        const root = find(row.rootId);
-        if (root) {
-          root.repliesCount--;
-          if (!root.repliesCount && root.isPlaceholder) {
-            rows.splice(rows.indexOf(root), 1);
-          }
-        }
+      const next = structuredClone(state);
+      const erased = next.rows.find((item) => item.id === row.id);
+      if (!erased) {
+        return failure(404);
+      }
+      erased.text = null;
+      erased.isPlaceholder = true;
+      delete next.hidden[row.id];
+      if (!(await commit(next))) {
+        return failure(409);
       }
       return new HttpResponse(null, { status: 204, headers });
     }),
