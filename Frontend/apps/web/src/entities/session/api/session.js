@@ -131,13 +131,18 @@ export async function logout() {
 
 /** @param {string} operation */
 async function protectedRequest(operation) {
+  const token = await getCsrfToken();
+  return authRequest(operation, {
+    method: 'POST',
+    headers: { 'X-CSRF-Token': token },
+  });
+}
+
+export async function getCsrfToken() {
   const response = await authRequest('csrf');
   const { token } = await response.json();
   if (typeof token !== 'string' || token.length === 0) {
     throw new Error('Некорректный токен CSRF.');
   }
-  return authRequest(operation, {
-    method: 'POST',
-    headers: { 'X-CSRF-Token': token },
-  });
+  return token;
 }

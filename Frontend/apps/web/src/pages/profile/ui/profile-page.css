@@ -17,16 +17,7 @@
   cursor: wait;
 }
 .profile-page__avatar {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: clamp(3.25rem, 8vw, 4.75rem);
-  aspect-ratio: 1;
-  object-fit: cover;
-  font: 900 2.5rem/1 var(--zarya-font-display);
-  text-transform: uppercase;
-  color: var(--zarya-ink);
-  background: var(--accent);
+  --avatar-size: clamp(3.25rem, 8vw, 4.75rem);
 }
 .profile-page__username {
   margin-top: 0.3rem;

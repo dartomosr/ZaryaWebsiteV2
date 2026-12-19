@@ -1,3 +1,5 @@
+import { Avatar } from '../../../shared/ui/avatar/Avatar.jsx';
+
 /** @param {{ account: import('../../../entities/session/index.js').UserProfile }} props */
 export function ProfileDetails({ account }) {
   const name = account.displayName || account.username;
@@ -7,20 +9,11 @@ export function ProfileDetails({ account }) {
         className="account-page__highlight"
         aria-labelledby="profile-name"
       >
-        {account.avatarUrl ? (
-          <img
-            className="profile-page__avatar"
-            src={account.avatarUrl}
-            alt=""
-          />
-        ) : (
-          <span
-            className="profile-page__avatar"
-            aria-hidden="true"
-          >
-            {Array.from(name)[0]}
-          </span>
-        )}
+        <Avatar
+          className="profile-page__avatar"
+          name={name}
+          url={account.avatarUrl}
+        />
         <div>
           <h2 id="profile-name">{name}</h2>
           <p className="profile-page__username">@{account.username}</p>

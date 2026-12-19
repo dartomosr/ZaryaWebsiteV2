@@ -108,7 +108,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
       ...(coverAlt && { coverAlt }),
       ...(coverCaption && { coverCaption }),
       editedAt: null,
-      commentsEnabled: false,
+      commentsEnabled: true,
     });
   });
   return [newsHandler, detailHandler];

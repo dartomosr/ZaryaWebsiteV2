@@ -1,6 +1,7 @@
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { LOAD_ERROR } from '../../../shared/api/publication.js';
 import { usePublication } from '../model/usePublication.js';
+import { Discussion } from './Discussion.jsx';
 import { NewsContent } from './NewsContent.jsx';
 import { UpdateContent } from './UpdateContent.jsx';
 import { NewsContinuation } from './NewsContinuation.jsx';
@@ -82,6 +83,13 @@ export function PublicationPage({ collection }) {
             />
             {!isNews && <UpdateContinuation id={id} />}
           </article>
+        )}
+        {isNews && item && (
+          <Discussion
+            key={id}
+            id={id}
+            enabled={'commentsEnabled' in item && item.commentsEnabled === true}
+          />
         )}
         {isNews && item && <NewsContinuation id={id} />}
       </div>

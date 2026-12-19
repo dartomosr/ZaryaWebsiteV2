@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 
 const storageKey = 'zarya-mock-login-session';
 const headers = { 'Cache-Control': 'no-store' };
-const profile = {
+export const profile = {
   id: 'mock-user-001',
   username: 'zarya_test',
   displayName: 'Тестовый пользователь',
@@ -24,7 +24,7 @@ export function endMockLogin() {
   window.sessionStorage.removeItem(storageKey);
 }
 
-function readExpiry() {
+export function readExpiry() {
   const saved = window.sessionStorage.getItem(storageKey);
   if (saved === 'active') {
     startMockLogin();

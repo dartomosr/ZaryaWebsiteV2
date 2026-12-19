@@ -1,4 +1,4 @@
-export { startLogin } from './api/session.js';
+export { startLogin, getCsrfToken } from './api/session.js';
 export { sessionQuery } from './model/session-query.js';
 export { profileQuery } from './model/profile-query.js';
 export { useLogout } from './model/useLogout.js';

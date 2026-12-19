@@ -1,0 +1,13 @@
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--avatar-size);
+  block-size: var(--avatar-size);
+  overflow: hidden;
+  object-fit: cover;
+  font: 900 calc(var(--avatar-size) * 0.53)/1 var(--zarya-font-display);
+  text-transform: uppercase;
+  color: var(--zarya-ink);
+  background: var(--zarya-amber);
+}
