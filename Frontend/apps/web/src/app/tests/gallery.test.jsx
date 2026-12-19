@@ -1,5 +1,4 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { http } from 'msw/http';
 import { expect, test } from 'vitest';
 import { MarkdownContent } from '../../shared/ui/markdown/MarkdownContent.jsx';
 import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';
@@ -8,9 +7,12 @@ import App from '../App.jsx';
 test('единая галерея открывается на выбранном фото и листается в порядке статьи', async () => {
   renderWithProviders(<App />, '/news/telegram-43');
 
-  const photo = await screen.findByRole('button', {
-    name: /^Открыть фото: На карточке/,
-  });
+  // The article body loads the Markdown renderer lazily after the cover appears.
+  const photo = await screen.findByRole(
+    'button',
+    { name: /^Открыть фото: На карточке/ },
+    { timeout: 3500 },
+  );
   const cover = screen.getByRole('button', {
     name: /^Открыть обложку: Фейерверк/,
   });

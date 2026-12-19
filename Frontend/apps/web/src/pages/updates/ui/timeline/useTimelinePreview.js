@@ -18,7 +18,7 @@ import { useRailWheel } from './useRailWheel.js';
 export function useTimelinePreview({
   items,
   indexById,
-  rail,
+  rail: railRef,
   browsing,
   setBrowsing,
 }) {
@@ -42,7 +42,7 @@ export function useTimelinePreview({
   const isAiming = aim.visible && aimIndex >= 0;
   const aimId = isAiming ? aim.id : '';
   const syncAimWithPointer = useCallback(() => {
-    const scroller = rail.current;
+    const scroller = railRef.current;
     if (!pointer.current || !scroller) {
       return;
     }
@@ -53,7 +53,7 @@ export function useTimelinePreview({
     } else {
       setAimId('');
     }
-  }, [rail, setAimId]);
+  }, [railRef, setAimId]);
 
   // Filtering can replace the tick under a stationary mouse without a scroll event.
   useLayoutEffect(() => {
@@ -62,7 +62,7 @@ export function useTimelinePreview({
 
   // Only the right label follows the tick at the scroll boundaries.
   useLayoutEffect(() => {
-    const scroller = rail.current;
+    const scroller = railRef.current;
     const tick = scroller?.children[aimIndex];
     if (!isAiming || !scroller || !tick) {
       return undefined;
@@ -103,14 +103,14 @@ export function useTimelinePreview({
       scroller.removeEventListener('scroll', align);
       window.removeEventListener('resize', align);
     };
-  }, [aimIndex, isAiming, items, rail]);
+  }, [aimIndex, isAiming, items, railRef]);
 
   const startBrowsing = useCallback(() => {
     window.clearTimeout(reset.current);
-    const scroller = rail.current;
+    const scroller = railRef.current;
     scroller?.scrollTo({ top: scroller.scrollTop, behavior: 'instant' });
     setBrowsing(true);
-  }, [rail, setBrowsing]);
+  }, [railRef, setBrowsing]);
 
   const endBrowsing = useCallback(() => {
     pointer.current = null;
@@ -124,7 +124,7 @@ export function useTimelinePreview({
 
   useEffect(() => () => window.clearTimeout(reset.current), []);
   useRailWheel({
-    rail,
+    rail: railRef,
     pointer,
     wheelTarget,
     startBrowsing,
