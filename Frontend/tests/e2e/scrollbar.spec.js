@@ -61,7 +61,7 @@ test('короткая страница заполняет окно без сд�
   });
   await navigation.getByRole('link', { name: 'Вход' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Вход', exact: true }),
+    page.getByRole('heading', { name: 'Вход в аккаунт', exact: true }),
   ).toBeVisible();
   const login = await layout();
   expect(login.canScroll).toBe(false);

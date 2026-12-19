@@ -5,6 +5,7 @@ import {
   sessionQuery,
   useLogout,
 } from '../../../entities/session/index.js';
+import '../../../shared/ui/account-page/account-page.css';
 import './login-page.css';
 
 const accountMessages = {
@@ -46,8 +47,8 @@ export function LoginPage({ mockAuth }) {
   }
 
   let message = mockAuth
-    ? 'Откройте профиль тестового аккаунта.'
-    : 'Войдите в аккаунт «ЗАРЯ». Логин и пароль вводятся на странице Keycloak.';
+    ? 'В тестовом режиме профиль откроется без пароля.'
+    : 'Введите логин и пароль на следующей странице.';
   if (session.isPending) {
     message = 'Проверяем сессию.';
   } else if (state in accountMessages) {
@@ -62,19 +63,28 @@ export function LoginPage({ mockAuth }) {
   return (
     <main
       id="content"
-      className="login-page"
+      className="account-page"
       tabIndex={-1}
     >
-      <div className="login-page__card">
-        <div className="login-page__body">
-          <h1>Вход</h1>
-          <p className="login-page__message">{message}</p>
-          {session.isError && <p role="alert">Не удалось проверить сессию.</p>}
-          {(actionError || callbackError) && (
-            <p role="alert">
-              Не удалось завершить операцию. Повторите попытку.
-            </p>
-          )}
+      <div className="container">
+        <header className="account-page__header">
+          <h1>Вход в аккаунт</h1>
+        </header>
+        <div className="account-page__highlight">
+          <div className="login-page__body">
+            <h2>{account?.displayName || 'Аккаунт ЗАРИ'}</h2>
+            {!session.isError && (
+              <p className="login-page__message">{message}</p>
+            )}
+            {session.isError && (
+              <p role="alert">Не удалось проверить сессию.</p>
+            )}
+            {(actionError || callbackError) && (
+              <p role="alert">
+                Не удалось завершить операцию. Повторите попытку.
+              </p>
+            )}
+          </div>
           <div className="login-page__actions">
             {session.isError ? (
               <button
@@ -94,7 +104,18 @@ export function LoginPage({ mockAuth }) {
                 onClick={() => signIn.mutate()}
                 type="button"
               >
-                {mockAuth ? 'Тестовый вход' : 'Войти через Keycloak'}
+                Войти
+                <svg
+                  aria-hidden="true"
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M2 12H21M13 4L21 12L13 20" />
+                </svg>
               </button>
             )}
             {account && (
@@ -108,17 +129,13 @@ export function LoginPage({ mockAuth }) {
               </button>
             )}
           </div>
-          <Link
-            className="login-page__back"
-            to="/"
-          >
-            На главную
-          </Link>
         </div>
-        <div
-          className="login-page__brand"
-          aria-hidden="true"
-        />
+        <Link
+          className="login-page__back"
+          to="/"
+        >
+          <span aria-hidden="true">←</span> На главную
+        </Link>
       </div>
     </main>
   );

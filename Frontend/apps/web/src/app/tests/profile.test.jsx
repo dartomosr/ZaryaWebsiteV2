@@ -22,7 +22,7 @@ test('отказ в доступе к профилю перепроверяет 
     startMockLogin();
     renderWithProviders(<App />, '/profile');
     expect(
-      await screen.findByRole('heading', { name: 'Вход', level: 1 }),
+      await screen.findByRole('heading', { name: 'Вход в аккаунт', level: 1 }),
     ).toBeVisible();
     expect(
       screen.queryByRole('link', { name: 'Профиль' }),

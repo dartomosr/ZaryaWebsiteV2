@@ -1,0 +1,44 @@
+.account-page {
+  --accent: var(--zarya-amber);
+  --account-muted: #bfb8ad;
+  --account-line: #474039;
+  --account-padding: clamp(1rem, 1.6vw, 1.375rem);
+  padding-block: clamp(2rem, 5vw, 4.5rem) clamp(3rem, 6vw, 6rem);
+  background: var(--zarya-publication-top-glow) #171615;
+  color: var(--zarya-paper);
+  overflow-wrap: anywhere;
+}
+.account-page > .container {
+  --container-max-width: 55rem;
+}
+.account-page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.375rem;
+  margin-bottom: 1.65rem;
+  border-bottom: 1px solid #695541;
+}
+.account-page h1 {
+  font: 900 clamp(2rem, min(9.4vw, 6vw + 0.875rem), 5.25rem)/1
+    var(--zarya-font-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.account-page h2 {
+  font-size: clamp(1.375rem, 1.8vw, 1.75rem);
+}
+.account-page__highlight {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+  padding: var(--account-padding);
+  border: 1px solid var(--account-line);
+  border-inline-start: 3px solid var(--accent);
+  background: #29231c;
+}
+.account-page [role='alert'] {
+  color: #ffc99e;
+  margin-block: 0.6rem;
+}

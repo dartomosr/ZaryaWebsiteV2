@@ -1,70 +1,41 @@
-.login-page {
-  --login-inline-padding: clamp(1rem, 5vw, 3rem);
-
-  display: grid;
-  align-content: center;
-  padding-block: clamp(2.5rem, 8vw, 7rem);
-  padding-inline: var(--login-inline-padding)
-    calc(var(--login-inline-padding) + var(--site-scrollbar-space));
-  color: var(--zarya-paper);
-  background: radial-gradient(ellipse at 70% 8%, #382242, #171319 72%);
-}
-
-.login-page__card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.62fr);
-  width: min(100%, 55rem);
-  margin-inline: auto;
-  border: 1px solid #6b4d79;
-  background: #251b2c;
-}
-
-.login-page__body {
-  display: grid;
-  justify-items: start;
-  align-content: center;
-  gap: 1.15rem;
-  padding: clamp(1.5rem, 5vw, 4rem);
-  border-top: 3px solid var(--zarya-amber);
-}
-
-.login-page__body h1 {
-  font: 900 clamp(2.2rem, 6vw, 4rem) / 1.05 var(--zarya-font-display);
-  text-transform: uppercase;
-}
-
 .login-page__message {
-  max-width: 37ch;
-  color: var(--zarya-muted);
+  margin-top: 0.35rem;
+  color: var(--account-muted);
 }
-
 .login-page__actions {
+  margin-inline-start: auto;
   display: flex;
+  gap: 0.75rem;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-shrink: 0;
 }
-
+.login-page__actions .zarya-button {
+  gap: 1.5rem;
+  min-height: 3.5rem;
+  text-transform: uppercase;
+  font: 900 1.25rem/1 var(--zarya-font-display);
+}
 .login-page__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  min-height: 2.75rem;
+  color: var(--account-muted);
+}
+.login-page__back:hover {
   color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
 }
-
-.login-page__brand {
-  min-height: 20rem;
-  background:
-    url('../../../shared/assets/brand/zarya-black.png') center / 58% auto
-      no-repeat,
-    repeating-linear-gradient(130deg, #26162620 0 1px, transparent 1px 14px),
-    var(--zarya-amber);
-}
-
-@media (max-width: 620px) {
-  .login-page__card {
-    grid-template-columns: minmax(0, 1fr);
+@media (width < 768px) {
+  .account-page__highlight:has(.login-page__actions) {
+    flex-direction: column;
+    align-items: stretch;
   }
-
-  .login-page__brand {
-    display: none;
+  .login-page__actions {
+    margin: 0;
+    flex-direction: column;
+  }
+  .login-page__actions .zarya-button {
+    justify-content: space-between;
   }
 }

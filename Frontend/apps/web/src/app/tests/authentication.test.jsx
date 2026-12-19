@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';
 import {
@@ -31,9 +31,7 @@ test('после ошибки сессии можно повторить про�
   fireEvent.click(
     await screen.findByRole('button', { name: 'Повторить запрос' }),
   );
-  expect(
-    await screen.findByRole('button', { name: 'Войти через Keycloak' }),
-  ).toBeEnabled();
+  expect(await screen.findByRole('button', { name: 'Войти' })).toBeEnabled();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
 
@@ -41,14 +39,14 @@ test('маршрут входа предлагает перейти в Keycloak'
   renderWithProviders(<App />, '/login');
 
   expect(
-    screen.getByRole('heading', { level: 1, name: 'Вход' }),
+    screen.getByRole('heading', { level: 1, name: 'Вход в аккаунт' }),
   ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Вход' })).toHaveAttribute(
     'aria-current',
     'page',
   );
   expect(
-    await screen.findByRole('button', { name: 'Войти через Keycloak' }),
+    await screen.findByRole('button', { name: 'Войти' }),
   ).toBeInTheDocument();
 });
 
@@ -76,12 +74,11 @@ test('обычный режим после возврата на вход отк
       'href',
       '/profile',
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Отладочный вид' }));
-    expect(screen.getByText('Ответ /api/auth/session')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
     expect(
-      await screen.findByRole('button', { name: 'Войти через Keycloak' }),
-    ).toBeEnabled();
+      screen.queryByText('Ответ /api/auth/session'),
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Выйти' }));
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeEnabled();
     expect(logoutRequest).toHaveBeenCalledWith('test-csrf-token');
   } finally {
     endMockLogin();
@@ -89,14 +86,14 @@ test('обычный режим после возврата на вход отк
   }
 });
 
-test('тестовый вход открывает профиль с ответами API и сохраняется до выхода', async () => {
+test('тестовый вход открывает профиль без отладки и сохраняется до выхода', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   try {
     const app = (
       <App mockAuth={{ startLogin: startMockLogin, logout: endMockLogin }} />
     );
     const firstVisit = renderWithProviders(app, '/login');
-    const login = screen.getByRole('button', { name: 'Тестовый вход' });
+    const login = screen.getByRole('button', { name: 'Войти' });
     await waitFor(() => expect(login).toBeEnabled());
     fireEvent.click(login);
     expect(
@@ -110,21 +107,12 @@ test('тестовый вход открывает профиль с ответ�
       await screen.findByText('zarya@example.test', { exact: true }),
     ).toBeVisible();
     expect(screen.queryByText('Ответ /api/me')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Отладочный вид' }));
-    const profile = screen.getByRole('region', { name: 'Данные аккаунта' });
     expect(
-      await within(profile).findByText('zarya@example.test', { exact: true }),
-    ).toBeVisible();
-    expect(within(profile).getByText('Ответ /api/me')).toBeVisible();
-    const session = screen.getByRole('region', { name: 'Сессия и права' });
-    expect(within(session).getByText('active', { exact: true })).toBeVisible();
-    expect(within(session).getByText('Ответ /api/auth/session')).toBeVisible();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Пользовательский вид' }),
-    );
-    expect(
-      screen.queryByRole('region', { name: 'Сессия и права' }),
+      screen.queryByRole('group', { name: 'Вид профиля' }),
     ).not.toBeInTheDocument();
+    expect(screen.getByText('@zarya_test')).toBeVisible();
+    expect(screen.getByText('Подтверждена')).toBeVisible();
+    expect(screen.getByText('Отключена')).toBeVisible();
     fireEvent.click(screen.getByRole('link', { name: 'Новости' }));
     expect(
       await screen.findByRole('heading', { name: 'Новости', level: 1 }),
@@ -137,9 +125,7 @@ test('тестовый вход открывает профиль с ответ�
     const secondVisit = renderWithProviders(app, '/news');
     fireEvent.click(await screen.findByRole('link', { name: 'Профиль' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Выйти' }));
-    expect(
-      await screen.findByRole('button', { name: 'Тестовый вход' }),
-    ).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Вход' })).toHaveAttribute(
       'href',
       '/login',
@@ -147,9 +133,7 @@ test('тестовый вход открывает профиль с ответ�
     secondVisit.unmount();
 
     renderWithProviders(app, '/profile');
-    expect(
-      await screen.findByRole('button', { name: 'Тестовый вход' }),
-    ).toBeVisible();
+    expect(await screen.findByRole('button', { name: 'Войти' })).toBeVisible();
   } finally {
     endMockLogin();
     scrollTo.mockRestore();
