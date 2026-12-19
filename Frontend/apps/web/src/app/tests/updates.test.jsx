@@ -41,10 +41,13 @@ test('лента обновлений открывает публикацию с
     });
     expect(screen.getByText('Версия 0.4.2')).toBeVisible();
     expect(
-      screen
+      within(screen.getByRole('article'))
         .getAllByRole('heading', { level: 2 })
         .map(({ textContent }) => textContent),
     ).toEqual(['Нововведения', 'Изменения', 'Исправления']);
+    const discussion = within(screen.getByLabelText('Обсуждение обновления'));
+    expect(await discussion.findByText(/В списке операций,/)).toBeVisible();
+    expect(discussion.queryByLabelText('Реакции')).toBeNull();
   } finally {
     scrollTo.mockRestore();
   }

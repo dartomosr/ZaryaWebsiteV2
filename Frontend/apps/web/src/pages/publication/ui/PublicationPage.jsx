@@ -91,11 +91,12 @@ export function PublicationPage({ collection }) {
             {!isNews && <UpdateContinuation id={id} />}
           </article>
         )}
-        {isNews && item && (
+        {item && (
           <Discussion
-            key={id}
+            collection={collection}
+            key={collection + '/' + id}
             id={id}
-            enabled={'commentsEnabled' in item && item.commentsEnabled === true}
+            enabled={item.commentsEnabled === true}
           />
         )}
         {isNews && item && <NewsContinuation id={id} />}

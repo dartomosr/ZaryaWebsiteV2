@@ -135,7 +135,12 @@ export default function App({ mockAuth }) {
           />
           <Route
             path="/profile"
-            element={<ProfilePage signOut={mockAuth?.logout} />}
+            element={
+              <ProfilePage
+                signOut={mockAuth?.logout}
+                hint={mockAuth?.factorHint}
+              />
+            }
           />
           <Route
             path="*"

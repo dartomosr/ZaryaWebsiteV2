@@ -11,9 +11,8 @@ if (!root) {
 let mockAuth;
 if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const { enableMocking } = await import('../../../mocks/browser.js');
-  const { startMockLogin, endMockLogin } =
-    await import('../../../mocks/login-session.js');
-  mockAuth = { startLogin: startMockLogin, logout: endMockLogin };
+  const login = await import('../../../mocks/login-session.js');
+  mockAuth = login.mockAuth;
   await enableMocking();
 }
 

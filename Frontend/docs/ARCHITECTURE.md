@@ -22,7 +22,7 @@
 
 ## Как проходят данные
 
-**Обсуждение новости.** [Discussion](../apps/web/src/pages/publication/ui/Discussion.jsx) отображает реакции и ветки ответов. [CommentEditor](../apps/web/src/pages/publication/ui/CommentEditor.jsx) отвечает за ввод и редактирование. [Хуки обсуждения](../apps/web/src/pages/publication/model/useDiscussion.js) управляют пагинацией и обновлением кэша, а [клиент обсуждения](../apps/web/src/pages/publication/model/discussion.js) отправляет HTTP-запросы и обрабатывает ошибки.
+**Обсуждения публикаций.** [Discussion](../apps/web/src/pages/publication/ui/Discussion.jsx) показывает ветки ответов у новостей и выпусков. Путь `news/{id}` или `updates/{id}` разделяет запросы и ключи кэша. Запросы реакций включены только для новостей. Форма учитывает `commentsEnabled` и права сессии. [CommentEditor](../apps/web/src/pages/publication/ui/CommentEditor.jsx) отвечает за ввод и редактирование. [Хуки обсуждения](../apps/web/src/pages/publication/model/useDiscussion.js) управляют пагинацией и обновлением кэша, а [клиент обсуждения](../apps/web/src/pages/publication/model/discussion.js) отправляет HTTP-запросы и обрабатывает ошибки.
 
 **Метаданные страницы.** [index.html](../apps/web/index.html) задаёт исходные заголовок, описание и иконку сайта. Экраны вызывают [usePageMetadata](../apps/web/src/shared/lib/usePageMetadata.js). Хук меняет `document.title` и `meta[name="description"]`, при очистке эффекта восстанавливает прежние значения. [PublicationPage](../apps/web/src/pages/publication/ui/PublicationPage.jsx) после загрузки подставляет название и краткое содержание публикации. Если сводки нет, описанием служит название.
 
@@ -49,6 +49,10 @@
 **Сессия → шапка и профиль.** Шапка и страницы входа и профиля используют общий запрос сессии. Профиль запрашивается для активного аккаунта, его ID входит в ключ кэша. При отказе в доступе или несовпадении ID приложение перепроверяет сессию. В обычном режиме вход идёт через backend и Keycloak. В mock-режиме [точка входа web](../apps/web/src/main.jsx) сначала запускает MSW и только потом монтирует React с тестовыми действиями входа и выхода.
 
 Терминал на главной открывает локальное краткое описание в `<dialog>` без запроса и смены адреса. При закрытии фокус возвращается к кнопке. Это не реализация подсистемы Мировой Машины по OpenAPI.
+
+**Изменение аккаунта.** [Вход](../apps/web/src/pages/login/ui/LoginPage.jsx) управляет регистрацией, подтверждением почты, восстановлением доступа и промежуточными состояниями сессии. [Профиль](../apps/web/src/pages/profile/ui/ProfileDetails.jsx) открывает одну форму за раз. Общие для двух страниц [поля и отправка](../apps/web/src/entities/session/ui/AccountForm.jsx), [настройка 2FA](../apps/web/src/entities/session/ui/TwoFactor.jsx) и [HTTP-адаптер](../apps/web/src/entities/session/api/account.js) принадлежат слайсу session. Перед изменением адаптер получает CSRF-токен. После успеха [хук обновления](../apps/web/src/entities/session/model/useAccountRefresh.js) перепроверяет сессию, профиль и обсуждения. QR строится локально через `qrcode.react`. Ключ и резервные коды остаются в состоянии открытой формы.
+
+**Тестовые пользователи.** [Сценарии](../mocks/login-session.js) предоставляют выбор пользователей только через mock-точку входа. [Обработчики MSW](../mocks/account-handlers.js) проверяют состояние сессии и изменяют данные текущего пользователя. При удалении аккаунта вызывают обработчик из [обсуждений](../mocks/discussion.js), который убирает реакции и применяет выбор автора к комментариям. [Тесты кабинета](../apps/web/src/app/tests/account.test.jsx) проверяют права, восстановление, отказы и обе политики удаления.
 
 ## Где искать стили и тесты
 

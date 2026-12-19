@@ -1,4 +1,4 @@
-import { accountHandlers } from './login-session.js';
+import { accountHandlers } from './account-handlers.js';
 import { mediaHandlers } from './media.js';
 import { discussionHandlers } from './discussion.js';
 import { newsHandlers } from './news.js';
@@ -11,10 +11,11 @@ import { updatesHandlers } from './updates.js';
  * @param {string} [scenario]
  */
 export function mockHandlers(baseUrl, loadAsset, scenario = 'default') {
+  const discussion = discussionHandlers(baseUrl);
   return [
-    ...accountHandlers(baseUrl),
     ...newsHandlers(baseUrl, scenario),
-    ...discussionHandlers(baseUrl),
+    ...accountHandlers(baseUrl, discussion.deleteContributions),
+    ...discussion.handlers,
     ...updatesHandlers(baseUrl, scenario),
     faqHandler(baseUrl, scenario),
     pressKitHandler(baseUrl, scenario),

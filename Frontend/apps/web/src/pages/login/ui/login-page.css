@@ -39,3 +39,21 @@
     justify-content: space-between;
   }
 }
+
+.login-page__body {
+  flex: 1;
+  min-width: 0;
+}
+.scenario {
+  margin-block: 1rem;
+}
+.login-links {
+  margin-block: 1rem;
+  gap: 1rem 2rem;
+}
+
+.account-page:has(.login-page__back):has(.account-form)
+  .account-page__header
+  h1 {
+  font-size: clamp(1.35rem, 5.6vw, 4.35rem);
+}

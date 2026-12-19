@@ -10,8 +10,8 @@ import {
 import '../../../shared/ui/account-page/account-page.css';
 import { ProfileDetails } from './ProfileDetails.jsx';
 import './profile-page.css';
-/** @param {{ signOut?: () => void }} props */
-export function ProfilePage({ signOut }) {
+/** @param {{ signOut?: () => void,hint?:string }} props */
+export function ProfilePage({ signOut, hint }) {
   usePageMetadata('Профиль', 'Профиль пользователя ЗАРЯ.');
   const session = useQuery(sessionQuery);
   const snapshot =
@@ -87,7 +87,14 @@ export function ProfilePage({ signOut }) {
           </div>
         )}
 
-        {account && <ProfileDetails account={account} />}
+        {account && (
+          <ProfileDetails
+            key={account.id}
+            account={account}
+            mock={Boolean(signOut)}
+            hint={hint}
+          />
+        )}
       </div>
     </main>
   );

@@ -7,6 +7,7 @@ import { getUpdatePublication } from '../../../entities/update/index.js';
  *   summary: string,
  *   publishedAt: string,
  *   coverUrl: string | null,
+ *   commentsEnabled?: boolean,
  *   coverAlt?: string,
  *   coverCaption?: string,
  *   version?: string | null,

@@ -14,6 +14,7 @@ afterEach(endMockLogin);
 test('гость видит реакции и приглашение войти', async () => {
   renderWithProviders(
     <Discussion
+      collection="news"
       id="telegram-73"
       enabled
     />,
@@ -36,6 +37,7 @@ test('выбор, замена и снятие реакции', async () => {
   startMockLogin();
   renderWithProviders(
     <Discussion
+      collection="news"
       id="telegram-74"
       enabled
     />,
@@ -56,37 +58,46 @@ test('выбор, замена и снятие реакции', async () => {
   await screen.findByRole('button', { name: 'Не нравится 6', pressed: false });
 });
 
-test('автор меняет текст, отвечает и удаляет корень с сохранением ответа', async () => {
-  startMockLogin();
-  renderWithProviders(
-    <Discussion
-      id="telegram-73"
-      enabled
-    />,
-  );
-  const field = await screen.findByRole('textbox');
-  fireEvent.change(field, { target: { value: 'Первый текст' } });
-  fireEvent.click(screen.getByText('Отправить'));
-  fireEvent.click(await screen.findByText('Изменить'));
-  fireEvent.change(screen.getByDisplayValue('Первый текст'), {
-    target: { value: 'Исправленный текст' },
-  });
-  fireEvent.click(screen.getByText('Сохранить'));
-  await screen.findByText('Исправленный текст');
-  const own = screen.getByRole('group', {
-    name: 'Комментарий: Тестовый пользователь',
-  });
-  fireEvent.click(await within(own).findByText('Ответить'));
-  fireEvent.change(screen.getByLabelText(/Ответ для/), {
-    target: { value: 'Ответ в ветке' },
-  });
-  fireEvent.click(screen.getAllByText('Отправить')[1]);
-  await screen.findByText('Ответ в ветке');
-  fireEvent.click((await screen.findAllByText('Удалить'))[0]);
-  fireEvent.click(screen.getByText('Да, удалить'));
-  await screen.findByText('Комментарий удалён');
-  expect(screen.getByText('Ответ в ветке')).toBeInTheDocument();
-});
+test.each(
+  /** @type {const} */ ([
+    ['news', 'telegram-73'],
+    ['updates', 'mock-update-3'],
+  ]),
+)(
+  '%s: автор меняет текст, отвечает и удаляет корень с сохранением ответа',
+  async (collection, id) => {
+    startMockLogin();
+    renderWithProviders(
+      <Discussion
+        collection={collection}
+        id={id}
+        enabled
+      />,
+    );
+    const field = await screen.findByRole('textbox');
+    fireEvent.change(field, { target: { value: 'Первый текст' } });
+    fireEvent.click(screen.getByText('Отправить'));
+    fireEvent.click(await screen.findByText('Изменить'));
+    fireEvent.change(screen.getByDisplayValue('Первый текст'), {
+      target: { value: 'Исправленный текст' },
+    });
+    fireEvent.click(screen.getByText('Сохранить'));
+    await screen.findByText('Исправленный текст');
+    const own = screen.getByRole('group', {
+      name: 'Комментарий: Тестовый пользователь',
+    });
+    fireEvent.click(await within(own).findByText('Ответить'));
+    fireEvent.change(screen.getByLabelText(/Ответ для/), {
+      target: { value: 'Ответ в ветке' },
+    });
+    fireEvent.click(screen.getAllByText('Отправить')[1]);
+    await screen.findByText('Ответ в ветке');
+    fireEvent.click((await screen.findAllByText('Удалить'))[0]);
+    fireEvent.click(screen.getByText('Да, удалить'));
+    await screen.findByText('Комментарий недоступен');
+    expect(screen.getByText('Ответ в ветке')).toBeInTheDocument();
+  },
+);
 
 test('нет блока обсуждения, если сервер не поддерживает оба ресурса', async () => {
   const base = 'http://localhost:3000/api/news/telegram-74/';
@@ -97,6 +108,7 @@ test('нет блока обсуждения, если сервер не под�
   );
   renderWithProviders(
     <Discussion
+      collection="news"
       id="telegram-74"
       enabled
     />,
@@ -104,4 +116,131 @@ test('нет блока обсуждения, если сервер не под�
   await waitFor(() =>
     expect(screen.queryByLabelText('Обсуждение новости')).toBeNull(),
   );
+});
+
+const updateUrl = 'http://localhost:3000/api/updates/mock-update-1/comments';
+
+test('у выпуска нет запросов реакций, при закрытой форме ответы по-прежнему видны', async () => {
+  startMockLogin();
+  const requests = /** @type {string[]} */ ([]);
+  /** @param {{request:Request}} event */
+  function record({ request }) {
+    requests.push(request.url);
+  }
+  server.events.on('request:start', record);
+  try {
+    renderWithProviders(
+      <Discussion
+        collection="updates"
+        id="mock-update-1"
+        enabled={false}
+      />,
+    );
+    await screen.findByText(/В списке операций,/);
+    expect(screen.getByText('Комментарии отключены.')).toBeVisible();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByLabelText('Реакции')).toBeNull();
+    expect(requests.filter((url) => url.includes('/reaction'))).toEqual([]);
+  } finally {
+    server.events.removeListener('request:start', record);
+  }
+});
+
+test('после скрытия корня сервером текст и имя скрыты, ответ остаётся', async () => {
+  server.use(
+    http.get(updateUrl, () =>
+      HttpResponse.json({
+        items: [
+          {
+            id: 'update-mock-update-1-comment-0',
+            materialType: 'update',
+            materialId: 'mock-update-1',
+            rootId: null,
+            replyToCommentId: null,
+            author: {
+              id: null,
+              displayName: 'Скрытый автор',
+              avatarUrl: null,
+              deleted: false,
+            },
+            text: null,
+            createdAt: '2026-07-19T13:00:00Z',
+            editedAt: null,
+            isPlaceholder: true,
+            repliesCount: 1,
+          },
+        ],
+        page: 1,
+        pageSize: 10,
+        nextPage: null,
+      }),
+    ),
+  );
+  renderWithProviders(
+    <Discussion
+      collection="updates"
+      id="mock-update-1"
+      enabled
+    />,
+  );
+  await screen.findByText('Комментарий недоступен');
+  expect(await screen.findByText(/В списке операций,/)).toBeVisible();
+  expect(screen.queryByText(/Скрытый автор/)).toBeNull();
+});
+
+test.each([
+  ['Нарушение правил обсуждения.', 'Нарушение правил обсуждения.'],
+  ['', 'Для этого действия нет разрешения.'],
+])(
+  'при запрете отправки сохраняется ввод, причина «%s»',
+  async (message, expected) => {
+    startMockLogin();
+    server.use(
+      http.post(updateUrl, () =>
+        HttpResponse.json({ code: 'COMMENT_BANNED', message }, { status: 403 }),
+      ),
+    );
+    renderWithProviders(
+      <Discussion
+        collection="updates"
+        id="mock-update-1"
+        enabled
+      />,
+    );
+    const field = await screen.findByRole('textbox');
+    fireEvent.change(field, { target: { value: 'Мой комментарий' } });
+    fireEvent.click(screen.getByText('Отправить'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+    expect(field).toHaveValue('Мой комментарий');
+    expect(await screen.findByText(/В списке операций,/)).toBeVisible();
+  },
+);
+
+test('новость и выпуск с одинаковым ID загружают независимые ветки, сбой можно повторить', async () => {
+  const url = 'http://localhost:3000/api/updates/telegram-73/comments';
+  server.use(http.get(url, () => new HttpResponse(null, { status: 503 })));
+  renderWithProviders(
+    <>
+      <Discussion
+        collection="news"
+        id="telegram-73"
+        enabled
+      />
+      <Discussion
+        collection="updates"
+        id="telegram-73"
+        enabled
+      />
+    </>,
+  );
+  const update = within(screen.getByLabelText('Обсуждение обновления'));
+  await screen.findByText('А запись выступления осталась?');
+  server.use(
+    http.get(url, () =>
+      HttpResponse.json({ items: [], page: 1, pageSize: 10, nextPage: null }),
+    ),
+  );
+  fireEvent.click(await update.findByText('Повторить загрузку комментариев'));
+  expect(await update.findByText('Пока нет комментариев.')).toBeVisible();
+  expect(screen.getByText('А запись выступления осталась?')).toBeVisible();
 });

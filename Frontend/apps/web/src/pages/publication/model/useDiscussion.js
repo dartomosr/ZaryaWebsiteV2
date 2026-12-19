@@ -37,10 +37,11 @@ export function useDiscussionChange(path) {
   });
 }
 
-/** @param {Access} access */
-export function useReactions(access) {
+/** @param {Access} access @param {boolean} enabled */
+export function useReactions(access, enabled) {
   const { path } = access;
   return useQuery({
+    enabled,
     queryKey: ['discussion', path, 'reactions', access.account],
     queryFn: ({ signal }) => reactions(path, signal),
     retry: false,

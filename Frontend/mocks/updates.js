@@ -30,14 +30,25 @@ function updateCards(baseUrl, entries, addedCount) {
   }));
 }
 
+const entries = [...extendedArchive, ...archive];
+
+/** @param {string} baseUrl */
+export function updateSamples(baseUrl) {
+  return updateCards(baseUrl, entries, extendedArchive.length);
+}
+
+/** @param {string} id */
+export function commentsEnabled(id) {
+  return id !== 'mock-update-2';
+}
+
 /**
  * @param {string} baseUrl
  * @param {string} [scenario]
  */
 export function updatesHandlers(baseUrl, scenario = 'default') {
   const updatesUrl = new URL('updates', baseUrl).href;
-  const entries = [...extendedArchive, ...archive];
-  const updates = updateCards(baseUrl, entries, extendedArchive.length);
+  const updates = updateSamples(baseUrl);
   const listHandler = http.get(updatesUrl, async ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = Number(params.get('page') ?? 1);
@@ -88,7 +99,7 @@ export function updatesHandlers(baseUrl, scenario = 'default') {
           .slice(0, 10),
         sections: entries[updates.indexOf(item)].sections,
         editedAt: null,
-        commentsEnabled: false,
+        commentsEnabled: commentsEnabled(item.id),
       },
     );
   });

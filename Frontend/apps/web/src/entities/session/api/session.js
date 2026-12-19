@@ -24,7 +24,7 @@ function isRecord(value) {
 }
 
 /** @param {unknown} value @returns {value is UserProfile} */
-function isProfile(value) {
+export function isProfile(value) {
   return (
     isRecord(value) &&
     typeof value.id === 'string' &&
@@ -42,7 +42,7 @@ function isProfile(value) {
 }
 
 /** @param {unknown} value @returns {value is Session} */
-function isSession(value) {
+export function isSession(value) {
   if (!isRecord(value) || !isRecord(value.capabilities)) {
     return false;
   }

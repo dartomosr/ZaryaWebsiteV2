@@ -41,6 +41,15 @@ async function request(path, options) {
   }
   if (!response.ok) {
     if (response.status === 403) {
+      const error = await response.json().catch(() => null);
+      if (
+        (error?.code === 'COMMENT_BANNED' ||
+          error?.code === 'COMMENTING_DISABLED') &&
+        typeof error.message === 'string' &&
+        error.message.trim()
+      ) {
+        throw new Error(error.message.trim());
+      }
       throw new Error('Для этого действия нет разрешения.');
     }
     if (response.status === 429) {

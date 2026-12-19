@@ -16,13 +16,14 @@ import './discussion.css';
 /** @typedef {import('../model/discussion.js').Message} Message */
 /** @typedef {import('../model/useDiscussion.js').Access} Access */
 
-/** @param {{ id: string, enabled: boolean }} props */
-export function Discussion({ id, enabled }) {
+/** @param {{ collection: 'news' | 'updates', id: string, enabled: boolean }} props */
+export function Discussion({ collection, id, enabled }) {
   const session = useQuery(sessionQuery);
 
   const current = session.isSuccess ? session.data : null;
   const user = current?.state === 'active' ? current.user : null;
-  const path = 'news/' + encodeURIComponent(id);
+  const isNews = collection === 'news';
+  const path = collection + '/' + encodeURIComponent(id);
   const access = {
     path,
     account: user?.id,
@@ -30,9 +31,9 @@ export function Discussion({ id, enabled }) {
       enabled && user?.emailVerified && current?.capabilities.canComment,
     ),
   };
-  const votes = useReactions(access);
+  const votes = useReactions(access, isNews);
   const comments = useThread(access);
-  const noVotes = votes.error instanceof Unavailable;
+  const noVotes = !isNews || votes.error instanceof Unavailable;
   const noComments = comments.error instanceof Unavailable;
   if (noVotes && noComments) {
     return null;
@@ -49,7 +50,7 @@ export function Discussion({ id, enabled }) {
   return (
     <section
       className="discussion"
-      aria-label="Обсуждение новости"
+      aria-label={isNews ? 'Обсуждение новости' : 'Обсуждение обновления'}
       key={user?.id ?? 'guest'}
     >
       <div className="discussion__rail">
@@ -231,12 +232,12 @@ function Entry({ access, item, target }) {
       role="group"
       aria-label={
         item.isPlaceholder
-          ? 'Удалённый комментарий'
+          ? 'Недоступный комментарий'
           : 'Комментарий: ' + item.author.displayName
       }
     >
       {item.isPlaceholder ? (
-        <p className="discussion__deleted">Комментарий удалён</p>
+        <p className="discussion__deleted">Комментарий недоступен</p>
       ) : (
         <>
           <Avatar

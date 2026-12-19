@@ -313,11 +313,41 @@ export const discussions = {
   },
 };
 
-export function initialComments() {
-  return newsArticles.flatMap(({ id: materialId, publishedAt }) => {
-    const samples = discussions[materialId]?.comments ?? [];
+/** @type {Record<string, Sample[]>} */
+const updateComments = {
+  'mock-update-1': [
+    { reader: 0, text: 'Где теперь посмотреть длительность маршрута?' },
+    { reader: 1, text: 'В списке операций, рядом с названием.', replyTo: 0 },
+    {
+      reader: 3,
+      text: 'Удобно, что условия переговоров теперь собраны в одном месте.',
+    },
+  ],
+  'mock-update-2': [
+    { reader: 2, text: 'Спасибо за подробное описание изменений!' },
+  ],
+};
+
+/** @param {{id:string,publishedAt:string}[]} updates */
+export function initialComments(updates) {
+  const materials = [
+    ...newsArticles.map((item) => ({
+      ...item,
+      materialType: /** @type {const} */ ('news'),
+    })),
+    ...updates.map((item) => ({
+      ...item,
+      materialType: /** @type {const} */ ('update'),
+    })),
+  ];
+  return materials.flatMap(({ id: materialId, publishedAt, materialType }) => {
+    const samples =
+      (materialType === 'news'
+        ? discussions[materialId]?.comments
+        : updateComments[materialId]) ?? [];
     /** @param {number} index */
-    const key = (index) => materialId + '-comment-' + index;
+    const key = (index) =>
+      materialType + '-' + materialId + '-comment-' + index;
     /** @param {number} index @returns {number} */
     function root(index) {
       const parent = samples[index].replyTo;
@@ -326,7 +356,7 @@ export function initialComments() {
     return samples
       .map(({ reader, text, replyTo }, index) => ({
         id: key(index),
-        materialType: /** @type {const} */ ('news'),
+        materialType,
         materialId,
         rootId: replyTo === undefined ? null : key(root(index)),
         replyToCommentId: replyTo === undefined ? null : key(replyTo),

@@ -95,8 +95,9 @@ export async function getUpdatePublication(id, signal) {
   const item = /** @type {Record<string, unknown>} */ (value);
   /** @type {{ title: string, markdown: string }[]} */
   const sections = [];
+  const commentsEnabled = item.commentsEnabled === true;
   if (card.version === null) {
-    return { ...card, sections, releaseDate: null };
+    return { ...card, commentsEnabled, sections, releaseDate: null };
   }
   if (!isRecord(item.sections)) {
     throw new Error(LOAD_ERROR);
@@ -120,5 +121,5 @@ export async function getUpdatePublication(id, signal) {
   ) {
     throw new Error(LOAD_ERROR);
   }
-  return { ...card, sections, releaseDate };
+  return { ...card, commentsEnabled, sections, releaseDate };
 }
