@@ -18,11 +18,11 @@ test('сбой дополнительных материалов сохраня�
     name: 'Повторить загрузку материалов',
   });
   expect(
-    screen.getByRole('link', { name: 'Арт с флагом (PNG)' }),
+    screen.getByRole('link', { name: 'Скачать Арт с флагом (PNG)' }),
   ).toBeVisible();
   fireEvent.click(retry);
   expect(
-    await screen.findByRole('link', { name: 'Скачать ZIP' }),
+    await screen.findByRole('link', { name: 'Скачать архив ZIP' }),
   ).toBeVisible();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
@@ -49,7 +49,7 @@ test('отсутствие FAQ и PressKit не вызывает предупр�
   try {
     fireEvent.click(footer.getByRole('link', { name: 'Материалы' }));
     expect(
-      await screen.findByRole('link', { name: 'Арт с флагом (PNG)' }),
+      await screen.findByRole('link', { name: 'Скачать Арт с флагом (PNG)' }),
     ).toBeVisible();
   } finally {
     scrollTo.mockRestore();
@@ -65,10 +65,10 @@ test('старый адрес PressKit открывает материалы с 
       await screen.findByRole('heading', { level: 1, name: 'Материалы' }),
     ).toBeVisible();
     expect(
-      screen.getByRole('link', { name: 'Логотип «ЗАРЯ» (PNG)' }),
+      screen.getByRole('link', { name: 'Скачать Логотип «ЗАРЯ» (PNG)' }),
     ).toHaveAttribute('download');
     expect(
-      screen.getByRole('link', { name: 'Арт с флагом (PNG)' }),
+      screen.getByRole('link', { name: 'Скачать Арт с флагом (PNG)' }),
     ).toHaveAttribute('download');
   } finally {
     scrollTo.mockRestore();
@@ -93,11 +93,35 @@ test('опубликованный PressKit добавляет архив и к�
   expect(
     await screen.findByText('Тестовое опубликованное описание.'),
   ).toBeVisible();
-  expect(screen.getByRole('link', { name: 'Скачать ZIP' })).toHaveAttribute(
-    'href',
-    'https://cdn.example.test/presskit.zip',
-  );
+  expect(
+    screen.getByRole('link', { name: 'Скачать архив ZIP' }),
+  ).toHaveAttribute('href', 'https://cdn.example.test/presskit.zip');
   expect(
     screen.getByRole('link', { name: 'press@example.test' }),
   ).toHaveAttribute('href', 'mailto:press@example.test');
+});
+
+test('просмотр и скачивание кадров выбранной категории', async () => {
+  renderWithProviders(<App />, '/materials');
+  fireEvent.click(await screen.findByRole('button', { name: 'Скриншоты' }));
+  const dialog = screen.getByRole('dialog', { hidden: true });
+  Object.assign(dialog, { showModal: () => dialog.setAttribute('open', '') });
+  const opener = screen.getByRole('button', {
+    name: 'Открыть фото: Кадр прототипа 1',
+  });
+  const second = screen.getByRole('link', { name: 'Скачать Кадр прототипа 2' });
+  fireEvent.click(opener);
+  const viewer = within(dialog);
+  expect(viewer.getByRole('status')).toHaveTextContent('1 / 2');
+  fireEvent.click(viewer.getByText('Увеличить'));
+  expect(viewer.getByText('Вписать')).toBeVisible();
+  fireEvent.keyDown(dialog, { key: 'ArrowRight' });
+  expect(viewer.getByText('Увеличить')).toBeVisible();
+  expect(viewer.getByRole('link', { name: 'Скачать' })).toHaveAttribute(
+    'href',
+    second.getAttribute('href'),
+  );
+  dialog.removeAttribute('open');
+  fireEvent(dialog, new Event('close'));
+  expect(opener).toHaveFocus();
 });

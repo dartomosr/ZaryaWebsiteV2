@@ -24,8 +24,8 @@ function orderedFrames(photos) {
     .map(([trigger, photo]) => ({ trigger, photo }));
 }
 
-/** @param {{ children: import('react').ReactNode }} props */
-export function ArticleGallery({ children }) {
+/** @param {{ allowDownload?: boolean, children: import('react').ReactNode }} props */
+export function ArticleGallery({ children, allowDownload = false }) {
   const photos = useRef(/** @type {PhotoTriggers} */ (new Map()));
   const dialog = useRef(/** @type {HTMLDialogElement | null} */ (null));
   const opener = useRef(/** @type {HTMLButtonElement | null} */ (null));
@@ -142,6 +142,7 @@ export function ArticleGallery({ children }) {
     <ArticleGalleryContext.Provider value={gallery}>
       {children}
       <ArticleGalleryDialog
+        allowDownload={allowDownload}
         dialog={dialog}
         photo={frame?.photo}
         session={session}

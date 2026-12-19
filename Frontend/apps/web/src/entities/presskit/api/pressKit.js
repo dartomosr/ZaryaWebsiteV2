@@ -49,11 +49,11 @@ export async function getPressKit(signal) {
     ? content.screenshotMediaIds
     : [];
   const mediaGroups = [
-    { ids: artIds, label: 'Концепт-арт' },
-    { ids: screenshotIds, label: 'Кадр прототипа' },
+    { ids: artIds, category: 'Концепты', label: 'Концепт-арт' },
+    { ids: screenshotIds, category: 'Скриншоты', label: 'Кадр прототипа' },
   ];
   const seen = new Set();
-  const images = mediaGroups.flatMap(({ ids, label }) => {
+  const images = mediaGroups.flatMap(({ ids, label, category }) => {
     const sources = [...new Set(ids)]
       .map((id) => mediaUrls.get(id))
       .filter((src) => src != null);
@@ -63,7 +63,11 @@ export async function getPressKit(signal) {
       }
       seen.add(src);
       return [
-        { src, name: sources.length === 1 ? label : label + ' ' + (index + 1) },
+        {
+          src,
+          category,
+          name: sources.length === 1 ? label : label + ' ' + (index + 1),
+        },
       ];
     });
   });

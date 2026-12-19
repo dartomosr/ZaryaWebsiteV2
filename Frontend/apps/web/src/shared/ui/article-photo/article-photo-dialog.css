@@ -372,3 +372,45 @@ html:has(.article-photo-dialog[open]) {
     }
   }
 }
+
+.article-photo-dialog__viewport {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  pointer-events: auto;
+}
+.article-photo-dialog__viewport[data-zoomed] img {
+  inline-size: 250%;
+  block-size: 250%;
+  max-inline-size: none;
+  max-block-size: none;
+  touch-action: auto;
+}
+.article-photo-dialog__tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  pointer-events: auto;
+}
+.article-photo-dialog__tools button,
+.article-photo-dialog__tools a {
+  background: none;
+  border: none;
+  color: var(--zarya-amber);
+  font: inherit;
+  cursor: pointer;
+  padding: 0.65rem 0.3rem;
+}
+.article-photo-dialog__tools :is(button, a):hover {
+  text-decoration: underline;
+}
+@media (max-width: 38rem) {
+  .article-photo-dialog__tools span {
+    width: 100%;
+    text-align: center;
+  }
+}

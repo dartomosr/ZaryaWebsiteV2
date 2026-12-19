@@ -1,47 +1,44 @@
+import { ArticleGallery, ArticlePhoto } from '../article-photo/index.js';
 import './media-gallery.css';
 
-/**
- * @param {{
- *   items: { src: string, name: string, width?: number, height?: number, isLogo?: boolean }[],
- *   download?: boolean,
- * }} props
- */
-export function MediaGallery({ items, download = false }) {
+/** @param {{ items: { src: string, name: string, isLogo?: boolean }[] }} props */
+export function MediaGallery({ items }) {
   return (
-    <ul className="media-gallery">
-      {items.map(({ src, name, width, height, isLogo }) => (
-        <li key={src}>
-          <a
-            href={src}
-            target={download ? undefined : '_blank'}
-            rel={download ? undefined : 'noopener'}
-            download={download || undefined}
+    <ArticleGallery allowDownload>
+      <ul className="media-gallery">
+        {items.map(({ src, name, isLogo }) => (
+          <li
+            key={src}
+            data-logo={isLogo}
           >
-            <div
-              className={
-                isLogo
-                  ? 'media-gallery__preview media-gallery__preview--logo'
-                  : 'media-gallery__preview'
-              }
-            >
-              <img
-                src={src}
-                width={width}
-                height={height}
-                alt=""
-                loading="lazy"
-                onError={(event) => {
-                  event.currentTarget.hidden = true;
-                }}
-              />
-            </div>
-            <span className="media-gallery__caption">
+            <ArticlePhoto
+              src={src}
+              alt={name}
+            />
+            <div className="media-gallery__caption">
               {name}
-              <span aria-hidden="true">{download ? '↓' : '↗'}</span>
-            </span>
-          </a>
-        </li>
-      ))}
-    </ul>
+              <a
+                href={src}
+                download
+                aria-label={'Скачать ' + name}
+                title="Скачать оригинал"
+              >
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+                </svg>
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </ArticleGallery>
   );
 }

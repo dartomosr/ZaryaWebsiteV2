@@ -8,114 +8,144 @@
 }
 
 .presskit-page__header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  border: 1px solid var(--zarya-line);
-  border-inline-start: 3px solid var(--zarya-amber);
-  background: #221929;
-}
-
-.presskit-page__intro {
-  display: grid;
-  align-content: center;
-  gap: 1rem;
-  min-inline-size: 0;
-  padding: clamp(1rem, 4vw, 3rem);
+  margin-bottom: 1.5rem;
 }
 
 .presskit-page__header h1 {
-  font: 900 clamp(2.4rem, 7vw, 6rem) / 1 var(--zarya-font-display);
+  font: 900 clamp(1.7rem, 8vw, 4.5rem)/1 var(--zarya-font-display);
   text-transform: uppercase;
 }
 
-.presskit-page__header h2 {
-  font-size: clamp(1.15rem, 3vw, 1.9rem);
-  color: var(--zarya-amber);
-}
-
-.presskit-page__header p {
-  max-inline-size: 55ch;
-  color: var(--zarya-muted);
-  white-space: pre-line;
-}
-
-.presskit-page__art {
-  position: relative;
-  min-block-size: 14rem;
-  overflow: hidden;
-}
-
-.presskit-page__art img {
-  position: absolute;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: 70% center;
-}
-
-.presskit-page__art::after {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #221929b3, transparent 62%);
-  content: '';
-}
-
-.presskit-page__actions {
+.presskit-page__toolbar,
+.presskit-page__filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0 1.5rem;
+}
+
+.presskit-page__toolbar {
+  border-bottom: 1px solid var(--zarya-line);
+  margin-bottom: 1.5rem;
+}
+
+.presskit-page__archive {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline-start: auto;
+  min-height: 2.75rem;
+  color: var(--zarya-amber);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.presskit-page__archive span {
+  border: 1px solid currentColor;
+  padding: 0.15rem 0.3rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+}
+
+.presskit-page__archive:is(:hover, :focus-visible) {
+  color: var(--zarya-paper);
+}
+
+@media (max-width: 46rem) {
+  .presskit-page__toolbar {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.5rem;
+    border: 0;
+  }
+  .presskit-page__archive {
+    margin: 0;
+  }
+  .presskit-page__filters {
+    gap: 0 1rem;
+    width: 100%;
+    border-bottom: 1px solid var(--zarya-line);
+  }
+}
+
+.presskit-page__filters button {
+  font: inherit;
+  font-weight: 600;
+  background: none;
+  color: var(--zarya-paper);
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 0.75rem 0;
+  cursor: pointer;
+}
+.presskit-page__filters button:is(:hover, [aria-pressed='true']) {
+  color: var(--zarya-amber);
+}
+.presskit-page__filters button[aria-pressed='true'] {
+  border-color: currentColor;
+}
+
+.presskit-page__about {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 3rem);
+  margin-top: clamp(1.5rem, 3vw, 2.5rem);
+  padding: clamp(1rem, 2.5vw, 2rem);
+  background: #211a28;
+  border-inline-start: 3px solid var(--zarya-amber);
+  overflow-wrap: anywhere;
+}
+
+.presskit-page__about > div {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 0.65rem;
+}
+
+.presskit-page__about h2 {
+  font-size: clamp(1.4rem, 2.5vw, 1.85rem);
+  line-height: 1.2;
+}
+
+.presskit-page__about p {
+  max-inline-size: 75ch;
+  line-height: 1.6;
+  color: #e7e1dc;
+  white-space: pre-line;
+  text-wrap: pretty;
 }
 
 .presskit-page__facts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-content: center;
+  gap: 0.65rem;
   margin: 0;
-  border-inline: 1px solid var(--zarya-line);
-  border-block-end: 1px solid var(--zarya-line);
-  background: #201925;
+  border-top: 1px solid var(--zarya-line);
+  padding-top: 1.25rem;
 }
 
-.presskit-page__facts > div {
-  padding: 0.8rem clamp(1rem, 2vw, 1.5rem);
+.presskit-page__facts div {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1rem;
 }
 
 .presskit-page__facts dt {
   color: var(--zarya-muted);
-  font-size: 0.85rem;
 }
-
 .presskit-page__facts dd {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.presskit-page__materials {
-  margin-block-start: clamp(2rem, 5vw, 4rem);
-}
-
-.presskit-page__materials h2 {
-  margin-block-end: 1rem;
-}
-
-.presskit-page__materials .media-gallery {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-}
-
-.presskit-page__back {
-  margin-block-start: 2rem;
-}
-
-@media (max-width: 690px) {
-  .presskit-page__header {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 56rem) {
+  .presskit-page__about:has(.presskit-page__facts) {
+    grid-template-columns: minmax(0, 2fr) minmax(19rem, 1fr);
   }
-
-  .presskit-page__art {
-    grid-row: 1;
-    min-block-size: 9rem;
-  }
-
-  .presskit-page__art::after {
-    background: linear-gradient(0deg, #221929b3, transparent 62%);
+  .presskit-page__facts {
+    border-top: 0;
+    border-inline-start: 1px solid var(--zarya-line);
+    padding: 0 0 0 clamp(1.25rem, 3vw, 3rem);
   }
 }

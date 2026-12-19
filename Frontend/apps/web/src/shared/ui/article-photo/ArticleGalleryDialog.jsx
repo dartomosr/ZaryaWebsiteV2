@@ -30,6 +30,7 @@ function isBackdropClick(event) {
  * @param {{
  *   dialog: import('react').RefObject<HTMLDialogElement | null>,
  *   photo?: import('./ArticleGallery.jsx').Photo,
+ *   allowDownload:boolean,
  *   session: number,
  *   index: number,
  *   total: number,
@@ -39,6 +40,7 @@ function isBackdropClick(event) {
  * }} props
  */
 export function ArticleGalleryDialog({
+  allowDownload,
   dialog,
   photo,
   session,
@@ -112,6 +114,12 @@ export function ArticleGalleryDialog({
       <div
         className="article-photo-dialog__stage"
         onPointerDown={(event) => {
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-zoomed]')
+          ) {
+            return;
+          }
           if (event.pointerType === 'touch' && event.isPrimary) {
             swipe.current = {
               id: event.pointerId,
@@ -143,6 +151,7 @@ export function ArticleGalleryDialog({
         {photo && (
           <GalleryFrame
             key={`${session}:${photo.id}:${photo.src}`}
+            allowDownload={allowDownload}
             photo={photo}
             direction={direction}
           />
@@ -165,37 +174,85 @@ export function ArticleGalleryDialog({
 
 /**
  * @param {{
+ *   allowDownload:boolean,
  *   photo: import('./ArticleGallery.jsx').Photo,
  *   direction: number,
  * }} props
  */
-function GalleryFrame({ photo, direction }) {
+function GalleryFrame({ photo, direction, allowDownload }) {
+  const [zoomed, setZoomed] = useState(false);
+  const viewport = useRef(/** @type {HTMLDivElement|null} */ (null));
+
   const [failed, setFailed] = useState(false);
 
+  const image = (
+    <img
+      src={photo.src}
+      alt={photo.alt}
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+  let content = image;
+  if (failed) {
+    content = (
+      <p
+        className="article-photo-dialog__error"
+        role="status"
+      >
+        Не удалось загрузить фото
+      </p>
+    );
+  } else if (allowDownload) {
+    content = (
+      <div
+        ref={viewport}
+        className="article-photo-dialog__viewport"
+        data-zoomed={zoomed || undefined}
+      >
+        {image}
+      </div>
+    );
+  }
   return (
     <figure
       className="article-photo-dialog__figure"
       data-direction={direction}
     >
-      {failed ? (
-        <p
-          className="article-photo-dialog__error"
-          role="status"
-        >
-          Не удалось загрузить фото
-        </p>
-      ) : (
-        <img
-          src={photo.src}
-          alt={photo.alt}
-          draggable={false}
-          onError={() => setFailed(true)}
-        />
-      )}
-      {photo.caption && (
-        <figcaption className="article-photo-dialog__caption">
-          {photo.caption}
+      {content}
+      {allowDownload ? (
+        <figcaption className="article-photo-dialog__tools">
+          <span>{photo.alt}</span>
+          {!failed && (
+            <button
+              type="button"
+              onClick={() => {
+                const box = viewport.current;
+                setZoomed(!zoomed);
+                if (box && !zoomed) {
+                  requestAnimationFrame(() => {
+                    box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+                    box.scrollTop = (box.scrollHeight - box.clientHeight) / 2;
+                  });
+                }
+              }}
+            >
+              {zoomed ? 'Вписать' : 'Увеличить'}
+            </button>
+          )}
+          <a
+            href={photo.src}
+            download
+          >
+            Скачать
+          </a>
         </figcaption>
+      ) : (
+        photo.caption && (
+          <figcaption className="article-photo-dialog__caption">
+            {photo.caption}
+          </figcaption>
+        )
       )}
     </figure>
   );
