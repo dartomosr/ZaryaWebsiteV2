@@ -47,10 +47,15 @@ export default function HomeFaq() {
         </div>
       )}
       <div className="home-faq">
-        {items?.map(({ id, question, answerMarkdown }) => (
+        {items?.map(({ id, question, answerMarkdown }, index) => (
           <details key={id}>
-            <summary>{question}</summary>
-            <MarkdownContent>{answerMarkdown}</MarkdownContent>
+            <summary>
+              <span aria-hidden="true">{index + 1}</span>
+              {question}
+            </summary>
+            <div className="home-faq__answer">
+              <MarkdownContent>{answerMarkdown}</MarkdownContent>
+            </div>
           </details>
         ))}
       </div>

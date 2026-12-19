@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import {
   LOAD_ERROR,
   NewsCard,
@@ -12,6 +11,7 @@ import {
 import HomeFaq from './HomeFaq.jsx';
 import { StarAction } from '../../../shared/ui/star-action/index.js';
 import HomeUpdates from './HomeUpdates.jsx';
+import HomePressKit from './HomePressKit.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
 
@@ -97,30 +97,7 @@ export default function HomePage() {
 
         <HomeUpdates />
         <HomeFaq />
-        <section
-          className="container home-extra home-presskit"
-          aria-labelledby="presskit-title"
-        >
-          <div className="home-presskit__panel">
-            <div>
-              <h2
-                className="home-section-heading"
-                id="presskit-title"
-              >
-                Материалы
-              </h2>
-              <p>
-                Описание игры, логотип и иллюстрации для публикаций о проекте.
-              </p>
-            </div>
-            <Link
-              className="button zarya-button"
-              to="/materials"
-            >
-              Открыть материалы
-            </Link>
-          </div>
-        </section>
+        <HomePressKit />
       </div>
     </main>
   );
