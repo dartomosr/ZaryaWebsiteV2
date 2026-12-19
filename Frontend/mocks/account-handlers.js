@@ -13,18 +13,18 @@ import {
 /** @typedef {Record<string,unknown>} Data */
 const headers = { 'Cache-Control': 'no-store' };
 /** @param {number} status @param {string} message */
-function fail(status, message) {
+export function fail(status, message) {
   return HttpResponse.json(
     { code: 'REQUEST_FAILED', message },
     { status, headers },
   );
 }
 /** @param {number} [status] */
-function empty(status = 204) {
+export function empty(status = 204) {
   return new HttpResponse(null, { status, headers });
 }
 /** @param {object} data */
-function ok(data) {
+export function ok(data) {
   return HttpResponse.json(data, { headers });
 }
 /** @param {unknown} value @param {number} [min] @param {number} [max] @returns {value is string} */
@@ -67,7 +67,7 @@ function createAccount({ username, displayName, email, password: pass }) {
 // Общий демонстрационный ключ только для MSW. Можно использовать и код из приложения.
 const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
 /** @param {unknown} value */
-async function validOtp(value) {
+export async function validOtp(value) {
   if (value === '123456') {
     return true;
   }
@@ -89,7 +89,7 @@ async function validOtp(value) {
 }
 
 /** @param {Account} account @param {unknown} proof */
-async function validProof(account, proof) {
+export async function validProof(account, proof) {
   if (
     !proof ||
     typeof proof !== 'object' ||

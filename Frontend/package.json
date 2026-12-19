@@ -23,7 +23,9 @@
     "build": "npm run build --workspace apps",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build",
     "test:e2e": "playwright test",
-    "dev:web:mock": "npm run dev:mock --workspace @zarya/web"
+    "dev:web:mock": "npm run dev:mock --workspace @zarya/web",
+    "dev:cms:mock": "npm run dev:mock --workspace @zarya/cms",
+    "dev:moderation:mock": "npm run dev:mock --workspace @zarya/moderation"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -1,7 +1,6 @@
 import { network } from 'virtual:msw';
 import { mockHandlers } from './handlers.js';
 import { scenarios, unhandledApi } from './scenarios.js';
-import { apiBaseUrl } from '../apps/web/src/shared/config/index.js';
 
 const assets = import.meta.glob('./assets/*', {
   eager: true,
@@ -22,14 +21,15 @@ async function loadAsset(name) {
   return response.arrayBuffer();
 }
 
-export async function enableMocking() {
+/** @param {string} baseUrl */
+export async function enableMocking(baseUrl) {
   const scenario = import.meta.env.VITE_MOCK_SCENARIO || 'default';
   if (!scenarios.includes(scenario)) {
     throw new Error(`Неизвестный MSW-сценарий: ${scenario}`);
   }
   network.configure({
-    handlers: mockHandlers(apiBaseUrl(), loadAsset, scenario),
-    onUnhandledFrame: unhandledApi(apiBaseUrl()),
+    handlers: mockHandlers(baseUrl, loadAsset, scenario),
+    onUnhandledFrame: unhandledApi(baseUrl),
   });
   await network.enable();
 }

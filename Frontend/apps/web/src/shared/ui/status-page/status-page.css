@@ -22,7 +22,7 @@
   z-index: -1;
   inset: 5% 2% 5% auto;
   width: min(45%, 25rem);
-  mask: url('../../assets/brand/zarya-black.png') center / contain no-repeat;
+  mask: url('/zarya-black.png') center / contain no-repeat;
   background: #d498ee;
   opacity: 0.17;
   content: '';

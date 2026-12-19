@@ -1,3 +1,4 @@
+import { apiBaseUrl } from './shared/config/index.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -13,7 +14,7 @@ if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const { enableMocking } = await import('../../../mocks/browser.js');
   const login = await import('../../../mocks/login-session.js');
   mockAuth = login.mockAuth;
-  await enableMocking();
+  await enableMocking(apiBaseUrl());
 }
 
 const queryClient = new QueryClient();

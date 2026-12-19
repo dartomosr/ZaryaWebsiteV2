@@ -2,6 +2,7 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
 export default defineConfig({
+  publicDir: '../../packages/ui/public',
   plugins: [react(), msw()],
   optimizeDeps: {
     include: ['react-markdown'],

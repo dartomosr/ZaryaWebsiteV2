@@ -1,59 +1,7 @@
-import { apiBaseUrl } from '../../../shared/config/index.js';
-import {
-  getCsrfToken,
-  isProfile,
-  isSession,
-  ProfileAccessError,
-} from './session.js';
-
-/** @param {Response} response */
-async function failure(response) {
-  if (response.status === 401) {
-    return new ProfileAccessError('Сессия истекла. Войдите снова.');
-  }
-  if (response.status === 404 || response.status === 405) {
-    return new Error('Эта функция пока недоступна на сервере.');
-  }
-  const error = await response.json().catch(() => null);
-  if (typeof error?.message === 'string' && error.message.trim()) {
-    return new Error(error.message);
-  }
-  return new Error('Не удалось выполнить действие. Повторите попытку.');
-}
-
-/**
- * @param {string} path
- * @param {number} status
- * @param {object} [data]
- * @param {'POST'|'PUT'|'PATCH'|'DELETE'} [method]
- * @returns {Promise<unknown>}
- */
-async function send(path, status, data, method = 'POST') {
-  const headers = new Headers({ 'X-CSRF-Token': await getCsrfToken() });
-  let body;
-  if (data instanceof FormData) {
-    body = data;
-  } else if (data) {
-    headers.set('Content-Type', 'application/json');
-    body = JSON.stringify(data);
-  }
-  const response = await fetch(new URL(path, apiBaseUrl()), {
-    method,
-    headers,
-    body,
-    cache: 'no-store',
-    credentials: 'include',
-    redirect: 'error',
-  });
-  if (response.status !== status) {
-    throw await failure(response);
-  }
-  if (status === 204 || status === 202) {
-    return;
-  }
-  return response.json();
-}
-
+import { isProfile, ProfileAccessError } from '@zarya/auth';
+import { auth } from './session.js';
+const { send } = auth;
+/** @typedef {import('@zarya/auth').Proof} Proof */
 /** @param {unknown} value */
 function record(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -70,22 +18,6 @@ function checkProfile(result, id) {
   return result;
 }
 
-/** @param {unknown} result */
-function readCodes(result) {
-  const { recoveryCodes } = record(result);
-  if (
-    !Array.isArray(recoveryCodes) ||
-    !recoveryCodes.length ||
-    !recoveryCodes.every((code) => typeof code === 'string' && code.length)
-  ) {
-    throw new Error(
-      'Не удалось получить резервные коды. Проверьте состояние защиты перед повтором.',
-    );
-  }
-  return /** @type {string[]} */ (recoveryCodes);
-}
-
-/** @typedef {{method:'totp'|'recovery_code',code:string}} Proof */
 export const accountApi = {
   /** @param {{username:string,displayName:string,email:string,password:string}} data */
   async register(data) {
@@ -113,39 +45,15 @@ export const accountApi = {
     }
     return status;
   },
-  /** @param {Proof} proof */
-  async challenge(proof) {
-    const result = await send('auth/2fa/challenge', 200, proof);
-    if (!isSession(result) || result.state !== 'active') {
-      throw new Error('Вход не подтверждён.');
-    }
-  },
-  async setup() {
-    const { secret, otpauthUrl } = record(await send('auth/2fa/setup', 200));
-    if (
-      typeof secret !== 'string' ||
-      !secret ||
-      typeof otpauthUrl !== 'string' ||
-      !otpauthUrl.startsWith('otpauth://totp/')
-    ) {
-      throw new Error('Не удалось получить ключ настройки.');
-    }
-    return { secret, otpauthUrl };
-  },
-  /** @param {string} code */
-  async confirm(code) {
-    const result = record(await send('auth/2fa/setup/confirm', 200, { code }));
-    if (result.status !== 'enabled') {
-      throw new Error('Не удалось подтвердить настройку.');
-    }
-    return readCodes(result);
-  },
+  challenge: auth.challenge,
+  setup: auth.setup,
+  confirm: auth.confirm,
   /** @param {string} password @param {Proof} proof */
   disable: (password, proof) =>
     send('auth/2fa/disable', 204, { password, proof }),
   /** @param {string} password @param {Proof} proof */
   async rotate(password, proof) {
-    return readCodes(
+    return auth.readCodes(
       await send('auth/2fa/recovery-codes/rotate', 200, { password, proof }),
     );
   },

@@ -5,14 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node ../../scripts/verify-web-build.js",
     "preview": "vite preview",
     "typecheck": "tsc -p jsconfig.json",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "dev:mock": "vite --mode mock"
   },
   "dependencies": {
     "@zarya/ui": "0.1.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "@zarya/auth": "0.1.0"
   }
 }

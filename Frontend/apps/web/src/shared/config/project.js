@@ -1,4 +1,3 @@
-import logo from '../assets/brand/zarya-black.png';
 import flag from '../assets/brand/zarya-hero-flag.png';
 
 export const gameTitle = 'ЗАРЯ: Марш Революции';
@@ -7,5 +6,10 @@ export const gameDescription =
 
 export const projectMedia = {
   flag: { src: flag, name: 'Арт с флагом', width: 1024, height: 572 },
-  logo: { src: logo, name: 'Логотип «ЗАРЯ»', width: 2379, height: 2347 },
+  logo: {
+    src: '/zarya-black.png',
+    name: 'Логотип «ЗАРЯ»',
+    width: 2379,
+    height: 2347,
+  },
 };

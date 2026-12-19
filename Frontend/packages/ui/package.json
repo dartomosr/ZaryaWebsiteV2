@@ -9,5 +9,9 @@
   },
   "peerDependencies": {
     "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@zarya/auth": "0.1.0",
+    "qrcode.react": "4.2.0"
   }
 }

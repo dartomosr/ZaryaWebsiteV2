@@ -1,22 +1,3 @@
-@import '@zarya/ui/typography.css';
-
-* {
-  box-sizing: border-box;
-}
-:root {
-  color: #f5f2ed;
-  background: #121118;
-  color-scheme: dark;
-  line-height: 1.6;
-}
-body {
-  margin: 0;
-  min-width: 320px;
-}
-a {
-  color: #ffc267;
-}
-:focus-visible {
-  outline: 2px solid #ffc267;
-  outline-offset: 4px;
+main {
+  scroll-margin-top: 16px;
 }

@@ -1,4 +1,4 @@
-/** @typedef {import('../apps/web/src/entities/session/api/session.js').UserProfile} Profile */
+/** @typedef {import('@zarya/auth').UserProfile} Profile */
 const storageKey = 'zarya-mock-login-session';
 const selectedKey = 'zarya-mock-account';
 const factorKey = 'zarya-mock-factor';
@@ -96,13 +96,13 @@ export function passChallenge() {
   sessionStorage.setItem(factorKey, 'passed');
 }
 
-/** @returns {import('../apps/web/src/entities/session/api/session.js').Session} */
+/** @returns {import('@zarya/auth').Session} */
 export function snapshot() {
   const account = currentAccount();
   const user = account?.profile ?? null;
   const staff = Boolean(user && user.role !== 'user');
   const admin = user?.role === 'admin' || user?.role === 'owner';
-  /** @type {import('../apps/web/src/entities/session/api/session.js').Session['state']} */
+  /** @type {import('@zarya/auth').Session['state']} */
   let state = 'anonymous';
   let nextStep = null;
   if (user) {
