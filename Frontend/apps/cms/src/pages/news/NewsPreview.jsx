@@ -1,4 +1,11 @@
-import { createContext, useContext, useLayoutEffect, useRef } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { NewsCardView } from '@zarya/ui/news-card';
 import { createPortal } from 'react-dom';
 import { ArticlePhoto, createMarkdown, NewsArticle } from '@zarya/ui/article';
 import { getPreview } from '../../shared/media/index.js';
@@ -76,8 +83,48 @@ const PreviewMarkdown = createMarkdown(PreviewImage, ({ children, title }) => (
   <a title={title}>{children}</a>
 ));
 
-/** @param {{title:string,body:string,deny:()=>void,close:()=>void}} props */
-export default function NewsPreview({ title, body, deny, close }) {
+/** @typedef {{form:import('./api/news.js').Fields,id:string,deny:()=>void,close:()=>void}} Props */
+/** @param {Props} props */
+export default function NewsPreview(props) {
+  if (props.form.coverMediaId) {
+    return (
+      <WithCover
+        {...props}
+        media={props.form.coverMediaId}
+      />
+    );
+  }
+  return <Display {...props} />;
+}
+/** @param {Props & {media:string}} props */
+function WithCover(props) {
+  const { data, error, retry } = useDirectory(
+    loadPhoto,
+    props.media,
+    props.deny,
+  );
+  return (
+    <Display
+      {...props}
+      coverUrl={data}
+      feedback={
+        error ? (
+          <button
+            type="button"
+            className="plain"
+            onClick={retry}
+          >
+            Обложка недоступна. Повторить
+          </button>
+        ) : null
+      }
+    />
+  );
+}
+/** @param {Props & {coverUrl?:string,feedback?:import('react').ReactNode}} props */
+function Display({ form, id, deny, close, coverUrl, feedback }) {
+  const { title, bodyMarkdown: body, summary } = form;
+  const [card, setCard] = useState(false);
   const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
   useLayoutEffect(() => {
     const node = dialog.current;
@@ -95,31 +142,57 @@ export default function NewsPreview({ title, body, deny, close }) {
         }
       }}
     >
-      <div className="publication-page publication-page--news">
-        <div className="container publication-page__inner">
-          <article className="publication-page__article">
-            <Deny.Provider value={deny}>
-              <NewsArticle
-                item={{ title, bodyMarkdown: body }}
-                backLink={
-                  <button
-                    type="button"
-                    className="publication-page__back"
-                    onClick={close}
-                  >
-                    <span aria-hidden="true">←</span> К редактору
-                  </button>
-                }
-                publishedDate={<span>Черновик</span>}
-              >
-                {body && (
-                  <PreviewMarkdown articlePhotos>{body}</PreviewMarkdown>
-                )}
-              </NewsArticle>
-            </Deny.Provider>
-          </article>
-        </div>
+      <div className="preview-switch md-modes">
+        <button
+          type="button"
+          aria-pressed={!card}
+          onClick={() => setCard(false)}
+        >
+          Статья
+        </button>
+        <button
+          type="button"
+          aria-pressed={card}
+          onClick={() => setCard(true)}
+        >
+          Карточка
+        </button>
       </div>
+      {feedback}
+      {card ? (
+        <div className="preview-card">
+          <NewsCardView
+            item={{ title, summary, id, coverUrl }}
+            date={<span>Черновик</span>}
+          />
+        </div>
+      ) : (
+        <div className="publication-page publication-page--news">
+          <div className="container publication-page__inner">
+            <article className="publication-page__article">
+              <Deny.Provider value={deny}>
+                <NewsArticle
+                  item={{ ...form, coverUrl }}
+                  backLink={
+                    <button
+                      type="button"
+                      className="publication-page__back"
+                      onClick={close}
+                    >
+                      <span aria-hidden="true">←</span> К редактору
+                    </button>
+                  }
+                  publishedDate={<span>Черновик</span>}
+                >
+                  {body && (
+                    <PreviewMarkdown articlePhotos>{body}</PreviewMarkdown>
+                  )}
+                </NewsArticle>
+              </Deny.Provider>
+            </article>
+          </div>
+        </div>
+      )}
       <button
         type="button"
         className="news-preview-close"

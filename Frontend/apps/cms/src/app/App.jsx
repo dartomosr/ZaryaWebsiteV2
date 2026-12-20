@@ -10,32 +10,41 @@ const NewsPage = lazy(() => import('../pages/news/index.js'));
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
-  return name === 'media' || name === 'news' ? name : 'users';
+  return name === 'media' || /^news(?:\/[^/]+)?$/.test(name) ? name : 'users';
 }
 
 /** @param {import('@zarya/ui').StaffProps} props */
 export default function App({ mockAuth }) {
-  const [current, setCurrent] = useState(section);
+  const [location, setLocation] = useState(() => ({
+    route: section(),
+    initial: section(),
+    revision: 0,
+  }));
+  const current = location.route;
   const unsavedRef = useRef(false);
   useEffect(() => {
     /** @param {HashChangeEvent} event */
     function navigate(event) {
       const next = section();
       if (
-        next !== 'news' &&
+        next !== current &&
         unsavedRef.current &&
         !window.confirm(
-          'Выйти из редактора? Несохранённый текст будет потерян.',
+          'Выйти из редактора? Несохранённые изменения будут потеряны.',
         )
       ) {
         window.history.replaceState(null, '', event.oldURL);
         return;
       }
-      setCurrent(next);
+      setLocation((previous) => ({
+        route: next,
+        initial: next,
+        revision: previous.revision + 1,
+      }));
     }
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
-  }, []);
+  }, [current]);
   const navigation = (
     <>
       <div className="group">Содержание</div>
@@ -43,7 +52,7 @@ export default function App({ mockAuth }) {
         icon="news"
         label="Новости"
         href="#news"
-        active={current === 'news'}
+        active={current.startsWith('news')}
       />
       <StaffItem
         icon="updates"
@@ -77,11 +86,18 @@ export default function App({ mockAuth }) {
       navigation={navigation}
     >
       {(access) => {
-        if (current === 'news') {
+        if (current.startsWith('news')) {
           return (
             <Suspense fallback={<p role="status">Загрузка редактора…</p>}>
               <NewsPage
                 {...access}
+                key={location.revision}
+                route={location.initial}
+                created={(id) => {
+                  const route = 'news/' + encodeURIComponent(id);
+                  window.history.replaceState(null, '', '#' + route);
+                  setLocation((previous) => ({ ...previous, route }));
+                }}
                 unsavedRef={unsavedRef}
               />
             </Suspense>

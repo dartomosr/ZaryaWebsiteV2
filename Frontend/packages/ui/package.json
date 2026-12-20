@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./news-card": "./src/NewsCardView.jsx",
     "./article": "./src/article/index.js",
     "./article-background.css": "./src/article/background.css",
     "./article.css": "./src/article/publication-page.css",

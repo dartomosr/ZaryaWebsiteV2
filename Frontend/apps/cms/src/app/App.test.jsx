@@ -35,7 +35,7 @@ function login(name) {
 }
 test('отмена перехода из новостей сохраняет ввод и адрес', async () => {
   login('admin');
-  window.history.replaceState({}, '', '/#news');
+  window.history.replaceState({}, '', '/#news/new');
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   render(<App />);
   const title = await screen.findByLabelText(
@@ -46,12 +46,12 @@ test('отмена перехода из новостей сохраняет в�
   fireEvent.change(title, { target: { value: 'Тема' } });
   window.location.hash = 'media';
   await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
-  expect(window.location.hash).toBe('#news');
+  expect(window.location.hash).toBe('#news/new');
   expect(screen.getByLabelText('Заголовок')).toHaveValue('Тема');
 });
 test('форматирование доступно без выделения, отмена и повтор остаются в панели статьи', async () => {
   login('admin');
-  window.history.replaceState({}, '', '/#news');
+  window.history.replaceState({}, '', '/#news/new');
   render(<App />);
   const field = await screen.findByLabelText(
     'Текст статьи',
@@ -84,7 +84,7 @@ test('предпросмотр показывает текущий заголо�
     },
   });
   login('admin');
-  window.history.replaceState({}, '', '/#news');
+  window.history.replaceState({}, '', '/#news/new');
   render(<App />);
   const title = await screen.findByLabelText(
     'Заголовок',

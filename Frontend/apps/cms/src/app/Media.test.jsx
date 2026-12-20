@@ -26,6 +26,7 @@ import {
   removeMedia,
   uploadMedia,
 } from '../shared/media/api/media.js';
+import { saveNews } from '../pages/news/api/news.js';
 import App from './App.jsx';
 
 const root = 'http://localhost:3000/api/cms/media';
@@ -201,6 +202,19 @@ test('MSW защищает файл, проверяет CSRF и сохраняе
     expect((await fetch(asset.url)).status).toBe(404);
     expect((await getPreview(asset.id, signal)).size).toBe(asset.sizeBytes);
     expect(await listReferences(asset.id, signal)).toEqual([]);
+    const draft = await saveNews({
+      coverMediaId: asset.id,
+      bodyMarkdown: '![](' + asset.url + ')',
+    });
+    try {
+      expect(await listReferences(asset.id, signal)).toHaveLength(1);
+      await expect(removeMedia(asset.id)).rejects.toMatchObject({
+        status: 409,
+      });
+      expect((await fetch(asset.url)).status).toBe(404);
+    } finally {
+      await saveNews({}, draft);
+    }
   } finally {
     await removeMedia(asset.id);
   }

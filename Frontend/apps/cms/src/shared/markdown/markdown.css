@@ -48,6 +48,9 @@
   background: linear-gradient(150deg, #27221d, #1d1b19 60%);
   border: 1px solid var(--zarya-line);
 }
+.md-tools {
+  display: contents;
+}
 .md-sidebar p {
   font-size: 15px;
   line-height: 1.4;

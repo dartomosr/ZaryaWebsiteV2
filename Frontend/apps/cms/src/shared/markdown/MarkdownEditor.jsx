@@ -9,13 +9,14 @@ import './markdown.css';
 
 /** @typedef {import('@codemirror/view').EditorView} View */
 /** @typedef {import('../media/index.js').MediaAsset} Asset */
-/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string,deny:()=>void,onChange:(text:string)=>void,onTitle?:(title:string)=>void}} Props */
+/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string,deny:()=>void,onChange:(text:string)=>void,onTitle?:(title:string)=>void}} Props */
 
 /** @param {Props} props */
 export function MarkdownEditor({
   children,
   preview,
   download,
+  properties,
   hint,
   initialText = '',
   deny,
@@ -148,91 +149,94 @@ export function MarkdownEditor({
         role="group"
         aria-label="Инструменты редактора"
       >
-        <div className="md-actions-head">
-          <span>Статья</span>
-          <button
-            type="button"
-            title="Отменить (Ctrl+Z)"
-            aria-label="Отменить"
-            disabled={!history.undo}
-            onClick={() => run(undo)}
-          >
-            <EditorIcon name="undo" />
-          </button>
-          <button
-            type="button"
-            title="Повторить (Ctrl+Y)"
-            aria-label="Повторить"
-            disabled={!history.redo}
-            onClick={() => run(redo)}
-          >
-            <EditorIcon name="redo" />
-          </button>
+        <div className="md-tools">
+          <div className="md-actions-head">
+            <span>Статья</span>
+            <button
+              type="button"
+              title="Отменить (Ctrl+Z)"
+              aria-label="Отменить"
+              disabled={!history.undo}
+              onClick={() => run(undo)}
+            >
+              <EditorIcon name="undo" />
+            </button>
+            <button
+              type="button"
+              title="Повторить (Ctrl+Y)"
+              aria-label="Повторить"
+              disabled={!history.redo}
+              onClick={() => run(redo)}
+            >
+              <EditorIcon name="redo" />
+            </button>
+          </div>
+          <div className="md-modes">
+            <button
+              type="button"
+              aria-pressed={!source}
+              onClick={() => switchMode(false)}
+            >
+              Редактор
+            </button>
+            <button
+              type="button"
+              aria-pressed={source}
+              onClick={() => switchMode(true)}
+            >
+              Исходник
+            </button>
+          </div>
+          {preview}
+          <div className="md-insert">
+            <button
+              type="button"
+              onClick={format}
+              title="Форматирование (Alt+F10)"
+              aria-keyshortcuts="Alt+F10"
+            >
+              <EditorIcon name="text" />
+              Форматирование
+            </button>
+            <button
+              type="button"
+              onClick={() => setPicker(true)}
+            >
+              <EditorIcon name="photo" />
+              Вставить фото
+            </button>
+          </div>
+          {properties}
+          <details className="md-files">
+            <summary>
+              Импорт и экспорт
+              <EditorIcon name="chevron" />
+            </summary>
+            <button
+              type="button"
+              onClick={() => file.current?.click()}
+            >
+              <EditorIcon name="import" />
+              Импорт .md
+            </button>
+            <input
+              hidden
+              ref={file}
+              type="file"
+              accept=".md,.markdown,text/markdown"
+              onChange={(event) => {
+                const selected = event.target.files?.[0];
+                event.target.value = '';
+                if (selected) {
+                  void load(selected);
+                }
+              }}
+            />
+            {download}
+          </details>
+          {error && <p role="alert">{error}</p>}
         </div>
-        <div className="md-modes">
-          <button
-            type="button"
-            aria-pressed={!source}
-            onClick={() => switchMode(false)}
-          >
-            Редактор
-          </button>
-          <button
-            type="button"
-            aria-pressed={source}
-            onClick={() => switchMode(true)}
-          >
-            Исходник
-          </button>
-        </div>
-        {preview}
-        <div className="md-insert">
-          <button
-            type="button"
-            onClick={format}
-            title="Форматирование (Alt+F10)"
-            aria-keyshortcuts="Alt+F10"
-          >
-            <EditorIcon name="text" />
-            Форматирование
-          </button>
-          <button
-            type="button"
-            onClick={() => setPicker(true)}
-          >
-            <EditorIcon name="photo" />
-            Вставить фото
-          </button>
-        </div>
-        <details className="md-files">
-          <summary>
-            Импорт и экспорт
-            <EditorIcon name="chevron" />
-          </summary>
-          <button
-            type="button"
-            onClick={() => file.current?.click()}
-          >
-            <EditorIcon name="import" />
-            Импорт .md
-          </button>
-          <input
-            hidden
-            ref={file}
-            type="file"
-            accept=".md,.markdown,text/markdown"
-            onChange={(event) => {
-              const selected = event.target.files?.[0];
-              event.target.value = '';
-              if (selected) {
-                void load(selected);
-              }
-            }}
-          />
-          {download}
-        </details>
         {hint}
-        {error && <p role="alert">{error}</p>}
       </div>
       <div className="md-document">
         {children}

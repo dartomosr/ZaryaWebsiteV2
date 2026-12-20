@@ -17,9 +17,13 @@
 
 ## Редактор новостей
 
-Маршрут `#news` лениво загружает [NewsPage](../apps/cms/src/pages/news/NewsPage.jsx) внутри StaffArea. Страница хранит заголовок и текст, собирает .md для скачивания и сообщает оболочке о несохранённом вводе. [MarkdownEditor](../apps/cms/src/shared/markdown/index.js) использует один документ CodeMirror 6. Переключение режима заменяет расширения через Compartment. [Live Preview](../apps/cms/src/shared/markdown/live.js) оформляет синтаксическое дерево CommonMark и получает фото через защищённый getPreview. В исходнике остаются постоянные URL медиатеки.
+Маршрут `#news` лениво загружает [NewsPage](../apps/cms/src/pages/news/NewsPage.jsx) внутри StaffArea. Каталог открывает создание по `#news/new` и редактирование по `#news/{id}`. [Модель формы](../apps/cms/src/pages/news/model/useNewsEditor.js) отслеживает несохранённые поля, [адаптер](../apps/cms/src/pages/news/api/news.js) получает ETag и передаёт If-Match при замене черновика. Первое сохранение заменяет адрес без перемонтирования CodeMirror.
 
-[Предпросмотр](../apps/cms/src/pages/news/NewsPreview.jsx) и публичная новость используют [@zarya/ui/article](../packages/ui/src/article/index.js) и общие стили статьи. NewsArticle выводит заголовок и навигацию внутри галереи. createMarkdown принимает компоненты изображений и ссылок. Сайт использует публичные URL и React Router, CMS подставляет защищённые фото и отключает переходы. Редактор остаётся смонтированным под модальным окном.
+[MSW новостей](../mocks/cms-news.js) хранит изменения отдельно от опубликованных данных. [Хранилище](../mocks/cms-store.js) объединяет загрузки и черновики в IndexedDB. Проверка версии и запись выполняются в одной транзакции. В jsdom используется память тестового процесса.
+
+[MarkdownEditor](../apps/cms/src/shared/markdown/index.js) использует один документ CodeMirror 6. Переключение режима заменяет расширения через Compartment. [Live Preview](../apps/cms/src/shared/markdown/live.js) оформляет синтаксическое дерево CommonMark и получает фото через защищённый getPreview. В исходнике остаются постоянные URL медиатеки.
+
+[Предпросмотр](../apps/cms/src/pages/news/NewsPreview.jsx) и публичная новость используют [@zarya/ui/article](../packages/ui/src/article/index.js) и общие стили статьи. NewsArticle выводит заголовок и навигацию внутри галереи. createMarkdown принимает компоненты изображений и ссылок. Сайт использует публичные URL и React Router, CMS подставляет защищённые фото и отключает переходы. Редактор остаётся смонтированным под модальным окном. [Карточка](../packages/ui/src/NewsCardView.jsx) принимает заголовок и дату от приложения. Ссылка React Router остаётся в web.
 
 ## Медиатека и PressKit
 

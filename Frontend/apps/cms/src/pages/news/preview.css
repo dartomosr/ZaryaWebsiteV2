@@ -60,3 +60,23 @@ html:has(.news-preview[open]),
     top: 6px;
   }
 }
+.preview-switch {
+  width: min(65%, 280px);
+  margin: 14px auto;
+  color: var(--zarya-paper);
+}
+.preview-switch button {
+  text-align: center;
+  min-height: 36px;
+}
+.preview-card {
+  width: min(90%, 400px);
+  margin: 6vh auto;
+  --zarya-amber: #ffaf24;
+}
+.preview-card .news-card__body > span {
+  color: var(--zarya-amber);
+}
+.news-preview {
+  color: var(--zarya-paper);
+}

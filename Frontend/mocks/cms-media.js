@@ -1,3 +1,5 @@
+import { createCmsStore } from './cms-store.js';
+import { cmsNewsHandlers } from './cms-news.js';
 import { http, HttpResponse } from 'msw/http';
 import { empty, fail, ok } from './account-handlers.js';
 import { csrf, snapshot } from './login-session.js';
@@ -7,7 +9,7 @@ import { previewSnapshot } from './presskit-archive.js';
 import { updateSamples } from './updates.js';
 
 /** @typedef {{kind:string,scope:string,resourceId:string,title:string}} Reference */
-/** @typedef {{id:string,fileName:string,mimeType:string,createdAt:string,references:Reference[],bytes?:ArrayBuffer}} Entry */
+/** @typedef {{id:string,fileName:string,mimeType:string,createdAt:string,references:Reference[],bytes?:ArrayBuffer,blob?:Blob}} Entry */
 
 /** @param {string} baseUrl */
 function fixtures(baseUrl) {
@@ -109,17 +111,46 @@ function imageType(bytes) {
 export function cmsMediaHandlers(baseUrl, loadAsset) {
   const list = new URL('cms/media', baseUrl).href;
   const target = list + '/:mediaId';
-  const entries = fixtures(baseUrl);
+  const original = fixtures(baseUrl);
+  const assets = new Map(original.map((file) => [file.id, file]));
+  const access = createCmsStore();
+  /** @param {import('./cms-store.js').State} state */
+  function entries(state) {
+    const items = [...state.uploads, ...original].map((item) => ({
+      ...item,
+      references: [...item.references],
+    }));
+    for (const row of state.drafts) {
+      for (const id of row.images) {
+        items
+          .find((file) => file.id === id)
+          ?.references.push({
+            kind: 'news',
+            scope: 'draft',
+            resourceId: row.id,
+            title: row.draft.title?.trim() || 'Без названия',
+          });
+      }
+    }
+    return items;
+  }
   /** @param {Entry} item */
   async function content(item) {
-    item.bytes ??= await loadAsset(item.fileName);
-    return item.bytes;
+    if (item.blob) {
+      return item.blob.arrayBuffer();
+    }
+    const source = assets.get(item.id);
+    if (!source) {
+      return undefined;
+    }
+    source.bytes ??= await loadAsset(source.fileName);
+    return source.bytes;
   }
   /** @param {Entry} item */
   async function metadata(item) {
     const { id, fileName, mimeType, createdAt, references } = item;
-    const bytes = await content(item);
-    if (!bytes) {
+    const sizeBytes = item.blob?.size ?? (await content(item))?.byteLength;
+    if (!sizeBytes) {
       throw new Error('Нет тестового изображения ' + fileName);
     }
     return {
@@ -129,20 +160,21 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
       mimeType,
       createdAt,
       usageCount: references.length,
-      sizeBytes: bytes.byteLength,
+      sizeBytes,
     };
   }
   /** @param {Request} request @param {unknown} id @param {(entry:Entry)=>Response|Promise<Response>} action */
-  function withEntry(request, id, action) {
+  async function withEntry(request, id, action) {
     const error = denied(request);
     if (error) {
       return error;
     }
-    const entry = entries.find((item) => item.id === id);
+    const entry = (await access(entries)).find((item) => item.id === id);
     return entry ? action(entry) : fail(404, 'Файл не найден.');
   }
 
   return [
+    ...cmsNewsHandlers(baseUrl, access, denied, new Set(assets.keys())),
     http.get(list, async ({ request }) => {
       const error = denied(request);
       if (error) {
@@ -160,15 +192,16 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
       ) {
         return fail(400, 'Проверьте параметры страницы.');
       }
+      const files = await access(entries);
       const end = page * pageSize;
       const items = await Promise.all(
-        entries.slice(end - pageSize, end).map(metadata),
+        files.slice(end - pageSize, end).map(metadata),
       );
       return ok({
         items,
         page,
         pageSize,
-        nextPage: end < entries.length ? page + 1 : null,
+        nextPage: end < files.length ? page + 1 : null,
       });
     }),
     http.get(target, ({ request, params }) =>
@@ -225,25 +258,34 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
         mimeType: file.type,
         createdAt: new Date().toISOString(),
         references: [],
-        bytes,
+        blob: new Blob([bytes], { type: file.type }),
       };
-      entries.unshift(entry);
+      await access((state) => state.uploads.unshift(entry), true);
       return HttpResponse.json(await metadata(entry), {
         status: 201,
         headers: { 'Cache-Control': 'no-store' },
       });
     }),
-    http.delete(target, ({ request, params }) =>
-      withEntry(request, params.mediaId, (entry) => {
-        if (entry.references.length) {
-          return fail(409, 'Файл используется в материалах.');
-        }
-        entries.splice(entries.indexOf(entry), 1);
-        return empty();
-      }),
+    http.delete(
+      target,
+      ({ request, params }) =>
+        denied(request) ??
+        access((state) => {
+          const entry = entries(state).find(
+            (item) => item.id === params.mediaId,
+          );
+          if (!entry) {
+            return fail(404, 'Файл не найден.');
+          }
+          if (entry.references.length) {
+            return fail(409, 'Файл используется в материалах.');
+          }
+          state.uploads = state.uploads.filter((file) => file.id !== entry.id);
+          return empty();
+        }, true),
     ),
     http.get(new URL('images/:id', baseUrl).href, ({ params }) => {
-      const item = entries.find((entry) => entry.id === params.id);
+      const item = original.find((entry) => entry.id === params.id);
       if (!item?.references.some((ref) => ref.scope === 'published')) {
         return fail(404, 'Файл не опубликован.');
       }
