@@ -17,7 +17,9 @@ export function AccountRemoval({ twoFactor, done, cancel, hint }) {
         key="choose"
         submit="Продолжить"
         cancel={cancel}
-        onSave={async (data) => setChoice(field(data, 'comments'))}
+        onSave={async (data) => {
+          setChoice(field(data, 'comments'));
+        }}
       >
         <h3>Удаление аккаунта</h3>
         <p>

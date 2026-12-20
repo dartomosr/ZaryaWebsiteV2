@@ -121,12 +121,14 @@ export function AccountForm({ children, submit, cancel, onSave, danger }) {
       if (reason instanceof ProfileAccessError) {
         await refresh();
       }
-      setError(
+      if (
         reason instanceof Error &&
-          !(reason instanceof TypeError || reason instanceof SyntaxError)
-          ? reason.message
-          : 'Не удалось получить ответ сервера. Попробуйте ещё раз.',
-      );
+        !(reason instanceof TypeError || reason instanceof SyntaxError)
+      ) {
+        setError(reason.message);
+      } else {
+        setError('Не удалось получить ответ сервера. Попробуйте ещё раз.');
+      }
     } finally {
       busy.current = false;
       setPending(false);

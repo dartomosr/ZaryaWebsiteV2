@@ -25,7 +25,9 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
   useLayoutEffect(() => {
     const node = modal.current;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+    };
   }, []);
 
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
@@ -72,16 +74,139 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
         done('Действие не выполнено. Данные изменились или больше недоступны.');
         return;
       }
-      setError(
-        reason instanceof AuthError
-          ? reason.message
-          : 'Нет подтверждения операции. Проверьте список перед повтором.',
-      );
+      if (reason instanceof AuthError) {
+        setError(reason.message);
+      } else {
+        setError(
+          'Нет подтверждения операции. Проверьте список перед повтором.',
+        );
+      }
     } finally {
       busy.current = false;
       setPending(false);
     }
   }
+
+  function renderConfirmation() {
+    if (stale) {
+      return (
+        <>
+          <p role="alert">
+            Запись изменилась или недоступна. Проверьте список.
+          </p>
+          <button
+            className="plain"
+            onClick={cancel}
+          >
+            Закрыть
+          </button>
+        </>
+      );
+    }
+
+    function renderBanTarget() {
+      if (action.kind !== 'ban') {
+        return null;
+      }
+      if (action.userId) {
+        return (
+          <p>
+            <strong>{action.name}</strong> · {action.userId}
+          </p>
+        );
+      }
+
+      return (
+        <label>
+          ID пользователя
+          <input
+            name="userId"
+            required
+            maxLength={128}
+          />
+        </label>
+      );
+    }
+
+    return (
+      <form onSubmit={submit}>
+        <h2 id="confirm-title">{heading}</h2>
+        <fieldset disabled={pending}>
+          {(action.kind === 'hide' || action.kind === 'restore') && (
+            <>
+              <strong>{action.item.comment.author.displayName}</strong>
+              <p className="mod-quote">{action.item.comment.text}</p>
+              <p>
+                {action.kind === 'hide'
+                  ? 'Текст исчезнет с сайта. Ответы в ветке сохранятся.'
+                  : 'Текст снова станет доступен читателям.'}
+              </p>
+            </>
+          )}
+          {action.kind === 'ban' && (
+            <>
+              {renderBanTarget()}
+              <label>
+                Срок
+                <select
+                  value={permanent ? 'permanent' : 'temporary'}
+                  onChange={(event) => {
+                    setPermanent(event.target.value === 'permanent');
+                  }}
+                >
+                  <option value="temporary">Временный</option>
+                  <option value="permanent">Бессрочный</option>
+                </select>
+              </label>
+              <BanDeadline hidden={permanent} />
+              <small>
+                Запрет заменит действующее ограничение. Пользователь сможет
+                читать обсуждения и удалять свои сообщения. Писать, отвечать и
+                редактировать будет нельзя.
+              </small>
+            </>
+          )}
+          {action.kind === 'remove' && (
+            <p>
+              Пользователь {action.item.userId} снова сможет писать комментарии,
+              отвечать и редактировать свои сообщения.
+            </p>
+          )}
+          {(action.kind === 'hide' || action.kind === 'ban') && (
+            <label>
+              Причина (необязательно)
+              <textarea
+                rows={3}
+                name="reason"
+                maxLength={1000}
+              />
+            </label>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="actions">
+            <button
+              type="submit"
+              className={
+                action.kind === 'ban' || action.kind === 'hide'
+                  ? 'primary danger'
+                  : 'primary'
+              }
+            >
+              {pending ? 'Подождите…' : button}
+            </button>
+            <button
+              type="button"
+              className="plain"
+              onClick={cancel}
+            >
+              Отмена
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    );
+  }
+
   return (
     <dialog
       className="mod-dialog"
@@ -94,108 +219,7 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
         }
       }}
     >
-      {stale ? (
-        <>
-          <p role="alert">
-            Запись изменилась или недоступна. Проверьте список.
-          </p>
-          <button
-            className="plain"
-            onClick={cancel}
-          >
-            Закрыть
-          </button>
-        </>
-      ) : (
-        <form onSubmit={submit}>
-          <h2 id="confirm-title">{heading}</h2>
-          <fieldset disabled={pending}>
-            {(action.kind === 'hide' || action.kind === 'restore') && (
-              <>
-                <strong>{action.item.comment.author.displayName}</strong>
-                <p className="mod-quote">{action.item.comment.text}</p>
-                <p>
-                  {action.kind === 'hide'
-                    ? 'Текст исчезнет с сайта. Ответы в ветке сохранятся.'
-                    : 'Текст снова станет доступен читателям.'}
-                </p>
-              </>
-            )}
-            {action.kind === 'ban' && (
-              <>
-                {action.userId ? (
-                  <p>
-                    <strong>{action.name}</strong> · {action.userId}
-                  </p>
-                ) : (
-                  <label>
-                    ID пользователя
-                    <input
-                      name="userId"
-                      required
-                      maxLength={128}
-                    />
-                  </label>
-                )}
-                <label>
-                  Срок
-                  <select
-                    value={permanent ? 'permanent' : 'temporary'}
-                    onChange={(event) =>
-                      setPermanent(event.target.value === 'permanent')
-                    }
-                  >
-                    <option value="temporary">Временный</option>
-                    <option value="permanent">Бессрочный</option>
-                  </select>
-                </label>
-                <BanDeadline hidden={permanent} />
-                <small>
-                  Запрет заменит действующее ограничение. Пользователь сможет
-                  читать обсуждения и удалять свои сообщения. Писать, отвечать и
-                  редактировать будет нельзя.
-                </small>
-              </>
-            )}
-            {action.kind === 'remove' && (
-              <p>
-                Пользователь {action.item.userId} снова сможет писать
-                комментарии, отвечать и редактировать свои сообщения.
-              </p>
-            )}
-            {(action.kind === 'hide' || action.kind === 'ban') && (
-              <label>
-                Причина (необязательно)
-                <textarea
-                  rows={3}
-                  name="reason"
-                  maxLength={1000}
-                />
-              </label>
-            )}
-            {error && <p role="alert">{error}</p>}
-            <div className="actions">
-              <button
-                type="submit"
-                className={
-                  action.kind === 'ban' || action.kind === 'hide'
-                    ? 'primary danger'
-                    : 'primary'
-                }
-              >
-                {pending ? 'Подождите…' : button}
-              </button>
-              <button
-                type="button"
-                className="plain"
-                onClick={cancel}
-              >
-                Отмена
-              </button>
-            </div>
-          </fieldset>
-        </form>
-      )}
+      {renderConfirmation()}
     </dialog>
   );
 }

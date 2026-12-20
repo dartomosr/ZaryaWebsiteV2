@@ -13,7 +13,9 @@ if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   const login = await import('../../../mocks/login-session.js');
   mockAuth = login.mockAuth;
   const { watchDiscussion } = await import('../../../mocks/discussion-sync.js');
-  await watchDiscussion(() => changes.dispatchEvent(new Event('change')));
+  await watchDiscussion(() => {
+    return changes.dispatchEvent(new Event('change'));
+  });
   await enableMocking(apiBaseUrl());
 }
 createRoot(root).render(

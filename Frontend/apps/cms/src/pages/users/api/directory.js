@@ -26,23 +26,36 @@ async function read(endpoint, signal) {
 /** @param {unknown} value @param {string} [id] @returns {Entry} */
 function entry(value, id) {
   const item = /** @type {Entry} */ (value);
+  const invalidDataMessage = 'Некорректная запись пользователя.';
   if (
     !item ||
     typeof item.id !== 'string' ||
     !item.id ||
-    (id !== undefined && item.id !== id) ||
+    (id !== undefined && item.id !== id)
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof item.username !== 'string' ||
     typeof item.displayName !== 'string' ||
     typeof item.email !== 'string' ||
     typeof item.emailVerified !== 'boolean' ||
-    typeof item.twoFactorEnabled !== 'boolean' ||
-    typeof item.role !== 'string' ||
-    !Object.hasOwn(roleNames, item.role) ||
+    typeof item.twoFactorEnabled !== 'boolean'
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (typeof item.role !== 'string' || !Object.hasOwn(roleNames, item.role)) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     !['none', 'temporary', 'permanent'].includes(item.commentingRestriction) ||
     (item.commentingBanEndsAt != null &&
       !Number.isFinite(Date.parse(item.commentingBanEndsAt)))
   ) {
-    throw new Error('Некорректная запись пользователя.');
+    throw new Error(invalidDataMessage);
   }
   return item;
 }
@@ -56,7 +69,12 @@ export async function listUsers(page, signal) {
     result.page !== page ||
     !Number.isInteger(result.pageSize) ||
     result.pageSize < 1 ||
-    result.pageSize > 50 ||
+    result.pageSize > 50
+  ) {
+    throw new Error('Некорректный список пользователей.');
+  }
+
+  if (
     !Array.isArray(result.items) ||
     result.items.length > result.pageSize ||
     (result.nextPage !== null &&

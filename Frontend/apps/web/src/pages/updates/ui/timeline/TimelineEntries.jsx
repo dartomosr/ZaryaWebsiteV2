@@ -12,29 +12,40 @@ import { DetailedUpdate } from '../detailed-update/DetailedUpdate.jsx';
  * }} props
  */
 function Entries({ items, marks, detailed, onOpenUpdate }) {
+  /** @param {UpdateListItem} item */
+  function renderTimelineEntry(item) {
+    if (detailed) {
+      return (
+        <DetailedUpdate
+          item={item}
+          onOpen={onOpenUpdate}
+        />
+      );
+    }
+
+    return (
+      <UpdateCard
+        item={item}
+        headingLevel={2}
+        onOpen={onOpenUpdate}
+      />
+    );
+  }
+
   return (
     <>
-      {items.map((item, index) => (
-        <li
-          key={item.id}
-          data-update-id={item.id}
-          data-scale={marks[index].type}
-          tabIndex={-1}
-        >
-          {detailed ? (
-            <DetailedUpdate
-              item={item}
-              onOpen={onOpenUpdate}
-            />
-          ) : (
-            <UpdateCard
-              item={item}
-              headingLevel={2}
-              onOpen={onOpenUpdate}
-            />
-          )}
-        </li>
-      ))}
+      {items.map((item, index) => {
+        return (
+          <li
+            key={item.id}
+            data-update-id={item.id}
+            data-scale={marks[index].type}
+            tabIndex={-1}
+          >
+            {renderTimelineEntry(item)}
+          </li>
+        );
+      })}
     </>
   );
 }

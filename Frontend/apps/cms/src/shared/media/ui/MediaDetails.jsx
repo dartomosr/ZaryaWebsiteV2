@@ -24,6 +24,60 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
     }
   }
   const bytes = asset.sizeBytes;
+
+  function renderMediaActions() {
+    if (onChoose) {
+      return (
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            return onChoose(asset);
+          }}
+        >
+          Выбрать изображение
+        </button>
+      );
+    }
+
+    return (
+      <>
+        <button
+          type="button"
+          className="outline"
+          onClick={copy}
+        >
+          Копировать ссылку
+        </button>
+        {data?.length === 0 && !conflict && (
+          <button
+            type="button"
+            className="plain danger"
+            onClick={() => {
+              setConfirm(true);
+            }}
+          >
+            Удалить
+          </button>
+        )}
+        {copied && (
+          <div className="media-copy">
+            <p role="status">{copied}</p>
+            <input
+              aria-label="Постоянная ссылка"
+              readOnly
+              value={asset.url}
+              onFocus={(event) => {
+                event.target.select();
+              }}
+            />
+            <small>Публичная ссылка работает после публикации.</small>
+          </div>
+        )}
+      </>
+    );
+  }
+
   return (
     <section
       className="detail media-details"
@@ -78,64 +132,27 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
         {data?.length === 0 && <small>Связей с материалами нет.</small>}
         {data && data.length > 0 && (
           <ul>
-            {data.map(({ kind, scope, resourceId, title }, index) => (
-              <li key={index}>
-                <small>
-                  {kinds[kind]} · {scopes[scope]}
-                </small>
-                {title || 'Без названия'} <small>#{resourceId}</small>
-              </li>
-            ))}
+            {data.map(({ kind, scope, resourceId, title }, index) => {
+              return (
+                <li key={index}>
+                  <small>
+                    {kinds[kind]} · {scopes[scope]}
+                  </small>
+                  {title || 'Без названия'} <small>#{resourceId}</small>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>
-      <div className="actions">
-        {onChoose ? (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => onChoose(asset)}
-          >
-            Выбрать изображение
-          </button>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="outline"
-              onClick={copy}
-            >
-              Копировать ссылку
-            </button>
-            {data?.length === 0 && !conflict && (
-              <button
-                type="button"
-                className="plain danger"
-                onClick={() => setConfirm(true)}
-              >
-                Удалить
-              </button>
-            )}
-            {copied && (
-              <div className="media-copy">
-                <p role="status">{copied}</p>
-                <input
-                  aria-label="Постоянная ссылка"
-                  readOnly
-                  value={asset.url}
-                  onFocus={(event) => event.target.select()}
-                />
-                <small>Публичная ссылка работает после публикации.</small>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      <div className="actions">{renderMediaActions()}</div>
       {confirm && (
         <MediaDialog
           target={asset}
           deny={deny}
-          cancel={() => setConfirm(false)}
+          cancel={() => {
+            setConfirm(false);
+          }}
           onDeleted={onDeleted}
           onConflict={() => {
             setConfirm(false);

@@ -88,11 +88,11 @@ export function useNewsEditor({ initial, deny, created, unsavedRef }) {
           'Новость изменена в другой вкладке. Скопируйте свои правки и откройте новость заново.',
         );
       } else {
-        setError(
-          reason instanceof AuthError
-            ? reason.message
-            : 'Не удалось сохранить черновик. Повторите попытку.',
-        );
+        if (reason instanceof AuthError) {
+          setError(reason.message);
+        } else {
+          setError('Не удалось сохранить черновик. Повторите попытку.');
+        }
       }
     } finally {
       pending.current = false;
@@ -112,7 +112,9 @@ export function useNewsEditor({ initial, deny, created, unsavedRef }) {
       }
     }
     window.addEventListener('keydown', shortcut);
-    return () => window.removeEventListener('keydown', shortcut);
+    return () => {
+      window.removeEventListener('keydown', shortcut);
+    };
   });
   let notice = current?.item.draft ? 'Черновик сохранён' : '';
   if (dirty) {

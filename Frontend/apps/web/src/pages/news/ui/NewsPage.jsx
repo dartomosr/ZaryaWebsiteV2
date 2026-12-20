@@ -45,14 +45,16 @@ export default function NewsPage({ scrollPosition, onOpenNews }) {
         className="news-grid news-grid--three"
         aria-busy={loading}
       >
-        {items.map((item) => (
-          <NewsCard
-            key={item.id}
-            item={item}
-            headingLevel={2}
-            linkProps={linkProps}
-          />
-        ))}
+        {items.map((item) => {
+          return (
+            <NewsCard
+              key={item.id}
+              item={item}
+              headingLevel={2}
+              linkProps={linkProps}
+            />
+          );
+        })}
       </div>
     </PublicationFeed>
   );

@@ -38,15 +38,15 @@ export function Discussion({ collection, id, enabled }) {
   if (noVotes && noComments) {
     return null;
   }
-  const count = comments.data?.pages.reduce(
-    (total, page) =>
+  const count = comments.data?.pages.reduce((total, page) => {
+    return (
       total +
       page.items.reduce(
         (sum, item) => sum + item.repliesCount + Number(!item.isPlaceholder),
         0,
-      ),
-    0,
-  );
+      )
+    );
+  }, 0);
   return (
     <section
       className="discussion"
@@ -72,7 +72,9 @@ export function Discussion({ collection, id, enabled }) {
       {session.isError && (
         <button
           type="button"
-          onClick={() => void session.refetch()}
+          onClick={() => {
+            void session.refetch();
+          }}
         >
           Повторить проверку входа
         </button>
@@ -126,7 +128,9 @@ function Reactions({ access, allowed, query }) {
         {query.isError && (
           <button
             type="button"
-            onClick={() => void query.refetch()}
+            onClick={() => {
+              void query.refetch();
+            }}
           >
             Загрузить реакции повторно
           </button>
@@ -141,13 +145,13 @@ function Reactions({ access, allowed, query }) {
               aria-label={label + ' ' + count}
               aria-pressed={active}
               data-vote={iconKey}
-              onClick={() =>
+              onClick={() => {
                 change.mutate({
                   path: path + '/reaction',
                   method: active ? 'DELETE' : 'PUT',
                   body: active ? undefined : { typeId: id },
-                })
-              }
+                });
+              }}
             >
               <VoteIcon iconKey={iconKey} />
               <span>{label}</span>
@@ -183,26 +187,30 @@ function Thread({ access, root, query }) {
       {query.isSuccess && !items.length && !root && (
         <p>Пока нет комментариев.</p>
       )}
-      {items.map((item) => (
-        <Entry
-          key={item.id}
-          access={access}
-          item={item}
-          target={
-            item.replyToCommentId === root?.id
-              ? root
-              : byId.get(item.replyToCommentId ?? '')
-          }
-        />
-      ))}
+      {items.map((item) => {
+        return (
+          <Entry
+            key={item.id}
+            access={access}
+            item={item}
+            target={
+              item.replyToCommentId === root?.id
+                ? root
+                : byId.get(item.replyToCommentId ?? '')
+            }
+          />
+        );
+      })}
       {query.isError && (
         <button
           type="button"
-          onClick={() =>
-            void (query.isFetchNextPageError
-              ? query.fetchNextPage()
-              : query.refetch())
-          }
+          onClick={() => {
+            if (query.isFetchNextPageError) {
+              void query.fetchNextPage();
+            } else {
+              void query.refetch();
+            }
+          }}
         >
           Повторить загрузку {root ? 'ответов' : 'комментариев'}
         </button>
@@ -211,7 +219,9 @@ function Thread({ access, root, query }) {
         <button
           type="button"
           disabled={query.isFetching}
-          onClick={() => void query.fetchNextPage()}
+          onClick={() => {
+            void query.fetchNextPage();
+          }}
         >
           Показать ещё {root ? 'ответы' : 'комментарии'}
         </button>
@@ -226,6 +236,116 @@ function Entry({ access, item, target }) {
   const [expanded, setExpanded] = useState(true);
   const remove = useDiscussionChange(access.path);
   const own = Boolean(access.account && access.account === item.author.id);
+
+  function renderComment() {
+    if (item.isPlaceholder) {
+      return <p className="discussion__deleted">Комментарий недоступен</p>;
+    }
+
+    return (
+      <>
+        <Avatar
+          className="discussion__avatar"
+          name={item.author.displayName}
+          url={item.author.avatarUrl}
+        />
+        <header>
+          <strong>{item.author.displayName}</strong>
+          {target && !target.isPlaceholder && (
+            <span className="discussion__target">
+              <span aria-hidden="true">↪ </span>
+              <span className="discussion__sr">В ответ </span>
+              {target.author.displayName}
+            </span>
+          )}
+          <time dateTime={item.createdAt}>
+            {new Date(item.createdAt).toLocaleString('ru-RU', {
+              day: 'numeric',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit',
+              year: 'numeric',
+            })}
+            {item.editedAt && ' · изменено'}
+          </time>
+        </header>
+        <p className="discussion__text">{item.text}</p>
+        {!mode && (access.canWrite || own) && (
+          <div className="discussion__actions">
+            {access.canWrite && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('reply');
+                }}
+              >
+                Ответить
+              </button>
+            )}
+            {own && access.canWrite && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('edit');
+                }}
+              >
+                Изменить
+              </button>
+            )}
+            {own && (
+              <button
+                type="button"
+                className="discussion__danger"
+                onClick={() => {
+                  setMode('delete');
+                }}
+              >
+                Удалить
+              </button>
+            )}
+          </div>
+        )}
+        {mode === 'delete' && (
+          <div className="discussion__actions">
+            Удалить комментарий?
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => {
+                remove.mutate({
+                  method: 'DELETE',
+                  path: 'comments/' + encodeURIComponent(item.id),
+                });
+              }}
+            >
+              Да, удалить
+            </button>
+            <button
+              type="button"
+              disabled={remove.isPending}
+              onClick={() => {
+                setMode('');
+              }}
+            >
+              Отмена
+            </button>
+            {remove.error && <p role="alert">{remove.error.message}</p>}
+          </div>
+        )}
+        {(mode === 'reply' || mode === 'edit') && (
+          <CommentEditor
+            access={access}
+            item={item}
+            edit={mode === 'edit'}
+            close={() => {
+              setMode('');
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <div
       className="discussion__entry"
@@ -236,107 +356,16 @@ function Entry({ access, item, target }) {
           : 'Комментарий: ' + item.author.displayName
       }
     >
-      {item.isPlaceholder ? (
-        <p className="discussion__deleted">Комментарий недоступен</p>
-      ) : (
-        <>
-          <Avatar
-            className="discussion__avatar"
-            name={item.author.displayName}
-            url={item.author.avatarUrl}
-          />
-          <header>
-            <strong>{item.author.displayName}</strong>
-            {target && !target.isPlaceholder && (
-              <span className="discussion__target">
-                <span aria-hidden="true">↪ </span>
-                <span className="discussion__sr">В ответ </span>
-                {target.author.displayName}
-              </span>
-            )}
-            <time dateTime={item.createdAt}>
-              {new Date(item.createdAt).toLocaleString('ru-RU', {
-                day: 'numeric',
-                month: 'short',
-                hour: '2-digit',
-                minute: '2-digit',
-                year: 'numeric',
-              })}
-              {item.editedAt && ' · изменено'}
-            </time>
-          </header>
-          <p className="discussion__text">{item.text}</p>
-          {!mode && (access.canWrite || own) && (
-            <div className="discussion__actions">
-              {access.canWrite && (
-                <button
-                  type="button"
-                  onClick={() => setMode('reply')}
-                >
-                  Ответить
-                </button>
-              )}
-              {own && access.canWrite && (
-                <button
-                  type="button"
-                  onClick={() => setMode('edit')}
-                >
-                  Изменить
-                </button>
-              )}
-              {own && (
-                <button
-                  type="button"
-                  className="discussion__danger"
-                  onClick={() => setMode('delete')}
-                >
-                  Удалить
-                </button>
-              )}
-            </div>
-          )}
-          {mode === 'delete' && (
-            <div className="discussion__actions">
-              Удалить комментарий?
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() =>
-                  remove.mutate({
-                    method: 'DELETE',
-                    path: 'comments/' + encodeURIComponent(item.id),
-                  })
-                }
-              >
-                Да, удалить
-              </button>
-              <button
-                type="button"
-                disabled={remove.isPending}
-                onClick={() => setMode('')}
-              >
-                Отмена
-              </button>
-              {remove.error && <p role="alert">{remove.error.message}</p>}
-            </div>
-          )}
-          {(mode === 'reply' || mode === 'edit') && (
-            <CommentEditor
-              access={access}
-              item={item}
-              edit={mode === 'edit'}
-              close={() => setMode('')}
-            />
-          )}
-        </>
-      )}
+      {renderComment()}
       {!item.rootId && item.repliesCount > 0 && (
         <>
           <button
             type="button"
             className="discussion__toggle"
             aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
+            onClick={() => {
+              setExpanded(!expanded);
+            }}
           >
             {expanded ? 'Скрыть ответы' : 'Показать ответы'} (
             {item.repliesCount})

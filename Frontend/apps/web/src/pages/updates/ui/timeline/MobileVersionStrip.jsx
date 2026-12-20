@@ -28,7 +28,9 @@ export function MobileVersionStrip({
               type="button"
               key={branch}
               aria-current={branch === activeBranch ? 'true' : undefined}
-              onClick={() => jump(items[index].id)}
+              onClick={() => {
+                jump(items[index].id);
+              }}
             >
               {branch}
             </button>

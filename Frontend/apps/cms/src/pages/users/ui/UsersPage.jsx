@@ -42,6 +42,62 @@ export function UsersPage(access) {
     select('');
     setNotice('');
   }
+
+  function renderDirectory() {
+    if (!data || !id) {
+      return <p>Пользователи не найдены.</p>;
+    }
+
+    return (
+      <div className="split">
+        <div className="list">
+          {filtered.map((item) => {
+            return (
+              <button
+                className="summary"
+                key={item.id}
+                aria-pressed={id === item.id}
+                onClick={() => {
+                  select(item.id);
+                  setNotice('');
+                }}
+              >
+                <StaffIdentity user={item} />
+                <span className="mute">{roleNames[item.role]}</span>
+                <StaffIcon name="next" />
+              </button>
+            );
+          })}
+        </div>
+        <UserCard
+          key={id}
+          id={id}
+          access={access}
+          notify={setNotice}
+          onRole={(changed) => {
+            update({
+              ...data,
+              items: items.map((item) => {
+                if (item.id === changed.id) {
+                  return changed;
+                }
+
+                return item;
+              }),
+            });
+            setNotice(
+              'Роль @' +
+                changed.username +
+                ' изменена. Новая роль: ' +
+                roleNames[changed.role] +
+                '.',
+            );
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="title">
@@ -91,18 +147,20 @@ export function UsersPage(access) {
               role="group"
               aria-label="Роли на странице"
             >
-              {['Все', 'Обычные', 'Сотрудники'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => {
-                    setGroup(type);
-                    setNotice('');
-                  }}
-                  aria-pressed={type === group}
-                >
-                  {type}
-                </button>
-              ))}
+              {['Все', 'Обычные', 'Сотрудники'].map((type) => {
+                return (
+                  <button
+                    key={type}
+                    onClick={() => {
+                      setGroup(type);
+                      setNotice('');
+                    }}
+                    aria-pressed={type === group}
+                  >
+                    {type}
+                  </button>
+                );
+              })}
             </div>
           </div>
           {notice && (
@@ -113,50 +171,7 @@ export function UsersPage(access) {
               {notice}
             </p>
           )}
-          {!id ? (
-            <p>Пользователи не найдены.</p>
-          ) : (
-            <div className="split">
-              <div className="list">
-                {filtered.map((item) => (
-                  <button
-                    className="summary"
-                    key={item.id}
-                    aria-pressed={id === item.id}
-                    onClick={() => {
-                      select(item.id);
-                      setNotice('');
-                    }}
-                  >
-                    <StaffIdentity user={item} />
-                    <span className="mute">{roleNames[item.role]}</span>
-                    <StaffIcon name="next" />
-                  </button>
-                ))}
-              </div>
-              <UserCard
-                key={id}
-                id={id}
-                access={access}
-                notify={setNotice}
-                onRole={(changed) => {
-                  update({
-                    ...data,
-                    items: items.map((item) =>
-                      item.id === changed.id ? changed : item,
-                    ),
-                  });
-                  setNotice(
-                    'Роль @' +
-                      changed.username +
-                      ' изменена. Новая роль: ' +
-                      roleNames[changed.role] +
-                      '.',
-                  );
-                }}
-              />
-            </div>
-          )}
+          {renderDirectory()}
           <div className="footer">
             <span>
               Показано {filtered.length} из {items.length} на странице
@@ -165,7 +180,9 @@ export function UsersPage(access) {
               {page > 1 && (
                 <button
                   className="plain"
-                  onClick={() => navigate(page - 1)}
+                  onClick={() => {
+                    navigate(page - 1);
+                  }}
                 >
                   Назад
                 </button>
@@ -174,7 +191,9 @@ export function UsersPage(access) {
               {data.nextPage && (
                 <button
                   className="plain"
-                  onClick={() => navigate(data.nextPage ?? page)}
+                  onClick={() => {
+                    navigate(data.nextPage ?? page);
+                  }}
                 >
                   Далее
                 </button>

@@ -106,9 +106,9 @@ export default function App({ mockAuth }) {
                 restoreId={
                   navigationType === 'POP' ? updatePositions[key] : undefined
                 }
-                onOpenUpdate={(id) =>
-                  setUpdatePositions((prev) => ({ ...prev, [key]: id }))
-                }
+                onOpenUpdate={(id) => {
+                  setUpdatePositions((prev) => ({ ...prev, [key]: id }));
+                }}
               />
             }
           />

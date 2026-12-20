@@ -13,9 +13,11 @@ function restriction(user) {
   if (user.commentingRestriction === 'permanent') {
     return 'Бессрочный';
   }
-  return user.commentingBanEndsAt
-    ? 'До ' + new Date(user.commentingBanEndsAt).toLocaleString('ru-RU')
-    : 'Временный';
+  if (user.commentingBanEndsAt) {
+    return 'До ' + new Date(user.commentingBanEndsAt).toLocaleString('ru-RU');
+  }
+
+  return 'Временный';
 }
 
 /** @param {{id:string,access:import('@zarya/ui').StaffContext,notify:(message:string)=>void,onRole:(user:Entry)=>void}} props */
@@ -55,6 +57,28 @@ export function UserCard({ id, access, notify, onRole }) {
     user.role !== 'owner' &&
     user.emailVerified &&
     user.twoFactorEnabled;
+
+  const renderRecoveryAction = () => {
+    if (user.emailVerified) {
+      return (
+        <button
+          className="outline"
+          onClick={() => {
+            setAction('recovery');
+          }}
+        >
+          Восстановить доступ
+        </button>
+      );
+    }
+
+    return (
+      <small>
+        Для назначения роли и восстановления доступа нужно подтвердить почту.
+      </small>
+    );
+  };
+
   return (
     <section
       className="detail"
@@ -96,28 +120,20 @@ export function UserCard({ id, access, notify, onRole }) {
           {roles.length > 0 && (
             <button
               className="primary"
-              onClick={() => setAction('role')}
+              onClick={() => {
+                setAction('role');
+              }}
             >
               Изменить роль
             </button>
           )}
-          {user.emailVerified ? (
-            <button
-              className="outline"
-              onClick={() => setAction('recovery')}
-            >
-              Восстановить доступ
-            </button>
-          ) : (
-            <small>
-              Для назначения роли и восстановления доступа нужно подтвердить
-              почту.
-            </small>
-          )}
+          {renderRecoveryAction()}
           {canTransfer && (
             <button
               className="plain"
-              onClick={() => setAction('transfer')}
+              onClick={() => {
+                setAction('transfer');
+              }}
             >
               Передать владение
             </button>
@@ -136,7 +152,9 @@ export function UserCard({ id, access, notify, onRole }) {
           access={access}
           action={action}
           roles={roles}
-          cancel={() => setAction('')}
+          cancel={() => {
+            setAction('');
+          }}
           onRole={(changed) => {
             update(changed);
             onRole(changed);

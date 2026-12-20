@@ -26,6 +26,51 @@ export function StaffArea({
   const site =
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');
+
+  function renderWorkspace() {
+    if (user) {
+      return (
+        <>
+          <aside className={collapsed ? 'collapsed' : ''}>
+            <button
+              className="toggle"
+              type="button"
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
+              onClick={() => {
+                setCollapsed(!collapsed);
+              }}
+            >
+              <StaffIcon name="menu" />
+            </button>
+            <nav aria-label="Разделы">{navigation}</nav>
+            <div className="note">
+              <StaffIcon name="lock" />
+              <span>Вход с 2FA</span>
+            </div>
+          </aside>
+          <main
+            id="workspace"
+            key={user.id + ':' + user.role}
+          >
+            {children({ user, close, deny, refresh })}
+          </main>
+        </>
+      );
+    }
+
+    return (
+      <main className="login-shell">
+        <StaffLogin
+          key={session?.state + ':' + session?.user?.id}
+          auth={auth}
+          mock={mockAuth}
+          access={access}
+        />
+      </main>
+    );
+  }
+
   return (
     <>
       <header>
@@ -63,43 +108,7 @@ export function StaffArea({
           )}
         </div>
       </header>
-      <div className="frame">
-        {user ? (
-          <>
-            <aside className={collapsed ? 'collapsed' : ''}>
-              <button
-                className="toggle"
-                type="button"
-                aria-expanded={!collapsed}
-                aria-label={collapsed ? 'Развернуть меню' : 'Свернуть меню'}
-                onClick={() => setCollapsed(!collapsed)}
-              >
-                <StaffIcon name="menu" />
-              </button>
-              <nav aria-label="Разделы">{navigation}</nav>
-              <div className="note">
-                <StaffIcon name="lock" />
-                <span>Вход с 2FA</span>
-              </div>
-            </aside>
-            <main
-              id="workspace"
-              key={user.id + ':' + user.role}
-            >
-              {children({ user, close, deny, refresh })}
-            </main>
-          </>
-        ) : (
-          <main className="login-shell">
-            <StaffLogin
-              key={session?.state + ':' + session?.user?.id}
-              auth={auth}
-              mock={mockAuth}
-              access={access}
-            />
-          </main>
-        )}
-      </div>
+      <div className="frame">{renderWorkspace()}</div>
     </>
   );
 }

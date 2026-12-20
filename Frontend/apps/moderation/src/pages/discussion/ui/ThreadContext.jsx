@@ -11,16 +11,22 @@ export function ThreadContext({ row, context }) {
       null
     ),
   );
-  const related = context.filter(
-    ({ comment }) =>
-      comment.id !== row.id &&
-      (comment.id === row.rootId ||
-        comment.id === row.replyToCommentId ||
-        comment.rootId === row.id),
-  );
-  const more = row.rootId
-    ? !related.some(({ comment }) => comment.id === row.rootId)
-    : row.repliesCount > related.length;
+  const related = context.filter(({ comment }) => {
+    if (comment.id === row.id) {
+      return false;
+    }
+    return (
+      comment.id === row.rootId ||
+      comment.id === row.replyToCommentId ||
+      comment.rootId === row.id
+    );
+  });
+  let more;
+  if (row.rootId) {
+    more = !related.some(({ comment }) => comment.id === row.rootId);
+  } else {
+    more = row.repliesCount > related.length;
+  }
   useEffect(() => {
     if (!more) {
       return;
@@ -44,7 +50,9 @@ export function ThreadContext({ row, context }) {
           });
         }
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [row, more, page]);
   const result = reply?.source === row && reply.page === page ? reply : null;
   const extra =
@@ -60,24 +68,28 @@ export function ThreadContext({ row, context }) {
         className="mod-context"
         aria-label="Контекст обсуждения"
       >
-        {related.map(({ comment, moderationStatus }) => (
-          <div key={comment.id}>
-            <b>{comment.author.displayName}</b> ·{' '}
-            {comment.id === row.replyToCommentId
-              ? 'Исходное сообщение'
-              : 'В ветке'}
-            {moderationStatus !== 'visible' &&
-              ' · ' + statuses[moderationStatus]}
-            <p>{comment.text ?? 'Текст недоступен'}</p>
-          </div>
-        ))}
-        {extra.map((item) => (
-          <div key={item.id}>
-            <b>{item.author.displayName}</b> ·{' '}
-            {row.rootId ? 'Начало ветки' : 'Ответ'}
-            <p>{item.text}</p>
-          </div>
-        ))}
+        {related.map(({ comment, moderationStatus }) => {
+          return (
+            <div key={comment.id}>
+              <b>{comment.author.displayName}</b> ·{' '}
+              {comment.id === row.replyToCommentId
+                ? 'Исходное сообщение'
+                : 'В ветке'}
+              {moderationStatus !== 'visible' &&
+                ' · ' + statuses[moderationStatus]}
+              <p>{comment.text ?? 'Текст недоступен'}</p>
+            </div>
+          );
+        })}
+        {extra.map((item) => {
+          return (
+            <div key={item.id}>
+              <b>{item.author.displayName}</b> ·{' '}
+              {row.rootId ? 'Начало ветки' : 'Ответ'}
+              <p>{item.text}</p>
+            </div>
+          );
+        })}
         {more && !result && <small>Загружаем контекст…</small>}
         {more && result && !result.error && !extra.length && (
           <small>Других доступных сообщений на этой странице нет.</small>
@@ -89,7 +101,9 @@ export function ThreadContext({ row, context }) {
           {page > 1 && (
             <button
               className="plain"
-              onClick={() => setPage(page - 1)}
+              onClick={() => {
+                setPage(page - 1);
+              }}
             >
               Назад по ветке
             </button>
@@ -97,7 +111,9 @@ export function ThreadContext({ row, context }) {
           {result?.next && (
             <button
               className="plain"
-              onClick={() => setPage(result.next ?? page)}
+              onClick={() => {
+                setPage(result.next ?? page);
+              }}
             >
               Далее по ветке
             </button>

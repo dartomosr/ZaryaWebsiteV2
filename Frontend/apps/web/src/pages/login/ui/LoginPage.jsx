@@ -98,6 +98,47 @@ export function LoginPage({ mockAuth }) {
   const callbackError =
     !mockAuth && !account && params.get('error') === 'keycloak';
 
+  function renderLoginAction() {
+    if (session.isError) {
+      return (
+        <button
+          className="button zarya-button"
+          disabled={session.isFetching}
+          onClick={() => {
+            return session.refetch();
+          }}
+          type="button"
+        >
+          Повторить запрос
+        </button>
+      );
+    }
+
+    return (
+      <button
+        className="button zarya-button"
+        disabled={session.isPending || signIn.isPending || signOut.isPending}
+        onClick={() => {
+          signIn.mutate();
+        }}
+        type="button"
+      >
+        Войти
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        >
+          <path d="M2 12H21M13 4L21 12L13 20" />
+        </svg>
+      </button>
+    );
+  }
+
   return (
     <main
       id="content"
@@ -140,8 +181,16 @@ export function LoginPage({ mockAuth }) {
         )}
         {(screen === 'verify' || verify) && (
           <Verification
-            back={verify ? () => signOut.mutate() : back}
-            verified={() => complete('Почта подтверждена.')}
+            back={
+              verify
+                ? () => {
+                    signOut.mutate();
+                  }
+                : back
+            }
+            verified={() => {
+              complete('Почта подтверждена.');
+            }}
             resend={verify}
             hint={mockAuth?.emailHint}
           />
@@ -149,7 +198,9 @@ export function LoginPage({ mockAuth }) {
         {challenge && (
           <AccountForm
             submit="Подтвердить вход"
-            cancel={() => signOut.mutate()}
+            cancel={() => {
+              signOut.mutate();
+            }}
             onSave={async (data) => {
               await accountApi.challenge(proof(data));
               await refresh();
@@ -163,8 +214,12 @@ export function LoginPage({ mockAuth }) {
           <TwoFactor
             mode="setup"
             hint={mockAuth?.factorHint}
-            done={() => void refresh()}
-            cancel={() => signOut.mutate()}
+            done={() => {
+              void refresh();
+            }}
+            cancel={() => {
+              signOut.mutate();
+            }}
           />
         )}
         {screen === 'login' && guest && (
@@ -186,16 +241,20 @@ export function LoginPage({ mockAuth }) {
                     <select
                       disabled={!ready}
                       value={id}
-                      onChange={(event) => setSelected(event.target.value)}
+                      onChange={(event) => {
+                        setSelected(event.target.value);
+                      }}
                     >
-                      {choices.map((option) => (
-                        <option
-                          key={option.id}
-                          value={option.id}
-                        >
-                          {option.label}
-                        </option>
-                      ))}
+                      {choices.map((option) => {
+                        return (
+                          <option
+                            key={option.id}
+                            value={option.id}
+                          >
+                            {option.label}
+                          </option>
+                        );
+                      })}
                     </select>
                   </label>
                 )}
@@ -211,61 +270,34 @@ export function LoginPage({ mockAuth }) {
                   </p>
                 )}
               </div>
-              <div className="login-page__actions">
-                {session.isError ? (
-                  <button
-                    className="button zarya-button"
-                    disabled={session.isFetching}
-                    onClick={() => session.refetch()}
-                    type="button"
-                  >
-                    Повторить запрос
-                  </button>
-                ) : (
-                  <button
-                    className="button zarya-button"
-                    disabled={
-                      session.isPending || signIn.isPending || signOut.isPending
-                    }
-                    onClick={() => signIn.mutate()}
-                    type="button"
-                  >
-                    Войти
-                    <svg
-                      aria-hidden="true"
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <path d="M2 12H21M13 4L21 12L13 20" />
-                    </svg>
-                  </button>
-                )}
-              </div>
+              <div className="login-page__actions">{renderLoginAction()}</div>
             </div>
             {ready && (
               <div className="account-actions login-links">
                 <button
                   type="button"
                   className="account-link"
-                  onClick={() => setScreen('register')}
+                  onClick={() => {
+                    setScreen('register');
+                  }}
                 >
                   Создать аккаунт
                 </button>
                 <button
                   type="button"
                   className="account-link"
-                  onClick={() => setScreen('verify')}
+                  onClick={() => {
+                    setScreen('verify');
+                  }}
                 >
                   Подтвердить почту
                 </button>
                 <button
                   type="button"
                   className="account-link"
-                  onClick={() => setScreen('recover')}
+                  onClick={() => {
+                    setScreen('recover');
+                  }}
                 >
                   Не могу войти
                 </button>

@@ -24,7 +24,9 @@ export function usePublication(collection, id) {
   return useQuery(
     /** @type {import('@tanstack/react-query').UseQueryOptions<Publication | null>} */ ({
       queryKey: [collection, 'publication', id],
-      queryFn: ({ signal }) => getPublication(id, signal),
+      queryFn: ({ signal }) => {
+        return getPublication(id, signal);
+      },
       staleTime: 60_000,
       retry: false,
       networkMode: 'always',

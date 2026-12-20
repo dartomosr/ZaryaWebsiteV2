@@ -3,13 +3,17 @@ import { getSession } from '../api/session.js';
 
 export const sessionQuery = queryOptions({
   queryKey: ['auth', 'session'],
-  queryFn: ({ signal }) => getSession(signal),
+  queryFn: ({ signal }) => {
+    return getSession(signal);
+  },
   retry: false,
   refetchInterval: ({ state }) => {
     const expiresAt = Date.parse(state.data?.expiresAt ?? '');
     const remaining = expiresAt - Date.now();
-    return state.status === 'success' && remaining > 0
-      ? Math.ceil(remaining)
-      : false;
+    if (state.status === 'success' && remaining > 0) {
+      return Math.ceil(remaining);
+    }
+
+    return false;
   },
 });

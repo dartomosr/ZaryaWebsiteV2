@@ -57,16 +57,20 @@ export function PressKitPage() {
                   role="group"
                   aria-label="Категории материалов"
                 >
-                  {['Все', ...categories].map((category) => (
-                    <button
-                      type="button"
-                      key={category}
-                      aria-pressed={active === category}
-                      onClick={() => setFilter(category)}
-                    >
-                      {category}
-                    </button>
-                  ))}
+                  {['Все', ...categories].map((category) => {
+                    return (
+                      <button
+                        type="button"
+                        key={category}
+                        aria-pressed={active === category}
+                        onClick={() => {
+                          setFilter(category);
+                        }}
+                      >
+                        {category}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               {pressKit?.zipUrl && (
@@ -98,7 +102,9 @@ export function PressKitPage() {
                 type="button"
                 className="button button--outline"
                 disabled={isFetching}
-                onClick={() => void refetch()}
+                onClick={() => {
+                  void refetch();
+                }}
               >
                 Повторить загрузку материалов
               </button>
@@ -122,12 +128,14 @@ export function PressKitPage() {
           </div>
           {facts.length > 0 && (
             <dl className="presskit-page__facts">
-              {facts.map(({ label, value }) => (
-                <div key={label}>
-                  <dt>{label}</dt>
-                  <dd>{value}</dd>
-                </div>
-              ))}
+              {facts.map(({ label, value }) => {
+                return (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                );
+              })}
             </dl>
           )}
         </section>

@@ -85,7 +85,9 @@ class Photo extends WidgetType {
         }
         const image = new Image();
         image.alt = this.alt;
-        image.onload = () => view.requestMeasure();
+        image.onload = () => {
+          view.requestMeasure();
+        };
         image.onerror = () => {
           button.textContent = 'Фото недоступно';
         };
@@ -166,9 +168,14 @@ export function decorate(state, deny) {
           const close = node.getChildren('LinkMark')[1];
           if (id && close) {
             const alt = unescapeLabel(state.sliceDoc(from + 2, close.from));
-            const caption = title
-              ? unescapeLabel(state.sliceDoc(title.from + 1, title.to - 1))
-              : '';
+            let caption;
+            if (title) {
+              caption = unescapeLabel(
+                state.sliceDoc(title.from + 1, title.to - 1),
+              );
+            } else {
+              caption = '';
+            }
             ranges.push(
               Decoration.replace({
                 block: true,
@@ -210,11 +217,15 @@ export function decorate(state, deny) {
           marker = 'HeaderMark';
         }
         for (const child of node.getChildren(marker)) {
-          const space =
+          let space;
+          if (
             child.from === from &&
             state.sliceDoc(child.to, child.to + 1) === ' '
-              ? 1
-              : 0;
+          ) {
+            space = 1;
+          } else {
+            space = 0;
+          }
           ranges.push(hidden.range(child.from, child.to + space));
         }
       }
@@ -239,6 +250,8 @@ export function livePreview(deny) {
       }
       return decorate(tr.state, deny);
     },
-    provide: (field) => EditorView.decorations.from(field),
+    provide: (field) => {
+      return EditorView.decorations.from(field);
+    },
   });
 }

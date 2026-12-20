@@ -47,16 +47,20 @@ export function UpdateControls({ filters, view }) {
         role="group"
         aria-label="Масштаб"
       >
-        {scales.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={scale === value}
-            onClick={() => setScale(value)}
-          >
-            {label}
-          </button>
-        ))}
+        {scales.map(([value, label]) => {
+          return (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={scale === value}
+              onClick={() => {
+                setScale(value);
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       <UpdateTopicSelect
         titles={titles}
@@ -86,7 +90,9 @@ export function UpdateControls({ filters, view }) {
           placeholder="Версия или текст"
           title="Поиск по версии, заголовку или тексту"
           value={input}
-          onChange={(event) => setSearch(event.target.value)}
+          onChange={(event) => {
+            setSearch(event.target.value);
+          }}
         />
       </label>
       <button
@@ -115,28 +121,32 @@ export function UpdateControls({ filters, view }) {
         role="group"
         aria-label="Вид обновлений"
       >
-        {views.map((view) => (
-          <button
-            key={view.label}
-            type="button"
-            aria-pressed={detailed === view.detailed}
-            aria-label={view.label}
-            title={view.label}
-            onClick={() => changeView(view.detailed)}
-          >
-            <svg
-              aria-hidden="true"
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
+        {views.map((view) => {
+          return (
+            <button
+              key={view.label}
+              type="button"
+              aria-pressed={detailed === view.detailed}
+              aria-label={view.label}
+              title={view.label}
+              onClick={() => {
+                changeView(view.detailed);
+              }}
             >
-              <path d={view.icon} />
-            </svg>
-          </button>
-        ))}
+              <svg
+                aria-hidden="true"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d={view.icon} />
+              </svg>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

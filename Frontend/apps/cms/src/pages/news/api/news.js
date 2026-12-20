@@ -29,40 +29,58 @@ function path(id) {
 function validate(item) {
   path(item.id);
   const { draft, published, status, editVersion } = item;
+  const invalidDataMessage = 'Некорректные данные новости.';
   if (
     !Object.hasOwn(statuses, status) ||
     !Number.isSafeInteger(editVersion) ||
     editVersion < 1 ||
     typeof item.commentsEnabled !== 'boolean' ||
     (item.scheduledAt !== null &&
-      !Number.isFinite(Date.parse(item.scheduledAt))) ||
-    (draft !== null &&
-      (!draft ||
-        typeof draft !== 'object' ||
-        Array.isArray(draft) ||
-        (draft.coverMediaId != null &&
-          typeof draft.coverMediaId !== 'string'))) ||
-    (published !== null &&
-      (!published ||
-        typeof published.title !== 'string' ||
-        typeof published.bodyMarkdown !== 'string' ||
-        typeof published.summary !== 'string' ||
-        !Number.isFinite(Date.parse(published.publishedAt)) ||
-        (published.coverUrl !== null &&
-          typeof published.coverUrl !== 'string'))) ||
-    [draft, published].some(
-      (value) =>
-        value &&
-        /** @type {const} */ ([
-          'title',
-          'summary',
-          'bodyMarkdown',
-          'coverAlt',
-          'coverCaption',
-        ]).some((key) => key in value && typeof value[key] !== 'string'),
-    )
+      !Number.isFinite(Date.parse(item.scheduledAt)))
   ) {
-    throw new Error('Некорректные данные новости.');
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
+    draft !== null &&
+    (!draft ||
+      typeof draft !== 'object' ||
+      Array.isArray(draft) ||
+      (draft.coverMediaId != null && typeof draft.coverMediaId !== 'string'))
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
+    published !== null &&
+    (!published ||
+      typeof published.title !== 'string' ||
+      typeof published.bodyMarkdown !== 'string' ||
+      typeof published.summary !== 'string' ||
+      !Number.isFinite(Date.parse(published.publishedAt)) ||
+      (published.coverUrl !== null && typeof published.coverUrl !== 'string'))
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
+    [draft, published].some((value) => {
+      if (!value) {
+        return false;
+      }
+      const fields = /** @type {const} */ ([
+        'title',
+        'summary',
+        'bodyMarkdown',
+        'coverAlt',
+        'coverCaption',
+      ]);
+      return fields.some(
+        (key) => key in value && typeof value[key] !== 'string',
+      );
+    })
+  ) {
+    throw new Error(invalidDataMessage);
   }
   return item;
 }
@@ -93,7 +111,12 @@ export async function listNews(query, signal) {
     page.page !== Number(new URLSearchParams(query).get('page')) ||
     !Number.isInteger(page.pageSize) ||
     page.pageSize < 1 ||
-    page.pageSize > 50 ||
+    page.pageSize > 50
+  ) {
+    throw new Error('Некорректная страница новостей.');
+  }
+
+  if (
     !Array.isArray(page.items) ||
     page.items.length > page.pageSize ||
     (page.nextPage !== null &&

@@ -36,10 +36,10 @@ function Existing({ id, ...controls }) {
       />
     );
   }
-  return (
-    <>
-      <a href="#news">← Все новости</a>
-      {error ? (
+
+  function renderLoadingStatus() {
+    if (error) {
+      return (
         <p role="alert">
           {error}{' '}
           <button
@@ -50,9 +50,16 @@ function Existing({ id, ...controls }) {
             Повторить
           </button>
         </p>
-      ) : (
-        <p role="status">Загрузка новости…</p>
-      )}
+      );
+    }
+
+    return <p role="status">Загрузка новости…</p>;
+  }
+
+  return (
+    <>
+      <a href="#news">← Все новости</a>
+      {renderLoadingStatus()}
     </>
   );
 }

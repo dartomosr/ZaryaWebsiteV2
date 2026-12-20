@@ -30,19 +30,21 @@ export function NewsList({ deny }) {
         role="group"
         aria-label="Статус новости"
       >
-        {Object.entries(filters).map(([key, label]) => (
-          <button
-            type="button"
-            key={key}
-            aria-pressed={status === key}
-            onClick={() => {
-              setStatus(key);
-              setPage(1);
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        {Object.entries(filters).map(([key, label]) => {
+          return (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={status === key}
+              onClick={() => {
+                setStatus(key);
+                setPage(1);
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       {error && (
         <p role="alert">
@@ -62,22 +64,27 @@ export function NewsList({ deny }) {
           {!data.items.length && <p>В этом разделе пока нет новостей.</p>}
           {data.items.map((item) => {
             const { title, coverMediaId } = fields(item);
+
+            function renderCover() {
+              if (coverMediaId) {
+                return (
+                  <Preview
+                    id={coverMediaId}
+                    deny={deny}
+                  />
+                );
+              }
+
+              return <span aria-hidden="true">З</span>;
+            }
+
             return (
               <a
                 key={item.id}
                 className="news-row"
                 href={'#news/' + encodeURIComponent(item.id)}
               >
-                <span className="news-thumb">
-                  {coverMediaId ? (
-                    <Preview
-                      id={coverMediaId}
-                      deny={deny}
-                    />
-                  ) : (
-                    <span aria-hidden="true">З</span>
-                  )}
-                </span>
+                <span className="news-thumb">{renderCover()}</span>
                 <span>
                   <strong>{title.trim() || 'Без названия'}</strong>
                   {statuses[item.status]}
@@ -99,7 +106,9 @@ export function NewsList({ deny }) {
                 type="button"
                 className="plain"
                 disabled={page === 1}
-                onClick={() => setPage(page - 1)}
+                onClick={() => {
+                  setPage(page - 1);
+                }}
               >
                 ← Назад
               </button>

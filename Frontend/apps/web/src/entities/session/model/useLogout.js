@@ -7,7 +7,9 @@ import { sessionQuery } from './session-query.js';
 export function useLogout(signOut = logout) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async () => signOut(),
+    mutationFn: async () => {
+      return signOut();
+    },
     onSuccess: async () => {
       const refresh = queryClient.resetQueries({
         queryKey: sessionQuery.queryKey,

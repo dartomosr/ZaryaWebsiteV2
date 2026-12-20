@@ -45,8 +45,12 @@ export function MarkdownEditor({
     const view = createEditor(
       host.current,
       initialText,
-      (text) => callbacks.current.onChange(text),
-      () => callbacks.current.deny(),
+      (text) => {
+        callbacks.current.onChange(text);
+      },
+      () => {
+        callbacks.current.deny();
+      },
       (update) => {
         if (update.docChanged) {
           setHistory({
@@ -56,11 +60,11 @@ export function MarkdownEditor({
         }
         if (update.selectionSet || update.docChanged) {
           const selected = !update.state.selection.main.empty;
-          setToolbar(
-            selected && update.view.hasFocus
-              ? { view: update.view, keyboard: false }
-              : null,
-          );
+          if (selected && update.view.hasFocus) {
+            setToolbar({ view: update.view, keyboard: false });
+          } else {
+            setToolbar(null);
+          }
         }
       },
     );
@@ -90,13 +94,17 @@ export function MarkdownEditor({
   /** @param {boolean} next */
   function switchMode(next) {
     setSource(next);
-    run((v) =>
-      v.dispatch({
-        effects: mode.reconfigure(
-          next ? sourceMode : visualMode(() => callbacks.current.deny()),
-        ),
-      }),
-    );
+    run((v) => {
+      let extension;
+      if (next) {
+        extension = sourceMode;
+      } else {
+        extension = visualMode(() => {
+          callbacks.current.deny();
+        });
+      }
+      v.dispatch({ effects: mode.reconfigure(extension) });
+    });
   }
   /** @param {File} input */
   async function load(input) {
@@ -114,9 +122,13 @@ export function MarkdownEditor({
       if (view !== editor.current) {
         return;
       }
-      const { body, title } = onTitle
-        ? splitArticle(raw)
-        : { body: raw.replace(/\r\n?/g, '\n'), title: '' };
+      let article;
+      if (onTitle) {
+        article = splitArticle(raw);
+      } else {
+        article = { body: raw.replace(/\r\n?/g, '\n'), title: '' };
+      }
+      const { body, title } = article;
       if (!body.trim() && !title) {
         setError('В файле нет текста.');
         return;
@@ -157,7 +169,9 @@ export function MarkdownEditor({
               title="Отменить (Ctrl+Z)"
               aria-label="Отменить"
               disabled={!history.undo}
-              onClick={() => run(undo)}
+              onClick={() => {
+                run(undo);
+              }}
             >
               <EditorIcon name="undo" />
             </button>
@@ -166,7 +180,9 @@ export function MarkdownEditor({
               title="Повторить (Ctrl+Y)"
               aria-label="Повторить"
               disabled={!history.redo}
-              onClick={() => run(redo)}
+              onClick={() => {
+                run(redo);
+              }}
             >
               <EditorIcon name="redo" />
             </button>
@@ -175,14 +191,18 @@ export function MarkdownEditor({
             <button
               type="button"
               aria-pressed={!source}
-              onClick={() => switchMode(false)}
+              onClick={() => {
+                switchMode(false);
+              }}
             >
               Редактор
             </button>
             <button
               type="button"
               aria-pressed={source}
-              onClick={() => switchMode(true)}
+              onClick={() => {
+                switchMode(true);
+              }}
             >
               Исходник
             </button>
@@ -200,7 +220,9 @@ export function MarkdownEditor({
             </button>
             <button
               type="button"
-              onClick={() => setPicker(true)}
+              onClick={() => {
+                setPicker(true);
+              }}
             >
               <EditorIcon name="photo" />
               Вставить фото
@@ -214,7 +236,9 @@ export function MarkdownEditor({
             </summary>
             <button
               type="button"
-              onClick={() => file.current?.click()}
+              onClick={() => {
+                file.current?.click();
+              }}
             >
               <EditorIcon name="import" />
               Импорт .md
@@ -293,14 +317,18 @@ export function MarkdownEditor({
       {toolbar && (
         <FormatToolbar
           {...toolbar}
-          close={() => setToolbar(null)}
+          close={() => {
+            setToolbar(null);
+          }}
         />
       )}
       {upload && (
         <MediaDialog
           initialFile={upload}
           deny={deny}
-          cancel={() => setUpload(null)}
+          cancel={() => {
+            setUpload(null);
+          }}
           onUploaded={(asset) => {
             setUpload(null);
             setPicker(asset);
@@ -315,9 +343,11 @@ export function MarkdownEditor({
             setPicker(false);
             editor.current?.focus();
           }}
-          insert={(asset, alt, caption) =>
-            run((v) => insertPhoto(v, asset.url, alt, caption))
-          }
+          insert={(asset, alt, caption) => {
+            run((v) => {
+              insertPhoto(v, asset.url, alt, caption);
+            });
+          }}
         />
       )}
     </div>
@@ -333,43 +363,40 @@ function PhotoDialog({ initialAsset, deny, close, insert }) {
   useLayoutEffect(() => {
     const node = ref.current;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+    };
   }, []);
-  return (
-    <dialog
-      ref={ref}
-      className="md-dialog"
-      aria-label="Вставка фото"
-      onCancel={close}
-    >
-      <button
-        className="plain"
-        type="button"
-        onClick={close}
-      >
-        Закрыть
-      </button>
-      {asset ? (
+
+  function renderPhotoForm() {
+    if (asset) {
+      return (
         <div className="md-fields">
           <h2>{asset.fileName}</h2>
           <label>
             Описание изображения
             <input
               value={alt}
-              onChange={(e) => setAlt(e.target.value)}
+              onChange={(e) => {
+                setAlt(e.target.value);
+              }}
             />
           </label>
           <label>
             Подпись
             <input
               value={caption}
-              onChange={(e) => setCaption(e.target.value)}
+              onChange={(e) => {
+                setCaption(e.target.value);
+              }}
             />
           </label>
           <button
             type="button"
             className="plain"
-            onClick={() => setAsset(null)}
+            onClick={() => {
+              setAsset(null);
+            }}
           >
             Выбрать другое
           </button>
@@ -384,12 +411,32 @@ function PhotoDialog({ initialAsset, deny, close, insert }) {
             Вставить фото
           </button>
         </div>
-      ) : (
-        <MediaPicker
-          deny={deny}
-          onChoose={setAsset}
-        />
-      )}
+      );
+    }
+
+    return (
+      <MediaPicker
+        deny={deny}
+        onChoose={setAsset}
+      />
+    );
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      className="md-dialog"
+      aria-label="Вставка фото"
+      onCancel={close}
+    >
+      <button
+        className="plain"
+        type="button"
+        onClick={close}
+      >
+        Закрыть
+      </button>
+      {renderPhotoForm()}
     </dialog>
   );
 }

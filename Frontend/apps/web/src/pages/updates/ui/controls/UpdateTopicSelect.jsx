@@ -58,7 +58,9 @@ export function UpdateTopicSelect({ titles, value, onChange }) {
       }
     }
     document.addEventListener('pointerdown', dismiss);
-    return () => document.removeEventListener('pointerdown', dismiss);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+    };
   }, [open]);
 
   function choose(/** @type {number} */ index) {
@@ -137,8 +139,12 @@ export function UpdateTopicSelect({ titles, value, onChange }) {
         aria-activedescendant={open ? id + '-' + active : undefined}
         ref={trigger}
         data-filtered={Boolean(value)}
-        onClick={() => setActive(open ? -1 : selected)}
-        onBlur={() => setActive(-1)}
+        onClick={() => {
+          setActive(open ? -1 : selected);
+        }}
+        onBlur={() => {
+          setActive(-1);
+        }}
         onKeyDown={navigate}
       >
         <span id={id + '-value'}>{value || 'Все темы'}</span>
@@ -150,25 +156,31 @@ export function UpdateTopicSelect({ titles, value, onChange }) {
         role="listbox"
         aria-label="Тема"
         aria-hidden={!open}
-        onMouseDown={(event) => event.preventDefault()}
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
       >
-        {options.map((option, index) => (
-          <li
-            key={option}
-            id={id + '-' + index}
-            role="option"
-            aria-selected={value === option}
-            data-active={index === active}
-            onPointerMove={(event) => {
-              if (open && event.pointerType === 'mouse') {
-                setActive(index);
-              }
-            }}
-            onClick={() => choose(index)}
-          >
-            <span>{option || 'Все темы'}</span>
-          </li>
-        ))}
+        {options.map((option, index) => {
+          return (
+            <li
+              key={option}
+              id={id + '-' + index}
+              role="option"
+              aria-selected={value === option}
+              data-active={index === active}
+              onPointerMove={(event) => {
+                if (open && event.pointerType === 'mouse') {
+                  setActive(index);
+                }
+              }}
+              onClick={() => {
+                choose(index);
+              }}
+            >
+              <span>{option || 'Все темы'}</span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

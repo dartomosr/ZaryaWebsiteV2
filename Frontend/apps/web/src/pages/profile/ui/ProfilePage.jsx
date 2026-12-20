@@ -40,7 +40,9 @@ export function ProfilePage({ signOut, hint }) {
           <button
             className="button button--outline"
             disabled={session.isFetching}
-            onClick={() => session.refetch()}
+            onClick={() => {
+              return session.refetch();
+            }}
             type="button"
           >
             Повторить запрос
@@ -64,7 +66,9 @@ export function ProfilePage({ signOut, hint }) {
           <button
             className="profile-page__logout"
             disabled={logout.isPending}
-            onClick={() => logout.mutate()}
+            onClick={() => {
+              logout.mutate();
+            }}
             type="button"
           >
             Выйти
@@ -79,7 +83,9 @@ export function ProfilePage({ signOut, hint }) {
             <button
               className="button button--outline"
               disabled={profile.isFetching}
-              onClick={() => profile.refetch()}
+              onClick={() => {
+                return profile.refetch();
+              }}
               type="button"
             >
               Повторить запрос

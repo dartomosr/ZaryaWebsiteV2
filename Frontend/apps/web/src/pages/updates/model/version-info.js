@@ -35,10 +35,12 @@ export function buildVersionScale(items) {
       branches.set(branch, index);
     }
   }
-  const marks = versions.map(({ branch, type }, index) => ({
-    branch,
-    type,
-    isBranchMark: branches.get(branch) === index,
-  }));
+  const marks = versions.map(({ branch, type }, index) => {
+    return {
+      branch,
+      type,
+      isBranchMark: branches.get(branch) === index,
+    };
+  });
   return { branches, marks, indexById };
 }

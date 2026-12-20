@@ -37,11 +37,23 @@ export function createEditor(parent, doc, onChange, deny, onUpdate) {
       mode.of(visualMode(deny)),
       markdown({ base: commonmarkLanguage, addKeymap: false }),
       keymap.of([
-        { key: 'Mod-b', run: (view) => surround(view, '**', '**', 'текст') },
-        { key: 'Mod-i', run: (view) => surround(view, '*', '*', 'текст') },
+        {
+          key: 'Mod-b',
+          run: (view) => {
+            return surround(view, '**', '**', 'текст');
+          },
+        },
+        {
+          key: 'Mod-i',
+          run: (view) => {
+            return surround(view, '*', '*', 'текст');
+          },
+        },
         {
           key: 'Mod-k',
-          run: (view) => surround(view, '[', '](https://)', 'ссылка'),
+          run: (view) => {
+            return surround(view, '[', '](https://)', 'ссылка');
+          },
         },
         ...historyKeymap,
         ...defaultKeymap,

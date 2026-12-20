@@ -8,20 +8,24 @@ export const profileQueryKey = ['auth', 'profile'];
 export function profileQuery(userId) {
   return queryOptions({
     queryKey: [...profileQueryKey, userId],
-    queryFn: userId
-      ? async ({ signal, client }) => {
-          try {
-            return await getProfile(userId, signal);
-          } catch (error) {
-            if (error instanceof ProfileAccessError) {
-              void client.invalidateQueries({
-                queryKey: sessionQuery.queryKey,
-              });
-            }
-            throw error;
-          }
-        }
-      : skipToken,
+    queryFn: userId ? loadProfile(userId) : skipToken,
     retry: false,
   });
+}
+
+/** @param {string} userId */
+function loadProfile(userId) {
+  /** @param {import('@tanstack/react-query').QueryFunctionContext} context */
+  return async ({ signal, client }) => {
+    try {
+      return await getProfile(userId, signal);
+    } catch (error) {
+      if (error instanceof ProfileAccessError) {
+        void client.invalidateQueries({
+          queryKey: sessionQuery.queryKey,
+        });
+      }
+      throw error;
+    }
+  };
 }

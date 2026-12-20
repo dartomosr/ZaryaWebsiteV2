@@ -18,10 +18,9 @@ export function UpdatesTimeline({ items, detailed, restoreId, onOpenUpdate }) {
     browsing,
     detailed,
   );
-  const { branches, marks, indexById } = useMemo(
-    () => buildVersionScale(items),
-    [items],
-  );
+  const { branches, marks, indexById } = useMemo(() => {
+    return buildVersionScale(items);
+  }, [items]);
   const activeIndex = indexById.get(activeId) ?? 0;
   const active = items[activeIndex];
   const activeBranch = marks[activeIndex].branch;

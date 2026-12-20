@@ -27,11 +27,16 @@ export const accountApi = {
     }
   },
   /** @param {string} token */
-  verify: (token) => send('auth/email/verify', 204, { token }),
-  resend: () => send('auth/email/resend', 202),
+  verify: (token) => {
+    return send('auth/email/verify', 204, { token });
+  },
+  resend: () => {
+    return send('auth/email/resend', 202);
+  },
   /** @param {string} token @param {string} newPassword */
-  resetPassword: (token, newPassword) =>
-    send('auth/password-recovery/complete', 204, { token, newPassword }),
+  resetPassword: (token, newPassword) => {
+    return send('auth/password-recovery/complete', 204, { token, newPassword });
+  },
   /** @param {string} token */
   async recoverFactor(token) {
     const { status } = record(
@@ -49,8 +54,9 @@ export const accountApi = {
   setup: auth.setup,
   confirm: auth.confirm,
   /** @param {string} password @param {Proof} proof */
-  disable: (password, proof) =>
-    send('auth/2fa/disable', 204, { password, proof }),
+  disable: (password, proof) => {
+    return send('auth/2fa/disable', 204, { password, proof });
+  },
   /** @param {string} password @param {Proof} proof */
   async rotate(password, proof) {
     return auth.readCodes(
@@ -74,9 +80,11 @@ export const accountApi = {
     return checkProfile(await send('me/avatar', 200, data, 'PUT'), id);
   },
   /** @param {string} currentPassword @param {string} newPassword @param {Proof} [proof] */
-  password: (currentPassword, newPassword, proof) =>
-    send('me/password', 204, { currentPassword, newPassword, proof }),
+  password: (currentPassword, newPassword, proof) => {
+    return send('me/password', 204, { currentPassword, newPassword, proof });
+  },
   /** @param {string} password @param {string} comments @param {Proof} [proof] */
-  remove: (password, comments, proof) =>
-    send('me/delete', 204, { password, comments, proof }),
+  remove: (password, comments, proof) => {
+    return send('me/delete', 204, { password, comments, proof });
+  },
 };

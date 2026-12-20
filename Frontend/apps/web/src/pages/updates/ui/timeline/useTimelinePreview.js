@@ -93,8 +93,12 @@ export function useTimelinePreview({
       tick.style.setProperty('--label-shift', y - center + 'px');
     }
     align();
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(align);
+    let observer;
+    if (typeof ResizeObserver === 'undefined') {
+      observer = null;
+    } else {
+      observer = new ResizeObserver(align);
+    }
     observer?.observe(scroller);
     scroller.addEventListener('scroll', align);
     window.addEventListener('resize', align);
@@ -122,7 +126,11 @@ export function useTimelinePreview({
     }, 220);
   }, [setAimId, setBrowsing]);
 
-  useEffect(() => () => window.clearTimeout(reset.current), []);
+  useEffect(() => {
+    return () => {
+      window.clearTimeout(reset.current);
+    };
+  }, []);
   useRailWheel({
     rail: railRef,
     pointer,

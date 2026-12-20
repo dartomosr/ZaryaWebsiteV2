@@ -41,13 +41,15 @@ export function createMarkdown(Image, link) {
       }
       return <p>{children}</p>;
     },
-    img: ({ src, alt, title }) => (
-      <Image
-        src={src}
-        alt={alt}
-        title={title}
-      />
-    ),
+    img: ({ src, alt, title }) => {
+      return (
+        <Image
+          src={src}
+          alt={alt}
+          title={title}
+        />
+      );
+    },
   };
   /** @param {{ children: string, articlePhotos?: boolean }} props */
   return function MarkdownContent({ children, articlePhotos = false }) {

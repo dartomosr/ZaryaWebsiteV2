@@ -23,16 +23,28 @@ function isRecord(value) {
 
 /** @param {unknown} value @returns {value is UserProfile} */
 export function isProfile(value) {
+  if (!isRecord(value)) {
+    return false;
+  }
+  if (typeof value.id !== 'string' || value.id.length === 0) {
+    return false;
+  }
+  if (
+    typeof value.username !== 'string' ||
+    typeof value.displayName !== 'string' ||
+    typeof value.email !== 'string'
+  ) {
+    return false;
+  }
+  if (
+    typeof value.emailVerified !== 'boolean' ||
+    typeof value.role !== 'string' ||
+    typeof value.twoFactorEnabled !== 'boolean'
+  ) {
+    return false;
+  }
+
   return (
-    isRecord(value) &&
-    typeof value.id === 'string' &&
-    value.id.length > 0 &&
-    typeof value.username === 'string' &&
-    typeof value.displayName === 'string' &&
-    typeof value.email === 'string' &&
-    typeof value.emailVerified === 'boolean' &&
-    typeof value.role === 'string' &&
-    typeof value.twoFactorEnabled === 'boolean' &&
     (value.avatarUrl === null || typeof value.avatarUrl === 'string') &&
     (value.pendingEmail == null || typeof value.pendingEmail === 'string') &&
     (value.createdAt === undefined || typeof value.createdAt === 'string')
@@ -52,12 +64,26 @@ export function isSession(value) {
     'two_factor_required',
     'two_factor_setup_required',
   ];
+  if (typeof state !== 'string' || !knownStates.includes(state)) {
+    return false;
+  }
+
+  if (state === 'anonymous') {
+    if (user !== null) {
+      return false;
+    }
+  } else if (!isProfile(user)) {
+    return false;
+  }
+
+  if (expiresAt != null && typeof expiresAt !== 'string') {
+    return false;
+  }
+  if (nextStep != null && typeof nextStep !== 'string') {
+    return false;
+  }
+
   return (
-    typeof state === 'string' &&
-    knownStates.includes(state) &&
-    (state === 'anonymous' ? user === null : isProfile(user)) &&
-    (expiresAt == null || typeof expiresAt === 'string') &&
-    (nextStep == null || typeof nextStep === 'string') &&
     typeof capabilities.canComment === 'boolean' &&
     typeof capabilities.canReact === 'boolean' &&
     typeof capabilities.canUseCms === 'boolean' &&

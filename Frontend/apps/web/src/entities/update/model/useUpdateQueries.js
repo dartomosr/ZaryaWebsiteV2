@@ -12,11 +12,14 @@ export function useLatestUpdates() {
   return useQuery({
     ...publicationQueryOptions,
     queryKey: ['updates', 'latest', PREVIEW_SIZE],
-    queryFn: ({ signal }) => getUpdates(1, PREVIEW_SIZE, signal),
-    select: ({ items }) =>
-      uniquePublications(items).sort(
+    queryFn: ({ signal }) => {
+      return getUpdates(1, PREVIEW_SIZE, signal);
+    },
+    select: ({ items }) => {
+      return uniquePublications(items).sort(
         (a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt),
-      ),
+      );
+    },
   });
 }
 
@@ -29,7 +32,9 @@ function updateOptions(id) {
   return queryOptions({
     ...publicationQueryOptions,
     queryKey: ['updates', 'publication', id],
-    queryFn: ({ signal }) => getUpdatePublication(id, signal),
+    queryFn: ({ signal }) => {
+      return getUpdatePublication(id, signal);
+    },
   });
 }
 
@@ -41,10 +46,14 @@ export function useUpdateDetails(id) {
 /** @param {string[]} ids @param {string} topic */
 export function useUpdateTopics(ids, topic) {
   const queries = useQueries({
-    queries: ids.map((id) => ({
-      ...updateOptions(id),
-      queryFn: ({ signal }) => loadTopicDetails(id, signal),
-    })),
+    queries: ids.map((id) => {
+      return {
+        ...updateOptions(id),
+        queryFn: ({ signal }) => {
+          return loadTopicDetails(id, signal);
+        },
+      };
+    }),
   });
   const matches = new Set(
     ids.filter((_, index) =>

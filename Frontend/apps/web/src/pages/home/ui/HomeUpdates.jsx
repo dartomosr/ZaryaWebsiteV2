@@ -23,14 +23,16 @@ export default function HomeUpdates() {
 
       {items.length > 0 && (
         <ul className="home-updates__list">
-          {items.map((item) => (
-            <li key={item.id}>
-              <UpdateCard
-                item={item}
-                variant="accented"
-              />
-            </li>
-          ))}
+          {items.map((item) => {
+            return (
+              <li key={item.id}>
+                <UpdateCard
+                  item={item}
+                  variant="accented"
+                />
+              </li>
+            );
+          })}
         </ul>
       )}
       {query.isFetching && items.length === 0 && (
@@ -50,7 +52,9 @@ export default function HomeUpdates() {
           <button
             className="button button--outline"
             type="button"
-            onClick={() => void query.refetch({ cancelRefetch: false })}
+            onClick={() => {
+              void query.refetch({ cancelRefetch: false });
+            }}
           >
             Повторить загрузку обновлений
           </button>

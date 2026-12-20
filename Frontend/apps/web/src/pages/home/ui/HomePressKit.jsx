@@ -32,16 +32,20 @@ export default function HomePressKit() {
     if (!available.length && group.isLogo && !failed.includes(logo.src)) {
       available.push(logo);
     }
-    return available.length
-      ? [{ ...group, image: available[0], count: available.length }]
-      : [];
+    if (available.length) {
+      return [{ ...group, image: available[0], count: available.length }];
+    }
+
+    return [];
   });
   const active =
     previews.find(({ label }) => label === selected) ?? previews[0];
 
   /** @param {string} label */
   function previewProps(label) {
-    const show = () => setSelected(label);
+    const show = () => {
+      setSelected(label);
+    };
     return {
       'aria-pressed': active?.label === label,
       onMouseEnter: show,
@@ -63,21 +67,23 @@ export default function HomePressKit() {
       </h2>
       <div className="home-presskit__body">
         <div className="home-presskit__catalog">
-          {previews.map(({ label, icon, count }) => (
-            <button
-              type="button"
-              key={label}
-              {...previewProps(label)}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                aria-hidden="true"
+          {previews.map(({ label, icon, count }) => {
+            return (
+              <button
+                type="button"
+                key={label}
+                {...previewProps(label)}
               >
-                <path d={icon} />
-              </svg>
-              {label} <span>{count}</span>
-            </button>
-          ))}
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d={icon} />
+                </svg>
+                {label} <span>{count}</span>
+              </button>
+            );
+          })}
           <StarAction to="/materials">Открыть материалы</StarAction>
         </div>
         {previews.length > 0 && (
@@ -86,22 +92,26 @@ export default function HomePressKit() {
             role="group"
             aria-label="Предпросмотр материалов"
           >
-            {previews.map(({ label, image, isLogo }) => (
-              <button
-                type="button"
-                key={label}
-                {...previewProps(label)}
-              >
-                <img
-                  key={image.src}
-                  src={image.src}
-                  alt={image.name}
-                  data-logo={isLogo}
-                  loading="lazy"
-                  onError={() => setFailed((urls) => [...urls, image.src])}
-                />
-              </button>
-            ))}
+            {previews.map(({ label, image, isLogo }) => {
+              return (
+                <button
+                  type="button"
+                  key={label}
+                  {...previewProps(label)}
+                >
+                  <img
+                    key={image.src}
+                    src={image.src}
+                    alt={image.name}
+                    data-logo={isLogo}
+                    loading="lazy"
+                    onError={() => {
+                      setFailed((urls) => [...urls, image.src]);
+                    }}
+                  />
+                </button>
+              );
+            })}
           </div>
         )}
       </div>

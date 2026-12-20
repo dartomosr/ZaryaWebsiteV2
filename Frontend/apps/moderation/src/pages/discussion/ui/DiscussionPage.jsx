@@ -20,15 +20,17 @@ export function DiscussionPage(props) {
   const isComments = props.section === 'comments';
   const query = search.trim().toLowerCase();
   const comments =
-    data?.comments.filter(({ comment }) =>
-      [comment.author.displayName, comment.text].some((s) =>
+    data?.comments.filter(({ comment }) => {
+      return [comment.author.displayName, comment.text].some((s) =>
         s?.toLowerCase().includes(query),
-      ),
-    ) ?? [];
+      );
+    }) ?? [];
   const bans =
-    data?.bans.filter((ban) =>
-      [ban.userId, ban.reason].some((s) => s?.toLowerCase().includes(query)),
-    ) ?? [];
+    data?.bans.filter((ban) => {
+      return [ban.userId, ban.reason].some((s) =>
+        s?.toLowerCase().includes(query),
+      );
+    }) ?? [];
   const count = isComments ? data?.comments.length : data?.bans.length;
   const placeholder = isComments
     ? 'Текст или автор на странице'
@@ -46,6 +48,43 @@ export function DiscussionPage(props) {
   if (query) {
     empty = 'На странице совпадений нет.';
   }
+
+  function renderSectionControls() {
+    if (isComments) {
+      return (
+        <div
+          role="group"
+          aria-label="Статус комментария"
+        >
+          {Object.entries(filters).map(([key, title]) => {
+            return (
+              <button
+                key={key}
+                aria-pressed={key === filter}
+                onClick={() => {
+                  changePage(1, key);
+                }}
+              >
+                {title}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+
+    return (
+      <button
+        className="primary"
+        onClick={() => {
+          open({ kind: 'ban', userId: '' });
+        }}
+      >
+        Выдать запрет
+      </button>
+    );
+  }
+
   return (
     <>
       <div className="title">
@@ -67,32 +106,12 @@ export function DiscussionPage(props) {
             aria-label={placeholder}
             placeholder={placeholder}
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
           />
         </label>
-        {isComments ? (
-          <div
-            role="group"
-            aria-label="Статус комментария"
-          >
-            {Object.entries(filters).map(([key, title]) => (
-              <button
-                key={key}
-                aria-pressed={key === filter}
-                onClick={() => changePage(1, key)}
-              >
-                {title}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <button
-            className="primary"
-            onClick={() => open({ kind: 'ban', userId: '' })}
-          >
-            Выдать запрет
-          </button>
-        )}
+        {renderSectionControls()}
       </div>
       {message && (
         <p
@@ -142,11 +161,21 @@ export function DiscussionPage(props) {
             </button>
             <div>
               {page > 1 && (
-                <button onClick={() => changePage(page - 1)}>Назад</button>
+                <button
+                  onClick={() => {
+                    changePage(page - 1);
+                  }}
+                >
+                  Назад
+                </button>
               )}
               Страница <b>{page}</b>
               {data.nextPage && (
-                <button onClick={() => changePage(data.nextPage ?? page)}>
+                <button
+                  onClick={() => {
+                    changePage(data.nextPage ?? page);
+                  }}
+                >
                   Далее
                 </button>
               )}
@@ -159,7 +188,9 @@ export function DiscussionPage(props) {
           action={action}
           stale={Boolean(stale)}
           access={props.access}
-          cancel={() => open(null)}
+          cancel={() => {
+            open(null);
+          }}
           done={(text) => {
             open(null);
             setMessage(text);
@@ -183,16 +214,18 @@ function isCurrent(action, data) {
     );
   }
   if (action.kind === 'remove') {
-    return data.bans.some(
-      (item) =>
+    return data.bans.some((item) => {
+      return (
         item.userId === action.item.userId &&
-        item.restrictedAt === action.item.restrictedAt,
-    );
+        item.restrictedAt === action.item.restrictedAt
+      );
+    });
   }
-  return data.comments.some(
-    (item) =>
+  return data.comments.some((item) => {
+    return (
       item.comment.id === action.item.comment.id &&
       item.comment.text === action.item.comment.text &&
-      item.moderationStatus === action.item.moderationStatus,
-  );
+      item.moderationStatus === action.item.moderationStatus
+    );
+  });
 }

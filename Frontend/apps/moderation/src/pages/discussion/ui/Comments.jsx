@@ -12,28 +12,59 @@ export function Comments({ items, context, open }) {
   const { comment, moderationStatus, hiddenAt, hiddenReason } = item;
   const author = comment.author;
   const path = materialPath(comment);
+
+  function renderModerationAction() {
+    if (moderationStatus === 'visible') {
+      return (
+        <button
+          className="outline"
+          onClick={() => {
+            open({ kind: 'hide', item });
+          }}
+        >
+          Скрыть комментарий
+        </button>
+      );
+    }
+
+    return (
+      <button
+        className="primary"
+        onClick={() => {
+          open({ kind: 'restore', item });
+        }}
+      >
+        Восстановить
+      </button>
+    );
+  }
+
   return (
     <div className="split">
       <div className="mod-list">
-        {items.map(({ comment: row, moderationStatus: status }) => (
-          <button
-            key={row.id}
-            aria-pressed={comment.id === row.id}
-            onClick={() => select(row.id)}
-          >
-            <span className="mod-summary">
-              <span>
-                <strong>{row.author.displayName}</strong>
-                <small>{date(row.createdAt)}</small>
+        {items.map(({ comment: row, moderationStatus: status }) => {
+          return (
+            <button
+              key={row.id}
+              aria-pressed={comment.id === row.id}
+              onClick={() => {
+                select(row.id);
+              }}
+            >
+              <span className="mod-summary">
+                <span>
+                  <strong>{row.author.displayName}</strong>
+                  <small>{date(row.createdAt)}</small>
+                </span>
+                <span className="mod-preview">
+                  {status !== 'visible' && <b>{statuses[status]} · </b>}
+                  {row.text ?? 'Текст недоступен'}
+                </span>
               </span>
-              <span className="mod-preview">
-                {status !== 'visible' && <b>{statuses[status]} · </b>}
-                {row.text ?? 'Текст недоступен'}
-              </span>
-            </span>
-            <StaffIcon name="next" />
-          </button>
-        ))}
+              <StaffIcon name="next" />
+            </button>
+          );
+        })}
       </div>
       <section
         className="detail mod-card"
@@ -80,21 +111,7 @@ export function Comments({ items, context, open }) {
         />
         {moderationStatus !== 'author_removed' && (
           <div className="actions">
-            {moderationStatus === 'visible' ? (
-              <button
-                className="outline"
-                onClick={() => open({ kind: 'hide', item })}
-              >
-                Скрыть комментарий
-              </button>
-            ) : (
-              <button
-                className="primary"
-                onClick={() => open({ kind: 'restore', item })}
-              >
-                Восстановить
-              </button>
-            )}
+            {renderModerationAction()}
             {author.id && !author.deleted && (
               <button
                 className="plain danger"
@@ -130,7 +147,9 @@ function Publication({ path, news }) {
         }
       })
       .catch(() => {});
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [path]);
   const site =
     import.meta.env.VITE_WEB_URL ||

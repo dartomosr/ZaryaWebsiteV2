@@ -55,28 +55,46 @@ async function read(endpoint, signal) {
 /** @param {unknown} value @returns {MediaAsset} */
 function asset(value) {
   const item = /** @type {MediaAsset} */ (value);
+  const invalidDataMessage = 'Некорректное описание изображения.';
   if (
     !item ||
     typeof item.id !== 'string' ||
     !item.id.trim() ||
     item.id.length > 128 ||
     item.id === '.' ||
-    item.id === '..' ||
+    item.id === '..'
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof item.fileName !== 'string' ||
     !item.fileName.trim() ||
     typeof item.mimeType !== 'string' ||
-    !Object.hasOwn(formats, item.mimeType) ||
+    !Object.hasOwn(formats, item.mimeType)
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof item.createdAt !== 'string' ||
     !Number.isFinite(Date.parse(item.createdAt)) ||
     !Number.isInteger(item.usageCount) ||
-    item.usageCount < 0 ||
+    item.usageCount < 0
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     !Number.isInteger(item.sizeBytes) ||
     item.sizeBytes < 1 ||
-    item.sizeBytes > maxBytes ||
-    typeof item.url !== 'string' ||
-    /[\s\\]/.test(item.url)
+    item.sizeBytes > maxBytes
   ) {
-    throw new Error('Некорректное описание изображения.');
+    throw new Error(invalidDataMessage);
+  }
+
+  if (typeof item.url !== 'string' || /[\s\\]/.test(item.url)) {
+    throw new Error(invalidDataMessage);
   }
   const url = new URL(item.url);
   if (
@@ -101,7 +119,12 @@ export async function listMedia(page, signal) {
     data.page !== page ||
     !Number.isInteger(data.pageSize) ||
     data.pageSize < 1 ||
-    data.pageSize > 50 ||
+    data.pageSize > 50
+  ) {
+    throw new Error('Некорректная страница медиатеки.');
+  }
+
+  if (
     !Array.isArray(data.items) ||
     data.items.length > data.pageSize ||
     (data.nextPage !== null &&
@@ -120,19 +143,31 @@ export async function listMedia(page, signal) {
 export async function listReferences(id, signal) {
   const response = await read(path(id) + '/references', signal);
   const { items } = /** @type {{items:Reference[]}} */ (await response.json());
+  if (!Array.isArray(items)) {
+    throw new Error('Некорректные данные об использовании файла.');
+  }
+
   if (
-    !Array.isArray(items) ||
-    items.some(
-      (item) =>
+    items.some((item) => {
+      if (
         !item ||
         typeof item.kind !== 'string' ||
-        !Object.hasOwn(kinds, item.kind) ||
+        !Object.hasOwn(kinds, item.kind)
+      ) {
+        return true;
+      }
+      if (
         typeof item.scope !== 'string' ||
-        !Object.hasOwn(scopes, item.scope) ||
+        !Object.hasOwn(scopes, item.scope)
+      ) {
+        return true;
+      }
+      return (
         typeof item.resourceId !== 'string' ||
         !item.resourceId.trim() ||
-        typeof item.title !== 'string',
-    )
+        typeof item.title !== 'string'
+      );
+    })
   ) {
     throw new Error('Некорректные данные об использовании файла.');
   }
@@ -161,7 +196,11 @@ export function fileError(file) {
   if (!file.size) {
     return 'Файл пуст.';
   }
-  return file.size > maxBytes ? 'Размер файла превышает 5 МБ.' : '';
+  if (file.size > maxBytes) {
+    return 'Размер файла превышает 5 МБ.';
+  }
+
+  return '';
 }
 
 /** @param {File} file */

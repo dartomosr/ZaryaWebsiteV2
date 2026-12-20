@@ -35,15 +35,28 @@ export function UpdateCard({
   // Estimate the width in ems using the Zarya Poster digit and separator widths.
   const versionWidth = [...(item.version ?? '')].reduce((width, character) => {
     const glyphWidth = narrowVersionGlyphs.get(character);
-    return width + (glyphWidth ?? (/[0-9]/.test(character) ? 0.64 : 1.15));
+    if (glyphWidth != null) {
+      return width + glyphWidth;
+    }
+    if (/[0-9]/.test(character)) {
+      return width + 0.64;
+    }
+    return width + 1.15;
   }, 0);
+
+  let handleOpen;
+  if (onOpen) {
+    handleOpen = () => {
+      return onOpen(item.id);
+    };
+  }
 
   return (
     <Link
       className={className}
       to={'/updates/' + encodeURIComponent(item.id)}
       state={onOpen ? { fromUpdates: true } : undefined}
-      onClick={onOpen ? () => onOpen(item.id) : undefined}
+      onClick={handleOpen}
       aria-label={item.title}
       aria-description={item.version ? `Версия ${item.version}` : undefined}
     >

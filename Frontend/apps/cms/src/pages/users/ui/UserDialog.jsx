@@ -26,7 +26,9 @@ export function UserDialog({
   useLayoutEffect(() => {
     const node = dialog.current;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+    };
   }, []);
 
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
@@ -80,11 +82,13 @@ export function UserDialog({
       if (reason instanceof AuthError && reason.status === 403) {
         await access.refresh();
       }
-      setError(
-        reason instanceof AuthError
-          ? reason.message
-          : 'Нет подтверждения операции. Проверьте состояние аккаунта перед повтором.',
-      );
+      if (reason instanceof AuthError) {
+        setError(reason.message);
+      } else {
+        setError(
+          'Нет подтверждения операции. Проверьте состояние аккаунта перед повтором.',
+        );
+      }
     } finally {
       busy.current = false;
       setPending(false);
@@ -123,16 +127,20 @@ export function UserDialog({
                 Новая роль
                 <select
                   value={role}
-                  onChange={(event) => setRole(event.target.value)}
+                  onChange={(event) => {
+                    setRole(event.target.value);
+                  }}
                 >
-                  {roles.map((value) => (
-                    <option
-                      key={value}
-                      value={value}
-                    >
-                      {roleNames[value]}
-                    </option>
-                  ))}
+                  {roles.map((value) => {
+                    return (
+                      <option
+                        key={value}
+                        value={value}
+                      >
+                        {roleNames[value]}
+                      </option>
+                    );
+                  })}
                 </select>
               </label>
               <p>
@@ -171,9 +179,9 @@ export function UserDialog({
                 Что восстановить
                 <select
                   value={factor ? 'factor' : 'password'}
-                  onChange={(event) =>
-                    setFactor(event.target.value === 'factor')
-                  }
+                  onChange={(event) => {
+                    setFactor(event.target.value === 'factor');
+                  }}
                 >
                   <option value="password">Пароль</option>
                   {canRecoverFactor && (

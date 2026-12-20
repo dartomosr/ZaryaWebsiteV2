@@ -71,7 +71,9 @@ export function TwoFactor({ mode, done, cancel, hint }) {
         key="start"
         cancel={cancel}
         submit="Получить QR-код"
-        onSave={async () => setSetup(await accountApi.setup())}
+        onSave={async () => {
+          setSetup(await accountApi.setup());
+        }}
       >
         <p>
           Откройте приложение-аутентификатор на телефоне. Добавьте аккаунт по
@@ -85,9 +87,9 @@ export function TwoFactor({ mode, done, cancel, hint }) {
       key="confirm"
       cancel={cancel}
       submit="Включить защиту"
-      onSave={async (data) =>
-        setCodes(await accountApi.confirm(field(data, 'code').trim()))
-      }
+      onSave={async (data) => {
+        setCodes(await accountApi.confirm(field(data, 'code').trim()));
+      }}
     >
       <div className="account-qr">
         <QRCodeSVG

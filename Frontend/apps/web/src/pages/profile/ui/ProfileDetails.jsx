@@ -44,7 +44,9 @@ export function ProfileDetails({ account, hint, mock }) {
         className={style}
         aria-expanded={panel === next}
         disabled={Boolean(panel)}
-        onClick={() => open(next)}
+        onClick={() => {
+          open(next);
+        }}
       >
         {label}
       </button>
@@ -56,6 +58,78 @@ export function ProfileDetails({ account, hint, mock }) {
       ? 'Вход с OTP'
       : 'OTP при входе не подтверждён';
   }
+
+  function renderProfile() {
+    if (panel === 'profile') {
+      return (
+        <ProfileEditor
+          account={account}
+          done={done}
+          cancel={cancel}
+        />
+      );
+    }
+
+    return (
+      <section
+        className="account-page__highlight"
+        aria-labelledby="profile-name"
+      >
+        <Avatar
+          className="profile-page__avatar"
+          name={name}
+          url={account.avatarUrl}
+        />
+        <div>
+          <h2 id="profile-name">{name}</h2>
+          <p className="profile-page__username">@{account.username}</p>
+        </div>
+        {action('profile', 'Изменить профиль', 'button button--outline')}
+      </section>
+    );
+  }
+
+  function renderSecurityActions() {
+    if (account.twoFactorEnabled) {
+      return (
+        <>
+          {action('rotate', 'Заменить коды')}
+          {account.role === 'user' && action('disable', 'Отключить')}
+        </>
+      );
+    }
+
+    return action('setup', 'Настроить');
+  }
+
+  function renderRemoval() {
+    if (account.role === 'owner') {
+      return (
+        <div className="account-form">
+          <p>Сначала передайте владение другому пользователю.</p>
+          <button
+            type="button"
+            className="account-link"
+            onClick={cancel}
+          >
+            Закрыть
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <AccountRemoval
+        twoFactor={account.twoFactorEnabled}
+        done={() => {
+          void refresh();
+        }}
+        cancel={cancel}
+        hint={hint}
+      />
+    );
+  }
+
   return (
     <>
       {notice && (
@@ -66,29 +140,7 @@ export function ProfileDetails({ account, hint, mock }) {
           {notice}
         </p>
       )}
-      {panel === 'profile' ? (
-        <ProfileEditor
-          account={account}
-          done={done}
-          cancel={cancel}
-        />
-      ) : (
-        <section
-          className="account-page__highlight"
-          aria-labelledby="profile-name"
-        >
-          <Avatar
-            className="profile-page__avatar"
-            name={name}
-            url={account.avatarUrl}
-          />
-          <div>
-            <h2 id="profile-name">{name}</h2>
-            <p className="profile-page__username">@{account.username}</p>
-          </div>
-          {action('profile', 'Изменить профиль', 'button button--outline')}
-        </section>
-      )}
+      {renderProfile()}
       <section
         className="profile-page__security"
         aria-labelledby="profile-security"
@@ -135,14 +187,7 @@ export function ProfileDetails({ account, hint, mock }) {
             <dt>Двухфакторная защита</dt>
             <dd>
               <span>{protection}</span>
-              {account.twoFactorEnabled ? (
-                <>
-                  {action('rotate', 'Заменить коды')}
-                  {account.role === 'user' && action('disable', 'Отключить')}
-                </>
-              ) : (
-                action('setup', 'Настроить')
-              )}
+              {renderSecurityActions()}
             </dd>
           </div>
         </dl>
@@ -151,7 +196,9 @@ export function ProfileDetails({ account, hint, mock }) {
             mode={panel}
             cancel={cancel}
             hint={hint}
-            done={() => done('Настройки защиты обновлены.')}
+            done={() => {
+              done('Настройки защиты обновлены.');
+            }}
           />
         )}
         <dl>
@@ -183,26 +230,7 @@ export function ProfileDetails({ account, hint, mock }) {
           <h2>Управление аккаунтом</h2>
           {panel !== 'delete' && action('delete', 'Открыть →')}
         </div>
-        {panel === 'delete' &&
-          (account.role === 'owner' ? (
-            <div className="account-form">
-              <p>Сначала передайте владение другому пользователю.</p>
-              <button
-                type="button"
-                className="account-link"
-                onClick={cancel}
-              >
-                Закрыть
-              </button>
-            </div>
-          ) : (
-            <AccountRemoval
-              twoFactor={account.twoFactorEnabled}
-              done={() => void refresh()}
-              cancel={cancel}
-              hint={hint}
-            />
-          ))}
+        {panel === 'delete' && renderRemoval()}
       </section>
     </>
   );

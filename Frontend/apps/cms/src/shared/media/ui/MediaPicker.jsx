@@ -28,28 +28,37 @@ export function MediaPicker({ deny, onChoose }) {
     onUploaded,
     onDeleted,
   } = useMedia(deny);
+
+  function renderPickerHeading() {
+    if (onChoose) {
+      return <h2 className="poster">Выбор изображения</h2>;
+    }
+
+    return (
+      <h1>
+        Медиатека
+        {data && (
+          <span
+            className="count"
+            aria-label="На странице"
+          >
+            {data.items.length}
+          </span>
+        )}
+      </h1>
+    );
+  }
+
   return (
     <div className="media-library">
       <div className="title">
-        {onChoose ? (
-          <h2 className="poster">Выбор изображения</h2>
-        ) : (
-          <h1>
-            Медиатека
-            {data && (
-              <span
-                className="count"
-                aria-label="На странице"
-              >
-                {data.items.length}
-              </span>
-            )}
-          </h1>
-        )}
+        {renderPickerHeading()}
         <button
           type="button"
           className="primary"
-          onClick={() => setUpload(true)}
+          onClick={() => {
+            setUpload(true);
+          }}
         >
           <span aria-hidden="true">＋</span>Загрузить
         </button>
@@ -97,19 +106,21 @@ export function MediaPicker({ deny, onChoose }) {
               aria-label="Формат на странице"
             >
               {Object.entries({ '': 'Все', ...formats }).map(
-                ([type, label]) => (
-                  <button
-                    type="button"
-                    key={type}
-                    aria-pressed={type === format}
-                    onClick={() => {
-                      setFormat(type);
-                      clearNotice();
-                    }}
-                  >
-                    {label}
-                  </button>
-                ),
+                ([type, label]) => {
+                  return (
+                    <button
+                      type="button"
+                      key={type}
+                      aria-pressed={type === format}
+                      onClick={() => {
+                        setFormat(type);
+                        clearNotice();
+                      }}
+                    >
+                      {label}
+                    </button>
+                  );
+                },
               )}
             </div>
           </div>
@@ -123,33 +134,35 @@ export function MediaPicker({ deny, onChoose }) {
                 </p>
               )}
               <div className="media-grid">
-                {filtered.map((item) => (
-                  <button
-                    type="button"
-                    className="media-tile"
-                    key={item.id}
-                    title={item.fileName}
-                    aria-pressed={item.id === active?.id}
-                    aria-label={item.fileName}
-                    onClick={() => {
-                      select(item.id);
-                      clearNotice();
-                    }}
-                  >
-                    <span className="media-thumb">
-                      <Preview
-                        id={item.id}
-                        deny={deny}
-                      />
-                    </span>
-                    <span className="media-caption">
-                      <b>{item.fileName}</b>
-                      {item.id === active?.id && (
-                        <span aria-hidden="true">✓</span>
-                      )}
-                    </span>
-                  </button>
-                ))}
+                {filtered.map((item) => {
+                  return (
+                    <button
+                      type="button"
+                      className="media-tile"
+                      key={item.id}
+                      title={item.fileName}
+                      aria-pressed={item.id === active?.id}
+                      aria-label={item.fileName}
+                      onClick={() => {
+                        select(item.id);
+                        clearNotice();
+                      }}
+                    >
+                      <span className="media-thumb">
+                        <Preview
+                          id={item.id}
+                          deny={deny}
+                        />
+                      </span>
+                      <span className="media-caption">
+                        <b>{item.fileName}</b>
+                        {item.id === active?.id && (
+                          <span aria-hidden="true">✓</span>
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               <div className="footer">
                 <span>
@@ -160,7 +173,9 @@ export function MediaPicker({ deny, onChoose }) {
                     <button
                       type="button"
                       className="plain"
-                      onClick={() => navigate(page - 1)}
+                      onClick={() => {
+                        navigate(page - 1);
+                      }}
                     >
                       Назад
                     </button>
@@ -170,7 +185,9 @@ export function MediaPicker({ deny, onChoose }) {
                     <button
                       type="button"
                       className="plain"
-                      onClick={() => navigate(data.nextPage ?? page)}
+                      onClick={() => {
+                        navigate(data.nextPage ?? page);
+                      }}
                     >
                       Далее
                     </button>
@@ -193,7 +210,9 @@ export function MediaPicker({ deny, onChoose }) {
       {upload && (
         <MediaDialog
           deny={deny}
-          cancel={() => setUpload(false)}
+          cancel={() => {
+            setUpload(false);
+          }}
           onUploaded={(asset) => {
             setUpload(false);
             onUploaded(asset);

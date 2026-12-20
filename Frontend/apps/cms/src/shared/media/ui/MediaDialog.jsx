@@ -26,7 +26,9 @@ export function MediaDialog({
   useLayoutEffect(() => {
     const node = dialog.current;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+    };
   }, []);
 
   /** @param {File|undefined} next */
@@ -68,16 +70,60 @@ export function MediaDialog({
       ) {
         onConflict?.();
       } else {
-        setError(
-          reason instanceof AuthError
-            ? reason.message
-            : 'Нет подтверждения операции. Проверьте медиатеку перед повтором.',
-        );
+        if (reason instanceof AuthError) {
+          setError(reason.message);
+        } else {
+          setError(
+            'Нет подтверждения операции. Проверьте медиатеку перед повтором.',
+          );
+        }
       }
     } finally {
       busy.current = false;
       setPending(false);
     }
+  }
+
+  function renderDialogFields() {
+    if (target) {
+      return <strong>Восстановить файл после удаления нельзя.</strong>;
+    }
+
+    return (
+      <>
+        <label className="media-file">
+          <span className="outline">Выбрать файл</span>
+          <span>{file?.name ?? 'Файл не выбран'}</span>
+          <input
+            type="file"
+            aria-label="Выбрать файл"
+            accept={Object.keys(formats).join(',')}
+            onChange={(event) => {
+              chooseFile(event.target.files?.[0]);
+            }}
+          />
+        </label>
+        {file && (
+          <MediaPreview>
+            {' '}
+            <BlobImage
+              blob={file}
+              alt="Предпросмотр загрузки"
+              onLoad={() => {
+                setReady(true);
+              }}
+              onError={() => {
+                setReady(false);
+                setFile(null);
+                setError(
+                  'Не удалось открыть изображение. Выберите другой файл.',
+                );
+              }}
+            />
+          </MediaPreview>
+        )}
+      </>
+    );
   }
 
   return createPortal(
@@ -102,39 +148,7 @@ export function MediaDialog({
             : 'JPEG, PNG или WebP до 5 МБ. Загрузка не публикует файл.'}
         </p>
         <fieldset disabled={pending}>
-          {target ? (
-            <strong>Восстановить файл после удаления нельзя.</strong>
-          ) : (
-            <>
-              <label className="media-file">
-                <span className="outline">Выбрать файл</span>
-                <span>{file?.name ?? 'Файл не выбран'}</span>
-                <input
-                  type="file"
-                  aria-label="Выбрать файл"
-                  accept={Object.keys(formats).join(',')}
-                  onChange={(event) => chooseFile(event.target.files?.[0])}
-                />
-              </label>
-              {file && (
-                <MediaPreview>
-                  {' '}
-                  <BlobImage
-                    blob={file}
-                    alt="Предпросмотр загрузки"
-                    onLoad={() => setReady(true)}
-                    onError={() => {
-                      setReady(false);
-                      setFile(null);
-                      setError(
-                        'Не удалось открыть изображение. Выберите другой файл.',
-                      );
-                    }}
-                  />
-                </MediaPreview>
-              )}
-            </>
-          )}
+          {renderDialogFields()}
           {error && <p role="alert">{error}</p>}
           <div className="actions">
             <button

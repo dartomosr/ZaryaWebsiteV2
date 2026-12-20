@@ -57,7 +57,9 @@ export function Preview({ id, deny, large }) {
     <BlobImage
       blob={data}
       alt=""
-      onError={() => setFailed(true)}
+      onError={() => {
+        setFailed(true);
+      }}
     />
   );
 }
@@ -74,7 +76,9 @@ export function MediaPreview({ children }) {
         type="button"
         className="media-light"
         aria-pressed={light}
-        onClick={() => setLight(!light)}
+        onClick={() => {
+          setLight(!light);
+        }}
       >
         Светлый фон
       </button>

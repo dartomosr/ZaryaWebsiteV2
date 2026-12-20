@@ -20,28 +20,49 @@ function optional(value) {
 function entry(value) {
   const item = /** @type {Entry} */ (value);
   const row = item?.comment;
+  const invalidDataMessage = 'Некорректный комментарий.';
   if (
     !row ||
     !['visible', 'hidden', 'author_removed'].includes(item.moderationStatus) ||
     !optional(item.hiddenReason) ||
-    (item.hiddenAt !== null && !date(item.hiddenAt)) ||
+    (item.hiddenAt !== null && !date(item.hiddenAt))
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof row.id !== 'string' ||
     !row.id ||
     !['news', 'update'].includes(row.materialType) ||
     typeof row.materialId !== 'string' ||
-    !row.materialId ||
+    !row.materialId
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     !date(row.createdAt) ||
     !optional(row.rootId) ||
-    !optional(row.replyToCommentId) ||
+    !optional(row.replyToCommentId)
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof row.author?.displayName !== 'string' ||
     !optional(row.author.id) ||
-    typeof row.author.deleted !== 'boolean' ||
+    typeof row.author.deleted !== 'boolean'
+  ) {
+    throw new Error(invalidDataMessage);
+  }
+
+  if (
     typeof row.isPlaceholder !== 'boolean' ||
     !Number.isInteger(row.repliesCount) ||
     row.repliesCount < 0 ||
     !optional(row.text)
   ) {
-    throw new Error('Некорректный комментарий.');
+    throw new Error(invalidDataMessage);
   }
   if (item.moderationStatus === 'author_removed') {
     return {
@@ -97,7 +118,12 @@ export async function list(section, page, status, signal) {
     !Array.isArray(result.items) ||
     !Number.isInteger(result.pageSize) ||
     result.pageSize < 1 ||
-    result.pageSize > 50 ||
+    result.pageSize > 50
+  ) {
+    throw new Error('Некорректная страница.');
+  }
+
+  if (
     result.items.length > result.pageSize ||
     (result.nextPage !== null &&
       (!Number.isInteger(result.nextPage) || result.nextPage <= page))
@@ -157,9 +183,12 @@ export async function apply(action, reason, expiresAt) {
 /** @param {Comment} row @param {number} page @param {AbortSignal} signal */
 export async function contextPage(row, page, signal) {
   const root = row.rootId ?? row.id;
-  const path = row.rootId
-    ? materialPath(row) + '/comments'
-    : 'comments/' + encodeURIComponent(root) + '/replies';
+  let path;
+  if (row.rootId) {
+    path = materialPath(row) + '/comments';
+  } else {
+    path = 'comments/' + encodeURIComponent(root) + '/replies';
+  }
   const result = await read(path + '?page=' + page + '&pageSize=50', signal);
   if (
     result?.page !== page ||
@@ -170,18 +199,20 @@ export async function contextPage(row, page, signal) {
     throw new Error();
   }
   const rows = /** @type {Comment[]} */ (result.items);
-  const matches = rows.filter(
-    (item) =>
+  const matches = rows.filter((item) => {
+    return (
       item?.materialId === row.materialId &&
       item.materialType === row.materialType &&
-      (row.rootId ? item.id === root : item.rootId === root),
-  );
-  const comments = matches.filter(
-    (item) =>
+      (row.rootId ? item.id === root : item.rootId === root)
+    );
+  });
+  const comments = matches.filter((item) => {
+    return (
       item.isPlaceholder === false &&
       typeof item.author?.displayName === 'string' &&
-      typeof item.text === 'string',
-  );
+      typeof item.text === 'string'
+    );
+  });
   const next = /** @type {number|null} */ (result.nextPage);
   return { comments, next: row.rootId && matches.length ? null : next };
 }

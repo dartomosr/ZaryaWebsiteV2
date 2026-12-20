@@ -12,14 +12,13 @@ export function ProfileEditor({ account, done, cancel }) {
   const [remove, setRemove] = useState(false);
   const [error, setError] = useState('');
   const [url, setUrl] = useState('');
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    return () => {
       if (url) {
         URL.revokeObjectURL(url);
       }
-    },
-    [url],
-  );
+    };
+  }, [url]);
   let resetLabel = remove ? 'Вернуть аватар' : 'Удалить аватар';
   if (file || error) {
     resetLabel = 'Сбросить выбор';
@@ -87,7 +86,9 @@ export function ProfileEditor({ account, done, cancel }) {
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
-              onChange={(event) => selectFile(event.currentTarget)}
+              onChange={(event) => {
+                selectFile(event.currentTarget);
+              }}
             />
           </label>
           <small>JPEG, PNG или WebP до 2 МиБ</small>

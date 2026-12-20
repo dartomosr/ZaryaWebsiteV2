@@ -43,12 +43,14 @@ export function NewsContinuation({ id }) {
         >
           <h2 id="publication-related-heading">Другие новости</h2>
           <div className="news-grid news-grid--three">
-            {otherNews.map((item) => (
-              <NewsCard
-                key={item.id}
-                item={item}
-              />
-            ))}
+            {otherNews.map((item) => {
+              return (
+                <NewsCard
+                  key={item.id}
+                  item={item}
+                />
+              );
+            })}
           </div>
         </section>
       )}

@@ -11,7 +11,9 @@ export function useModeration({ section, changes, access: { deny } }) {
   const [response, setResponse] = useState(
     /** @type {{data?:Page,error?:string,revision:number}|null} */ (null),
   );
-  const reload = useCallback(() => setRevision((value) => value + 1), []);
+  const reload = useCallback(() => {
+    setRevision((value) => value + 1);
+  }, []);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -34,13 +36,17 @@ export function useModeration({ section, changes, access: { deny } }) {
           deny();
           return;
         }
-        const message =
-          error instanceof AuthError && error.status === 404
-            ? 'Раздел пока недоступен на сервере.'
-            : 'Не удалось загрузить список.';
+        let message;
+        if (error instanceof AuthError && error.status === 404) {
+          message = 'Раздел пока недоступен на сервере.';
+        } else {
+          message = 'Не удалось загрузить список.';
+        }
         setResponse({ error: message, revision });
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [page, filter, revision, section, deny]);
   useEffect(() => {
     changes?.addEventListener('change', reload);
@@ -56,9 +62,13 @@ export function useModeration({ section, changes, access: { deny } }) {
       return;
     }
     const end = Math.min(
-      ...data.bans.map((ban) =>
-        ban.expiresAt ? Date.parse(ban.expiresAt) : Infinity,
-      ),
+      ...data.bans.map((ban) => {
+        if (ban.expiresAt) {
+          return Date.parse(ban.expiresAt);
+        }
+
+        return Infinity;
+      }),
     );
     if (!Number.isFinite(end)) {
       return;
@@ -67,7 +77,9 @@ export function useModeration({ section, changes, access: { deny } }) {
       reload,
       Math.min(2147483647, Math.max(1000, end - Date.now() + 1)),
     );
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [data, reload]);
   /** @param {number} number @param {string} [value] */
   function navigate(number, value = filter) {

@@ -53,11 +53,11 @@ export function StaffLogin({ auth, mock: mockAuth, access }) {
         close('Сессия истекла. Войдите снова.');
         return;
       }
-      setProblem(
-        reason instanceof AuthError
-          ? reason.message
-          : 'Не удалось продолжить вход. Повторите попытку.',
-      );
+      if (reason instanceof AuthError) {
+        setProblem(reason.message);
+      } else {
+        setProblem('Не удалось продолжить вход. Повторите попытку.');
+      }
     } finally {
       busy.current = false;
       setPending(false);
@@ -83,6 +83,42 @@ export function StaffLogin({ auth, mock: mockAuth, access }) {
       action = 'Коды сохранены';
     }
   }
+
+  function renderLoginFields() {
+    if (mock) {
+      return (
+        <>
+          <label>
+            Тестовый аккаунт
+            <select
+              name="account"
+              defaultValue="admin"
+            >
+              {mock.choices().map((item) => {
+                return (
+                  <option
+                    key={item.id}
+                    value={item.id}
+                  >
+                    {item.label} · @{item.id}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+          <small>{mock.notice}</small>
+        </>
+      );
+    }
+
+    return (
+      <p>
+        Используйте служебную учётную запись Keycloak. Для входа потребуется
+        второй фактор.
+      </p>
+    );
+  }
+
   return (
     <form
       onSubmit={submit}
@@ -92,33 +128,7 @@ export function StaffLogin({ auth, mock: mockAuth, access }) {
       {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
       <fieldset disabled={pending}>
-        {state === 'anonymous' &&
-          (mock ? (
-            <>
-              <label>
-                Тестовый аккаунт
-                <select
-                  name="account"
-                  defaultValue="admin"
-                >
-                  {mock.choices().map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.id}
-                    >
-                      {item.label} · @{item.id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <small>{mock.notice}</small>
-            </>
-          ) : (
-            <p>
-              Используйте служебную учётную запись Keycloak. Для входа
-              потребуется второй фактор.
-            </p>
-          ))}
+        {state === 'anonymous' && renderLoginFields()}
         {state === 'active' && (
           <p>
             У аккаунта @{session?.user?.username} нет доступа к этому разделу.

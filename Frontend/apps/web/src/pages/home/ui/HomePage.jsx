@@ -65,12 +65,14 @@ export default function HomePage() {
             Новости
           </h2>
           <div className="news-grid">
-            {items.map((item) => (
-              <NewsCard
-                key={item.id}
-                item={item}
-              />
-            ))}
+            {items.map((item) => {
+              return (
+                <NewsCard
+                  key={item.id}
+                  item={item}
+                />
+              );
+            })}
           </div>
           {loading && (
             <p

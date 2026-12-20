@@ -75,11 +75,15 @@ export async function getPressKit(signal) {
   const socialUrls = [
     ...new Set(socials.map((src) => readOptionalUrl(src, url))),
   ].filter((src) => src !== null);
-  const pressEmail =
+  let pressEmail;
+  if (
     typeof content.pressEmail === 'string' &&
     /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(content.pressEmail)
-      ? content.pressEmail
-      : null;
+  ) {
+    pressEmail = content.pressEmail;
+  } else {
+    pressEmail = null;
+  }
 
   return {
     description: isText(content.longDescription)

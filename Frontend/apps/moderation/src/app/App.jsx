@@ -8,12 +8,18 @@ import '../styles/global.css';
 /** @param {()=>void} listener */
 function subscribe(listener) {
   window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
+  return () => {
+    window.removeEventListener('hashchange', listener);
+  };
 }
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
-  return name === 'bans' || name === 'access' ? name : 'comments';
+  if (name === 'bans' || name === 'access') {
+    return name;
+  }
+
+  return 'comments';
 }
 /** @param {import('@zarya/ui').StaffProps & {changes?:EventTarget}} props */
 export default function App({ mockAuth, changes }) {
@@ -49,18 +55,20 @@ export default function App({ mockAuth, changes }) {
       mockAuth={mockAuth}
       navigation={navigation}
     >
-      {(access) =>
-        current === 'access' ? (
-          <AccessPage user={access.user} />
-        ) : (
+      {(access) => {
+        if (current === 'access') {
+          return <AccessPage user={access.user} />;
+        }
+
+        return (
           <DiscussionPage
             key={current}
             section={current}
             changes={changes}
             access={access}
           />
-        )
-      }
+        );
+      }}
     </StaffArea>
   );
 }

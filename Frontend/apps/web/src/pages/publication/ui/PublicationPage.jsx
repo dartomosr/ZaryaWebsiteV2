@@ -74,7 +74,9 @@ export function PublicationPage({ collection }) {
             <button
               type="button"
               className="button button--outline"
-              onClick={() => void query.refetch()}
+              onClick={() => {
+                void query.refetch();
+              }}
             >
               Повторить попытку
             </button>

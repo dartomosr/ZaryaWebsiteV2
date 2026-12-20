@@ -16,11 +16,12 @@ export function useMedia(deny) {
   const { data, error, retry } = useDirectory(listMedia, page, deny);
   const items = data?.items ?? [];
   const query = search.trim().toLowerCase();
-  const filtered = items.filter(
-    (item) =>
+  const filtered = items.filter((item) => {
+    return (
       (!format || item.mimeType === format) &&
-      item.fileName.toLowerCase().includes(query),
-  );
+      item.fileName.toLowerCase().includes(query)
+    );
+  });
   const active =
     filtered.find((item) => item.id === selected) ?? uploaded ?? filtered[0];
 

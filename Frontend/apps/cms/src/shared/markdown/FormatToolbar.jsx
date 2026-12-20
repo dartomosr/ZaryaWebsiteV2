@@ -5,17 +5,43 @@ import { EditorIcon } from './EditorIcon.jsx';
 /** @typedef {import('@codemirror/view').EditorView} View */
 /** @type {[import('react').ReactNode,string,(view:View)=>void][]} */
 const tools = [
-  ['H2', 'Заголовок второго уровня', (v) => prefixLines(v, '## ')],
-  ['H3', 'Заголовок третьего уровня', (v) => prefixLines(v, '### ')],
-  ['Ж', 'Полужирный', (v) => surround(v, '**', '**', 'текст')],
-  ['К', 'Курсив', (v) => surround(v, '*', '*', 'текст')],
+  [
+    'H2',
+    'Заголовок второго уровня',
+    (v) => {
+      return prefixLines(v, '## ');
+    },
+  ],
+  [
+    'H3',
+    'Заголовок третьего уровня',
+    (v) => {
+      return prefixLines(v, '### ');
+    },
+  ],
+  [
+    'Ж',
+    'Полужирный',
+    (v) => {
+      return surround(v, '**', '**', 'текст');
+    },
+  ],
+  [
+    'К',
+    'Курсив',
+    (v) => {
+      return surround(v, '*', '*', 'текст');
+    },
+  ],
   [
     <EditorIcon
       name="bullet"
       key="bullet"
     />,
     'Маркированный список',
-    (v) => prefixLines(v, '- '),
+    (v) => {
+      return prefixLines(v, '- ');
+    },
   ],
   [
     <EditorIcon
@@ -23,16 +49,26 @@ const tools = [
       key="numbered"
     />,
     'Нумерованный список',
-    (v) => prefixLines(v, '1. '),
+    (v) => {
+      return prefixLines(v, '1. ');
+    },
   ],
-  ['❝', 'Цитата', (v) => prefixLines(v, '> ')],
+  [
+    '❝',
+    'Цитата',
+    (v) => {
+      return prefixLines(v, '> ');
+    },
+  ],
   [
     <EditorIcon
       name="link"
       key="link"
     />,
     'Вставить ссылку',
-    (v) => surround(v, '[', '](https://)', 'ссылка'),
+    (v) => {
+      return surround(v, '[', '](https://)', 'ссылка');
+    },
   ],
 ];
 
@@ -104,7 +140,9 @@ export function FormatToolbar({ view, keyboard, close }) {
       className="md-floating"
       role="group"
       aria-label="Форматирование текста"
-      onMouseDown={(event) => event.preventDefault()}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) {
           close();
@@ -118,21 +156,23 @@ export function FormatToolbar({ view, keyboard, close }) {
         }
       }}
     >
-      {tools.map(([text, label, action]) => (
-        <button
-          type="button"
-          key={label}
-          title={label}
-          aria-label={label}
-          onClick={() => {
-            action(view);
-            view.focus();
-            close();
-          }}
-        >
-          {text}
-        </button>
-      ))}
+      {tools.map(([text, label, action]) => {
+        return (
+          <button
+            type="button"
+            key={label}
+            title={label}
+            aria-label={label}
+            onClick={() => {
+              action(view);
+              view.focus();
+              close();
+            }}
+          >
+            {text}
+          </button>
+        );
+      })}
     </div>,
     document.body,
   );

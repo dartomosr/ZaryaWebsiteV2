@@ -67,9 +67,9 @@ export function BanDeadline({ hidden }) {
     }
     const grid = event.currentTarget.parentElement;
     setMonth(next);
-    requestAnimationFrame(() =>
-      grid?.querySelectorAll('button')[next.getDate() - 1]?.focus(),
-    );
+    requestAnimationFrame(() => {
+      grid?.querySelectorAll('button')[next.getDate() - 1]?.focus();
+    });
   }
   function close() {
     setOpen(false);
@@ -105,16 +105,20 @@ export function BanDeadline({ hidden }) {
         role="group"
         aria-label="Продолжительность запрета"
       >
-        {Array.from(periods, ([duration, label]) => (
-          <button
-            type="button"
-            key={duration}
-            aria-pressed={hours === duration}
-            onClick={() => preset(duration)}
-          >
-            {label}
-          </button>
-        ))}
+        {Array.from(periods, ([duration, label]) => {
+          return (
+            <button
+              type="button"
+              key={duration}
+              aria-pressed={hours === duration}
+              onClick={() => {
+                preset(duration);
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
       <div className="deadline-fields">
         <div>
@@ -143,11 +147,11 @@ export function BanDeadline({ hidden }) {
             value={time}
             onChange={(event) => {
               const digits = event.target.value.replace(/\D/g, '').slice(0, 4);
-              setTime(
-                digits.length > 2
-                  ? digits.slice(0, 2) + ':' + digits.slice(2)
-                  : digits,
-              );
+              if (digits.length > 2) {
+                setTime(digits.slice(0, 2) + ':' + digits.slice(2));
+              } else {
+                setTime(digits);
+              }
               setHours(0);
             }}
           />
@@ -164,7 +168,9 @@ export function BanDeadline({ hidden }) {
               type="button"
               aria-label="Предыдущий месяц"
               disabled={start <= today}
-              onClick={() => setMonth(new Date(year, index - 1, 1))}
+              onClick={() => {
+                setMonth(new Date(year, index - 1, 1));
+              }}
             >
               ‹
             </button>
@@ -172,7 +178,9 @@ export function BanDeadline({ hidden }) {
             <button
               type="button"
               aria-label="Следующий месяц"
-              onClick={() => setMonth(new Date(year, index + 1, 1))}
+              onClick={() => {
+                setMonth(new Date(year, index + 1, 1));
+              }}
             >
               ›
             </button>
@@ -184,18 +192,22 @@ export function BanDeadline({ hidden }) {
             {Array.from({ length: count }, (_, i) => {
               const current = new Date(year, index, i + 1);
               const key = localDay(current);
+              let placement;
+              if (i === 0) {
+                const mondayBasedDay = (start.getDay() + 6) % 7;
+                placement = { gridColumnStart: mondayBasedDay + 1 };
+              }
+
               return (
                 <button
                   type="button"
                   key={key}
-                  style={
-                    i === 0
-                      ? { gridColumnStart: ((start.getDay() + 6) % 7) + 1 }
-                      : undefined
-                  }
+                  style={placement}
                   aria-label={fullDate.format(current)}
                   tabIndex={i + 1 === tabDay ? 0 : -1}
-                  onKeyDown={(event) => move(event, current)}
+                  onKeyDown={(event) => {
+                    move(event, current);
+                  }}
                   aria-current={key === localDay(today) ? 'date' : undefined}
                   aria-pressed={key === localDay(day)}
                   disabled={key < localDay(today)}

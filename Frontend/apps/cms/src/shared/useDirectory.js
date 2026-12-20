@@ -30,20 +30,26 @@ export function useDirectory(load, key, deny) {
           deny();
           return;
         }
-        const error =
-          reason instanceof AuthError && reason.status === 404
-            ? 'Данные недоступны на сервере.'
-            : 'Не удалось получить данные.';
+        let error;
+        if (reason instanceof AuthError && reason.status === 404) {
+          error = 'Данные недоступны на сервере.';
+        } else {
+          error = 'Не удалось получить данные.';
+        }
         setResponse({ key, revision, error });
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+    };
   }, [load, key, deny, revision]);
   const current =
     response?.key === key && response.revision === revision ? response : null;
   return {
     data: current?.data,
     error: current?.error,
-    retry: () => setRevision((value) => value + 1),
+    retry: () => {
+      setRevision((value) => value + 1);
+    },
     /** @param {T} data */
     update(data) {
       setResponse({ key, revision, data });

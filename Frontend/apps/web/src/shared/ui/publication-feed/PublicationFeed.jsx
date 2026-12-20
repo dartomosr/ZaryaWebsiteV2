@@ -41,6 +41,30 @@ export function PublicationFeed({
     buttonText = 'Повторить попытку';
   }
 
+  function renderLoadAction() {
+    if (actionVariant === 'star') {
+      return (
+        <StarAction
+          onClick={loadMore}
+          disabled={loading}
+        >
+          {buttonText}
+        </StarAction>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        className="button zarya-button"
+        disabled={loading}
+        onClick={loadMore}
+      >
+        {buttonText}
+      </button>
+    );
+  }
+
   return (
     <main
       id="content"
@@ -81,23 +105,7 @@ export function PublicationFeed({
           <div
             className={`publication-feed__actions publication-feed__actions--${actionVariant}`}
           >
-            {actionVariant === 'star' ? (
-              <StarAction
-                onClick={loadMore}
-                disabled={loading}
-              >
-                {buttonText}
-              </StarAction>
-            ) : (
-              <button
-                type="button"
-                className="button zarya-button"
-                disabled={loading}
-                onClick={loadMore}
-              >
-                {buttonText}
-              </button>
-            )}
+            {renderLoadAction()}
           </div>
         )}
         {endMessage && hasItems && !hasMore && !loading && !error && (

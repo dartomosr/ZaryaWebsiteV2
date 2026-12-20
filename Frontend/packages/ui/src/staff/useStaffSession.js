@@ -33,16 +33,18 @@ export function useStaffSession(auth, mock) {
           return;
         }
         setSession(null);
-        setError(
-          reason instanceof AuthError && [401, 403].includes(reason.status)
-            ? 'Доступ отклонён.'
-            : 'Не удалось проверить сессию.',
-        );
+        if (reason instanceof AuthError && [401, 403].includes(reason.status)) {
+          setError('Доступ отклонён.');
+        } else {
+          setError('Не удалось проверить сессию.');
+        }
       });
   }, [auth]);
   useEffect(() => {
     void refresh();
-    return () => pending.current?.abort();
+    return () => {
+      pending.current?.abort();
+    };
   }, [refresh]);
 
   useEffect(() => {

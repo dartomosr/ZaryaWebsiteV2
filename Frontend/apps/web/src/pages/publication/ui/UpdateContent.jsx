@@ -14,15 +14,17 @@ export function UpdateContent({ item, backLink }) {
           src={item.coverUrl}
         />
       )}
-      {item.sections?.map(({ title, markdown }) => (
-        <section
-          key={title}
-          className="publication-page__section"
-        >
-          <h2>{title}</h2>
-          <MarkdownContent>{markdown}</MarkdownContent>
-        </section>
-      ))}
+      {item.sections?.map(({ title, markdown }) => {
+        return (
+          <section
+            key={title}
+            className="publication-page__section"
+          >
+            <h2>{title}</h2>
+            <MarkdownContent>{markdown}</MarkdownContent>
+          </section>
+        );
+      })}
     </>
   );
 }

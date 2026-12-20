@@ -26,7 +26,9 @@ export function Bans({ items, open }) {
                   <th scope="row">
                     <button
                       aria-expanded={expanded}
-                      onClick={() => select(expanded ? '' : userId)}
+                      onClick={() => {
+                        select(expanded ? '' : userId);
+                      }}
                     >
                       <StaffIcon name={expanded ? 'up' : 'down'} />
                       {userId}
@@ -58,7 +60,9 @@ export function Bans({ items, open }) {
                         </div>
                         <button
                           className="outline"
-                          onClick={() => open({ kind: 'remove', item })}
+                          onClick={() => {
+                            open({ kind: 'remove', item });
+                          }}
                         >
                           Снять запрет
                         </button>

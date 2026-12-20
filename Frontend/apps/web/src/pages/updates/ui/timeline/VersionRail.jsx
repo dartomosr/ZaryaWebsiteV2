@@ -92,7 +92,9 @@ export function VersionRail({
               data-aim-id={item.id}
               data-target={aimId === item.id}
               data-reading={active.id === item.id}
-              onClick={() => jump(item.id)}
+              onClick={() => {
+                jump(item.id);
+              }}
             >
               {isBranchMark && <span>{branch}</span>}
               {aimId === item.id && <strong>{label}</strong>}

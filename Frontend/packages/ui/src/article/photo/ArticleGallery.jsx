@@ -16,11 +16,15 @@ export const ArticleGalleryContext = createContext(
 function orderedFrames(photos) {
   // Markdown can mount after the cover. Read the actual article order.
   return [...photos]
-    .sort(([first], [second]) =>
-      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_PRECEDING
-        ? 1
-        : -1,
-    )
+    .sort(([first], [second]) => {
+      if (
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_PRECEDING
+      ) {
+        return 1;
+      }
+
+      return -1;
+    })
     .map(([trigger, photo]) => ({ trigger, photo }));
 }
 
@@ -102,12 +106,14 @@ export function ArticleGallery({ children, allowDownload = false }) {
     }
 
     opener.current = trigger;
-    setView((current) => ({
-      frames,
-      index,
-      direction: 0,
-      session: current.session + 1,
-    }));
+    setView((current) => {
+      return {
+        frames,
+        index,
+        direction: 0,
+        session: current.session + 1,
+      };
+    });
     dialog.current.showModal();
   }, []);
   const gallery = useMemo(() => ({ register, open }), [register, open]);

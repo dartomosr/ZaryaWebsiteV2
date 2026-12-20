@@ -43,7 +43,9 @@ export function useReactions(access, enabled) {
   return useQuery({
     enabled,
     queryKey: ['discussion', path, 'reactions', access.account],
-    queryFn: ({ signal }) => reactions(path, signal),
+    queryFn: ({ signal }) => {
+      return reactions(path, signal);
+    },
     retry: false,
     gcTime: 0,
   });
@@ -51,13 +53,18 @@ export function useReactions(access, enabled) {
 
 /** @param {Access} access @param {Message} [root] */
 export function useThread(access, root) {
-  const path = root
-    ? 'comments/' + encodeURIComponent(root.id) + '/replies'
-    : access.path + '/comments';
+  let path;
+  if (root) {
+    path = 'comments/' + encodeURIComponent(root.id) + '/replies';
+  } else {
+    path = access.path + '/comments';
+  }
   return useInfiniteQuery({
     queryKey: ['discussion', access.path, 'comments', root?.id],
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) => messages(path, pageParam, signal),
+    queryFn: ({ pageParam, signal }) => {
+      return messages(path, pageParam, signal);
+    },
     getNextPageParam: (last) => last.nextPage,
     retry: false,
   });

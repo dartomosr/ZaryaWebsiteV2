@@ -19,7 +19,9 @@ export function NewsEditor(props) {
     );
     link.download = 'news.md';
     link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    setTimeout(() => {
+      URL.revokeObjectURL(link.href);
+    }, 1000);
   }
   return (
     <section className="md-news">
@@ -35,8 +37,12 @@ export function NewsEditor(props) {
       <MarkdownEditor
         deny={props.deny}
         initialText={fields(props.initial?.item).bodyMarkdown}
-        onTitle={(value) => change({ title: value })}
-        onChange={(value) => change({ bodyMarkdown: value })}
+        onTitle={(value) => {
+          change({ title: value });
+        }}
+        onChange={(value) => {
+          change({ bodyMarkdown: value });
+        }}
         download={
           <button
             type="button"
@@ -54,7 +60,9 @@ export function NewsEditor(props) {
             disabled={
               !content.trim() && !form.coverMediaId && !form.summary.trim()
             }
-            onClick={() => setPreview(true)}
+            onClick={() => {
+              setPreview(true);
+            }}
           >
             <EditorIcon name="eye" />
             Предпросмотр
@@ -85,7 +93,9 @@ export function NewsEditor(props) {
           <input
             maxLength={200}
             value={title}
-            onChange={(event) => change({ title: event.target.value })}
+            onChange={(event) => {
+              change({ title: event.target.value });
+            }}
           />
         </label>
       </MarkdownEditor>
@@ -95,7 +105,9 @@ export function NewsEditor(props) {
             form={form}
             id={item?.id ?? 'new'}
             deny={props.deny}
-            close={() => setPreview(false)}
+            close={() => {
+              setPreview(false);
+            }}
           />
         </Suspense>
       )}

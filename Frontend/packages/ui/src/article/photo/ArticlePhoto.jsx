@@ -45,41 +45,50 @@ function ArticlePhotoFigure({ src, alt = '', caption, cover = false }) {
     return null;
   }
 
+  /** @param {import('react').SyntheticEvent<HTMLImageElement>} event */
+  function measureCover({ currentTarget: image }) {
+    setIsWide(image.naturalWidth >= image.naturalHeight * 1.65);
+  }
+
+  function renderPhoto() {
+    if (unavailable) {
+      return (
+        <p className="article-photo__unavailable">{alt || 'Фото недоступно'}</p>
+      );
+    }
+
+    return (
+      <button
+        className="article-photo__trigger"
+        ref={register}
+        type="button"
+        aria-label={alt ? label + ': ' + alt : label}
+        aria-haspopup="dialog"
+        onClick={(event) => {
+          gallery?.open(event.currentTarget);
+        }}
+      >
+        <span className="article-photo__frame">
+          <img
+            src={src}
+            alt={alt}
+            loading={cover ? 'eager' : 'lazy'}
+            onLoad={cover ? measureCover : undefined}
+            onError={() => {
+              setFailed(true);
+            }}
+          />
+        </span>
+      </button>
+    );
+  }
+
   return (
     <figure
       className="article-photo"
       data-wide={cover ? isWide : undefined}
     >
-      {unavailable ? (
-        <p className="article-photo__unavailable">{alt || 'Фото недоступно'}</p>
-      ) : (
-        <button
-          className="article-photo__trigger"
-          ref={register}
-          type="button"
-          aria-label={alt ? label + ': ' + alt : label}
-          aria-haspopup="dialog"
-          onClick={(event) => gallery?.open(event.currentTarget)}
-        >
-          <span className="article-photo__frame">
-            <img
-              src={src}
-              alt={alt}
-              loading={cover ? 'eager' : 'lazy'}
-              onLoad={
-                cover
-                  ? ({ currentTarget: image }) => {
-                      setIsWide(
-                        image.naturalWidth >= image.naturalHeight * 1.65,
-                      );
-                    }
-                  : undefined
-              }
-              onError={() => setFailed(true)}
-            />
-          </span>
-        </button>
-      )}
+      {renderPhoto()}
       {description && <figcaption>{description}</figcaption>}
     </figure>
   );

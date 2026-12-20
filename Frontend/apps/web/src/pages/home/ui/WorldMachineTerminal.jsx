@@ -15,7 +15,9 @@ export default function WorldMachineTerminal() {
         aria-haspopup="dialog"
         aria-labelledby="world-machine-action"
         aria-describedby="world-machine-description"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={() => {
+          dialogRef.current?.showModal();
+        }}
       >
         <span
           className="world-machine-terminal__engraving"
@@ -62,7 +64,9 @@ export default function WorldMachineTerminal() {
         ref={dialogRef}
         className="world-machine-dialog"
         aria-labelledby="world-machine-title"
-        onClose={() => triggerRef.current?.focus({ preventScroll: true })}
+        onClose={() => {
+          triggerRef.current?.focus({ preventScroll: true });
+        }}
       >
         <div className="world-machine-dialog__inner">
           <header className="world-machine-dialog__header">

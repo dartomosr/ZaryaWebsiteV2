@@ -134,9 +134,19 @@ export async function messages(path, page, signal) {
       typeof item.id !== 'string' ||
       typeof item.author?.displayName !== 'string' ||
       (item.author.avatarUrl != null &&
-        typeof item.author.avatarUrl !== 'string') ||
+        typeof item.author.avatarUrl !== 'string')
+    ) {
+      throw new Error();
+    }
+
+    if (
       typeof item.isPlaceholder !== 'boolean' ||
-      (!item.isPlaceholder && typeof item.text !== 'string') ||
+      (!item.isPlaceholder && typeof item.text !== 'string')
+    ) {
+      throw new Error();
+    }
+
+    if (
       !Number.isInteger(item.repliesCount) ||
       !Number.isFinite(Date.parse(item.createdAt))
     ) {

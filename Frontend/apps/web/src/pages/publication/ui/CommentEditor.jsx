@@ -69,7 +69,9 @@ export function CommentEditor({ access, item, edit, close }) {
           maxLength={1000}
           value={text}
           disabled={!access.canWrite || change.isPending}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+          }}
         />
       </label>
       <div className="discussion__actions">

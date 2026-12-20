@@ -57,7 +57,9 @@ export function SiteLayout({
           <Link
             className="brand"
             to="/"
-            onClick={() => setMenuOpen(false)}
+            onClick={() => {
+              setMenuOpen(false);
+            }}
             aria-label={gameTitle + ', главная'}
           >
             <img
@@ -73,7 +75,9 @@ export function SiteLayout({
             type="button"
             aria-expanded={menuOpen}
             aria-controls="main-navigation"
-            onClick={() => setMenuOpen(!menuOpen)}
+            onClick={() => {
+              setMenuOpen(!menuOpen);
+            }}
           >
             {menuOpen ? 'Закрыть меню' : 'Меню'}
           </button>
@@ -82,17 +86,21 @@ export function SiteLayout({
             className={menuOpen ? 'navigation navigation--open' : 'navigation'}
             aria-label="Основная навигация"
           >
-            {navigation.map(({ path, title }) => (
-              <NavLink
-                key={path}
-                className="navigation__link"
-                to={showProfileLink && path === '/login' ? '/profile' : path}
-                end={path === '/'}
-                onClick={() => setMenuOpen(false)}
-              >
-                {showProfileLink && path === '/login' ? 'Профиль' : title}
-              </NavLink>
-            ))}
+            {navigation.map(({ path, title }) => {
+              return (
+                <NavLink
+                  key={path}
+                  className="navigation__link"
+                  to={showProfileLink && path === '/login' ? '/profile' : path}
+                  end={path === '/'}
+                  onClick={() => {
+                    setMenuOpen(false);
+                  }}
+                >
+                  {showProfileLink && path === '/login' ? 'Профиль' : title}
+                </NavLink>
+              );
+            })}
           </nav>
         </div>
       </header>
@@ -111,14 +119,16 @@ export function SiteLayout({
           {(pressEmail || socialUrls.length > 0) && (
             <address className="site-footer__links">
               {pressEmail && <a href={'mailto:' + pressEmail}>{pressEmail}</a>}
-              {socialUrls.map((url) => (
-                <a
-                  key={url}
-                  href={url}
-                >
-                  {new URL(url).hostname}
-                </a>
-              ))}
+              {socialUrls.map((url) => {
+                return (
+                  <a
+                    key={url}
+                    href={url}
+                  >
+                    {new URL(url).hostname}
+                  </a>
+                );
+              })}
             </address>
           )}
         </div>

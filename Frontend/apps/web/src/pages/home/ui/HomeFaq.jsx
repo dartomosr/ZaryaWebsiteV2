@@ -10,7 +10,9 @@ export default function HomeFaq() {
     refetch,
   } = useQuery({
     queryKey: ['faq'],
-    queryFn: ({ signal }) => getFaq(signal),
+    queryFn: ({ signal }) => {
+      return getFaq(signal);
+    },
     staleTime: 60_000,
     retry: false,
     refetchOnWindowFocus: false,
@@ -40,24 +42,28 @@ export default function HomeFaq() {
             type="button"
             className="button button--outline"
             disabled={isFetching}
-            onClick={() => void refetch()}
+            onClick={() => {
+              void refetch();
+            }}
           >
             Повторить загрузку ответов
           </button>
         </div>
       )}
       <div className="home-faq">
-        {items?.map(({ id, question, answerMarkdown }, index) => (
-          <details key={id}>
-            <summary>
-              <span aria-hidden="true">{index + 1}</span>
-              {question}
-            </summary>
-            <div className="home-faq__answer">
-              <MarkdownContent>{answerMarkdown}</MarkdownContent>
-            </div>
-          </details>
-        ))}
+        {items?.map(({ id, question, answerMarkdown }, index) => {
+          return (
+            <details key={id}>
+              <summary>
+                <span aria-hidden="true">{index + 1}</span>
+                {question}
+              </summary>
+              <div className="home-faq__answer">
+                <MarkdownContent>{answerMarkdown}</MarkdownContent>
+              </div>
+            </details>
+          );
+        })}
       </div>
     </section>
   );

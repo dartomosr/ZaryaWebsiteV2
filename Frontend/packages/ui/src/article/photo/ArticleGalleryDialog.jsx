@@ -96,7 +96,9 @@ export function ArticleGalleryDialog({
         className="article-photo-dialog__button article-photo-dialog__close"
         type="button"
         aria-label="Закрыть"
-        onClick={() => dialog.current?.close()}
+        onClick={() => {
+          dialog.current?.close();
+        }}
       >
         <span aria-hidden="true" />
       </button>
@@ -106,7 +108,9 @@ export function ArticleGalleryDialog({
           type="button"
           aria-label="Предыдущий кадр"
           aria-disabled={index === 0}
-          onClick={() => move(-1)}
+          onClick={() => {
+            move(-1);
+          }}
         >
           <span aria-hidden="true" />
         </button>
@@ -163,7 +167,9 @@ export function ArticleGalleryDialog({
           type="button"
           aria-label="Следующий кадр"
           aria-disabled={index === total - 1}
-          onClick={() => move(1)}
+          onClick={() => {
+            move(1);
+          }}
         >
           <span aria-hidden="true" />
         </button>
@@ -190,7 +196,9 @@ function GalleryFrame({ photo, direction, allowDownload }) {
       src={photo.src}
       alt={photo.alt}
       draggable={false}
-      onError={() => setFailed(true)}
+      onError={() => {
+        setFailed(true);
+      }}
     />
   );
   let content = image;
@@ -214,13 +222,10 @@ function GalleryFrame({ photo, direction, allowDownload }) {
       </div>
     );
   }
-  return (
-    <figure
-      className="article-photo-dialog__figure"
-      data-direction={direction}
-    >
-      {content}
-      {allowDownload ? (
+
+  function renderCaption() {
+    if (allowDownload) {
+      return (
         <figcaption className="article-photo-dialog__tools">
           <span>{photo.alt}</span>
           {!failed && (
@@ -247,13 +252,25 @@ function GalleryFrame({ photo, direction, allowDownload }) {
             Скачать
           </a>
         </figcaption>
-      ) : (
-        photo.caption && (
-          <figcaption className="article-photo-dialog__caption">
-            {photo.caption}
-          </figcaption>
-        )
-      )}
+      );
+    }
+
+    return (
+      photo.caption && (
+        <figcaption className="article-photo-dialog__caption">
+          {photo.caption}
+        </figcaption>
+      )
+    );
+  }
+
+  return (
+    <figure
+      className="article-photo-dialog__figure"
+      data-direction={direction}
+    >
+      {content}
+      {renderCaption()}
     </figure>
   );
 }

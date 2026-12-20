@@ -114,10 +114,13 @@ export function insertPhoto(view, url, alt, caption) {
     url.replaceAll('(', '%28').replaceAll(')', '%29') +
     title +
     ')';
-  const leading = before
-    ? '\n'.repeat(2 - (before.match(/\n*$/)?.[0].length ?? 0))
-    : '';
-  const trailing = '\n'.repeat(2 - (after.match(/^\n*/)?.[0].length ?? 0));
+  let leading = '';
+  if (before) {
+    const breaksBefore = before.match(/\n*$/)?.[0].length ?? 0;
+    leading = '\n'.repeat(2 - breaksBefore);
+  }
+  const breaksAfter = after.match(/^\n*/)?.[0].length ?? 0;
+  const trailing = '\n'.repeat(2 - breaksAfter);
   const insert = leading + photo + trailing;
   view.dispatch({
     changes: { from, to, insert },

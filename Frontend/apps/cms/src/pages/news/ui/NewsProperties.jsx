@@ -24,7 +24,9 @@ export function NewsProperties({ form, change, deny }) {
       <button
         type="button"
         className="news-cover"
-        onClick={() => setPicker(true)}
+        onClick={() => {
+          setPicker(true);
+        }}
       >
         {coverMediaId && (
           <Preview
@@ -38,9 +40,13 @@ export function NewsProperties({ form, change, deny }) {
         <>
           <button
             type="button"
-            onClick={() =>
-              change({ coverMediaId: null, coverAlt: '', coverCaption: '' })
-            }
+            onClick={() => {
+              change({
+                coverMediaId: null,
+                coverAlt: '',
+                coverCaption: '',
+              });
+            }}
           >
             Снять обложку
           </button>
@@ -50,16 +56,18 @@ export function NewsProperties({ form, change, deny }) {
               Описание обложки
               <input
                 value={coverAlt}
-                onChange={(event) => change({ coverAlt: event.target.value })}
+                onChange={(event) => {
+                  change({ coverAlt: event.target.value });
+                }}
               />
             </label>
             <label>
               Подпись обложки
               <input
                 value={coverCaption}
-                onChange={(event) =>
-                  change({ coverCaption: event.target.value })
-                }
+                onChange={(event) => {
+                  change({ coverCaption: event.target.value });
+                }}
               />
             </label>
           </details>
@@ -71,7 +79,9 @@ export function NewsProperties({ form, change, deny }) {
           rows={4}
           maxLength={1000}
           value={summary}
-          onChange={(event) => change({ summary: event.target.value })}
+          onChange={(event) => {
+            change({ summary: event.target.value });
+          }}
         />
       </label>
       <small>{summary.length} / 1000</small>
@@ -86,7 +96,9 @@ export function NewsProperties({ form, change, deny }) {
       {picker && (
         <CoverPicker
           deny={deny}
-          close={() => setPicker(false)}
+          close={() => {
+            setPicker(false);
+          }}
           choose={(id) => {
             if (id !== coverMediaId) {
               change({ coverMediaId: id, coverAlt: '', coverCaption: '' });
@@ -104,7 +116,9 @@ function CoverPicker({ deny, close, choose }) {
   useLayoutEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
-    return () => dialog?.close();
+    return () => {
+      dialog?.close();
+    };
   }, []);
   return (
     <dialog
@@ -122,7 +136,9 @@ function CoverPicker({ deny, close, choose }) {
       </button>
       <MediaPicker
         deny={deny}
-        onChoose={(asset) => choose(asset.id)}
+        onChoose={(asset) => {
+          choose(asset.id);
+        }}
       />
     </dialog>
   );

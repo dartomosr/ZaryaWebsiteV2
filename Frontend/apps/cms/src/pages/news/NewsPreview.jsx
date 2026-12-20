@@ -37,9 +37,15 @@ async function loadPhoto(id, signal) {
   const blob = await getPreview(id, signal);
   signal.throwIfAborted();
   const url = URL.createObjectURL(blob);
-  signal.addEventListener('abort', () => URL.revokeObjectURL(url), {
-    once: true,
-  });
+  signal.addEventListener(
+    'abort',
+    () => {
+      URL.revokeObjectURL(url);
+    },
+    {
+      once: true,
+    },
+  );
   return url;
 }
 
@@ -103,21 +109,28 @@ function WithCover(props) {
     props.media,
     props.deny,
   );
+
+  function renderPreviewError() {
+    if (error) {
+      return (
+        <button
+          type="button"
+          className="plain"
+          onClick={retry}
+        >
+          Обложка недоступна. Повторить
+        </button>
+      );
+    }
+
+    return null;
+  }
+
   return (
     <Display
       {...props}
       coverUrl={data}
-      feedback={
-        error ? (
-          <button
-            type="button"
-            className="plain"
-            onClick={retry}
-          >
-            Обложка недоступна. Повторить
-          </button>
-        ) : null
-      }
+      feedback={renderPreviewError()}
     />
   );
 }
@@ -129,8 +142,52 @@ function Display({ form, id, deny, close, coverUrl, feedback }) {
   useLayoutEffect(() => {
     const node = dialog.current;
     node?.showModal();
-    return () => node?.close();
+    return () => {
+      node?.close();
+    };
   }, []);
+
+  function renderPreviewContent() {
+    if (card) {
+      return (
+        <div className="preview-card">
+          <NewsCardView
+            item={{ title, summary, id, coverUrl }}
+            date={<span>Черновик</span>}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className="publication-page publication-page--news">
+        <div className="container publication-page__inner">
+          <article className="publication-page__article">
+            <Deny.Provider value={deny}>
+              <NewsArticle
+                item={{ ...form, coverUrl }}
+                backLink={
+                  <button
+                    type="button"
+                    className="publication-page__back"
+                    onClick={close}
+                  >
+                    <span aria-hidden="true">←</span> К редактору
+                  </button>
+                }
+                publishedDate={<span>Черновик</span>}
+              >
+                {body && (
+                  <PreviewMarkdown articlePhotos>{body}</PreviewMarkdown>
+                )}
+              </NewsArticle>
+            </Deny.Provider>
+          </article>
+        </div>
+      </div>
+    );
+  }
+
   return createPortal(
     <dialog
       ref={dialog}
@@ -146,53 +203,24 @@ function Display({ form, id, deny, close, coverUrl, feedback }) {
         <button
           type="button"
           aria-pressed={!card}
-          onClick={() => setCard(false)}
+          onClick={() => {
+            setCard(false);
+          }}
         >
           Статья
         </button>
         <button
           type="button"
           aria-pressed={card}
-          onClick={() => setCard(true)}
+          onClick={() => {
+            setCard(true);
+          }}
         >
           Карточка
         </button>
       </div>
       {feedback}
-      {card ? (
-        <div className="preview-card">
-          <NewsCardView
-            item={{ title, summary, id, coverUrl }}
-            date={<span>Черновик</span>}
-          />
-        </div>
-      ) : (
-        <div className="publication-page publication-page--news">
-          <div className="container publication-page__inner">
-            <article className="publication-page__article">
-              <Deny.Provider value={deny}>
-                <NewsArticle
-                  item={{ ...form, coverUrl }}
-                  backLink={
-                    <button
-                      type="button"
-                      className="publication-page__back"
-                      onClick={close}
-                    >
-                      <span aria-hidden="true">←</span> К редактору
-                    </button>
-                  }
-                  publishedDate={<span>Черновик</span>}
-                >
-                  {body && (
-                    <PreviewMarkdown articlePhotos>{body}</PreviewMarkdown>
-                  )}
-                </NewsArticle>
-              </Deny.Provider>
-            </article>
-          </div>
-        </div>
-      )}
+      {renderPreviewContent()}
       <button
         type="button"
         className="news-preview-close"

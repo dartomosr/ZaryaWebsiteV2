@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 export function scrollBehavior() {
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    ? 'instant'
-    : 'smooth';
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    return 'instant';
+  }
+
+  return 'smooth';
 }
 
 // Card heights vary. Locate the first bottom below the reading line, then check
@@ -89,10 +91,12 @@ export function useTimelineReading(items, browsing, detailed) {
         frame = window.requestAnimationFrame(measure);
       }
     };
-    const observer =
-      typeof ResizeObserver === 'undefined'
-        ? null
-        : new ResizeObserver(schedule);
+    let observer;
+    if (typeof ResizeObserver === 'undefined') {
+      observer = null;
+    } else {
+      observer = new ResizeObserver(schedule);
+    }
     observer?.observe(timeline);
     timeline.addEventListener('focusin', schedule);
     window.addEventListener('scroll', schedule, { passive: true });
@@ -136,11 +140,17 @@ export function useTimelineReading(items, browsing, detailed) {
       }
     };
     follow();
-    const observer =
-      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
+    let observer;
+    if (typeof ResizeObserver === 'undefined') {
+      observer = null;
+    } else {
+      observer = new ResizeObserver(follow);
+    }
     observer?.observe(scroller);
     observer?.observe(strip);
-    return () => observer?.disconnect();
+    return () => {
+      observer?.disconnect();
+    };
   }, [activeId, browsing, items]);
   return { list, rail, detail, mobile, activeId };
 }

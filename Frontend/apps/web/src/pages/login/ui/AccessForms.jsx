@@ -93,11 +93,13 @@ export function Recovery({ back, done, hint }) {
             );
           } else {
             const status = await accountApi.recoverFactor(token);
-            done(
-              status === 'two_factor_setup_required'
-                ? 'Войдите заново и настройте второй фактор для служебного доступа.'
-                : 'Второй фактор сброшен. Войдите заново.',
-            );
+            if (status === 'two_factor_setup_required') {
+              done(
+                'Войдите заново и настройте второй фактор для служебного доступа.',
+              );
+            } else {
+              done('Второй фактор сброшен. Войдите заново.');
+            }
           }
         }}
       >
@@ -105,7 +107,9 @@ export function Recovery({ back, done, hint }) {
           Что нужно восстановить
           <select
             value={password ? 'password' : 'factor'}
-            onChange={(event) => setPassword(event.target.value === 'password')}
+            onChange={(event) => {
+              setPassword(event.target.value === 'password');
+            }}
           >
             <option value="password">Пароль</option>
             <option value="factor">

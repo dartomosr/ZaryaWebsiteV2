@@ -9,12 +9,14 @@ import './detailed-update.css';
 function UpdateSections({ id }) {
   const { data, isPending, isFetching, refetch } = useUpdateDetails(id);
   if (data) {
-    return data.sections.map(({ title, markdown }) => (
-      <section key={title}>
-        <h3>{title}</h3>
-        <MarkdownContent>{markdown}</MarkdownContent>
-      </section>
-    ));
+    return data.sections.map(({ title, markdown }) => {
+      return (
+        <section key={title}>
+          <h3>{title}</h3>
+          <MarkdownContent>{markdown}</MarkdownContent>
+        </section>
+      );
+    });
   }
   if (isPending || isFetching) {
     return <p>Загружаем изменения…</p>;
@@ -27,7 +29,9 @@ function UpdateSections({ id }) {
       Не удалось загрузить изменения.{' '}
       <button
         type="button"
-        onClick={() => void refetch()}
+        onClick={() => {
+          void refetch();
+        }}
       >
         Повторить
       </button>
@@ -56,7 +60,9 @@ function LazyUpdateSections({ id }) {
       { rootMargin: '480px 0px' },
     );
     observer.observe(container.current);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+    };
   }, [ready]);
 
   return (
@@ -78,7 +84,9 @@ export function DetailedUpdate({ item, onOpen }) {
           <h2>
             <Link
               state={{ fromUpdates: true }}
-              onClick={() => onOpen?.(item.id)}
+              onClick={() => {
+                return onOpen?.(item.id);
+              }}
               to={'/updates/' + encodeURIComponent(item.id)}
             >
               {item.title}

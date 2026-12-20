@@ -10,7 +10,11 @@ const NewsPage = lazy(() => import('../pages/news/index.js'));
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
-  return name === 'media' || /^news(?:\/[^/]+)?$/.test(name) ? name : 'users';
+  if (name === 'media' || /^news(?:\/[^/]+)?$/.test(name)) {
+    return name;
+  }
+
+  return 'users';
 }
 
 /** @param {import('@zarya/ui').StaffProps} props */
@@ -36,14 +40,18 @@ export default function App({ mockAuth }) {
         window.history.replaceState(null, '', event.oldURL);
         return;
       }
-      setLocation((previous) => ({
-        route: next,
-        initial: next,
-        revision: previous.revision + 1,
-      }));
+      setLocation((previous) => {
+        return {
+          route: next,
+          initial: next,
+          revision: previous.revision + 1,
+        };
+      });
     }
     window.addEventListener('hashchange', navigate);
-    return () => window.removeEventListener('hashchange', navigate);
+    return () => {
+      window.removeEventListener('hashchange', navigate);
+    };
   }, [current]);
   const navigation = (
     <>
@@ -103,11 +111,11 @@ export default function App({ mockAuth }) {
             </Suspense>
           );
         }
-        return current === 'media' ? (
-          <MediaPage {...access} />
-        ) : (
-          <UsersPage {...access} />
-        );
+        if (current === 'media') {
+          return <MediaPage {...access} />;
+        }
+
+        return <UsersPage {...access} />;
       }}
     </StaffArea>
   );
