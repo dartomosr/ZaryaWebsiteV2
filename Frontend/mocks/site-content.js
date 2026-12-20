@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw/http';
 import { demoDescription, faqItems } from './content-fixtures.js';
-import { previewSnapshot } from './media.js';
+import { previewSnapshot } from './presskit-archive.js';
 import { publicationResponse } from './publication.js';
 
 /** @param {string} baseUrl @param {string} scenario */

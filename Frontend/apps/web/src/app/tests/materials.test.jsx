@@ -125,3 +125,40 @@ test('просмотр и скачивание кадров выбранной �
   fireEvent(dialog, new Event('close'));
   expect(opener).toHaveFocus();
 });
+
+test('ссылка PressKit ведёт на ZIP опубликованного снимка', async () => {
+  renderWithProviders(<App />, '/materials');
+  const link = await screen.findByRole('link', { name: 'Скачать архив ZIP' });
+  const response = await fetch(link.getAttribute('href') ?? '');
+  expect(response.status).toBe(200);
+  expect(response.headers.get('Content-Type')).toBe('application/zip');
+  expect(response.headers.get('Content-Disposition')).toContain(
+    'Zarya-PressKit.zip',
+  );
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  expect(bytes.byteLength).toBe(Number(response.headers.get('Content-Length')));
+  expect([...bytes.slice(0, 4)]).toEqual([80, 75, 3, 4]);
+});
+
+test.each([null, 'javascript:alert(1)'])(
+  'PressKit без допустимого zipUrl (%s) сохраняет материалы без кнопки архива',
+  async (zipUrl) => {
+    server.use(
+      http.get('http://localhost:3000/api/presskit', () =>
+        HttpResponse.json({
+          content: { longDescription: 'Описание без архива.' },
+          media: [],
+          zipUrl,
+        }),
+      ),
+    );
+    renderWithProviders(<App />, '/materials');
+    await screen.findByText('Описание без архива.');
+    expect(
+      screen.queryByRole('link', { name: 'Скачать архив ZIP' }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Скачать Арт с флагом (PNG)' }),
+    ).toBeVisible();
+  },
+);

@@ -7,12 +7,22 @@ import './staff.css';
 
 /** @typedef {{user:import('@zarya/auth').UserProfile, close:(message?:string)=>void, deny:()=>void,refresh:()=>Promise<void>}} StaffContext */
 /** @typedef {{mockAuth?:import('@zarya/auth').MockAuth}} StaffProps */
-/** @param {StaffProps & {app:'cms'|'moderation',auth:import('@zarya/auth').AuthApi, navigation:import('react').ReactNode, children:(context:StaffContext)=>import('react').ReactNode}} props */
-export function StaffArea({ app, auth, mockAuth, navigation, children }) {
+/** @param {StaffProps & {app:'cms'|'moderation',auth:import('@zarya/auth').AuthApi, requiresUserManagement?:boolean, navigation:import('react').ReactNode, children:(context:StaffContext)=>import('react').ReactNode}} props */
+export function StaffArea({
+  app,
+  auth,
+  mockAuth,
+  navigation,
+  children,
+  requiresUserManagement,
+}) {
   const access = useStaffSession(auth, mockAuth);
   const { session, close, logout, deny, refresh } = access;
   const [collapsed, setCollapsed] = useState(false);
-  const user = session && canAccess(session, app) ? session.user : null;
+  const user =
+    session && canAccess(session, app, requiresUserManagement)
+      ? session.user
+      : null;
   const site =
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');

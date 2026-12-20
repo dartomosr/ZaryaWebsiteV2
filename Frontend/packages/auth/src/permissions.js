@@ -6,8 +6,12 @@ export const roleNames = {
   owner: 'Владелец',
 };
 
-/** @param {import('./api.js').Session} session @param {'cms'|'moderation'} app */
-export function canAccess({ state, user, capabilities, expiresAt }, app) {
+/** @param {import('./api.js').Session} session @param {'cms'|'moderation'} app @param {boolean} [requiresUserManagement] */
+export function canAccess(
+  { state, user, capabilities, expiresAt },
+  app,
+  requiresUserManagement = true,
+) {
   if (state !== 'active' || !user?.emailVerified || !user.twoFactorEnabled) {
     return false;
   }
@@ -18,7 +22,11 @@ export function canAccess({ state, user, capabilities, expiresAt }, app) {
   if (app === 'moderation') {
     return capabilities.canModerate && (admin || user.role === 'moderator');
   }
-  return admin && capabilities.canUseCms && capabilities.canManageUsers;
+  return (
+    admin &&
+    capabilities.canUseCms &&
+    (!requiresUserManagement || capabilities.canManageUsers)
+  );
 }
 
 /** @param {string} actor @param {{role:string,emailVerified:boolean}} target */

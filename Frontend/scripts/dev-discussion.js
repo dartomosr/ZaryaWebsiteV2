@@ -1,4 +1,3 @@
-import { createServer } from 'vite';
 import { initialState } from '../mocks/discussion-state.js';
 
 // Только для двух локальных dev-серверов. Сессии остаются в своих вкладках.
@@ -7,7 +6,7 @@ let version = 0;
 /** @type {Set<import('vite').ViteDevServer>} */
 const servers = new Set();
 /** @type {import('vite').Plugin} */
-const discussion = {
+export const discussion = {
   name: 'zarya-discussion',
   configureServer(server) {
     servers.add(server);
@@ -29,13 +28,3 @@ const discussion = {
     );
   },
 };
-for (const app of ['web', 'moderation']) {
-  const server = await createServer({
-    root: 'apps/' + app,
-    mode: 'mock',
-    define: { 'import.meta.env.VITE_SHARED_DISCUSSION': true },
-    plugins: [discussion],
-  });
-  await server.listen();
-  server.printUrls();
-}

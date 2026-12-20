@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { StaffIcon } from '@zarya/ui';
+import { useDirectory } from '../../useDirectory.js';
+import { formats, kinds, scopes, listReferences } from '../api/media.js';
+import { MediaDialog } from './MediaDialog.jsx';
+import { Preview } from './Preview.jsx';
+
+/** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
+const date = new Intl.DateTimeFormat('ru-RU');
+const size = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+
+/** @param {{asset:MediaAsset,deny:()=>void,onChoose?:(asset:MediaAsset)=>void,onDeleted:()=>void}} props */
+export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
+  const { data, error, retry } = useDirectory(listReferences, asset.id, deny);
+  const [confirm, setConfirm] = useState(false);
+  const [conflict, setConflict] = useState(false);
+  const [copied, setCopied] = useState('');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(asset.url);
+      setCopied('Ссылка скопирована');
+    } catch {
+      setCopied('Скопируйте адрес вручную');
+    }
+  }
+  const bytes = asset.sizeBytes;
+  return (
+    <section
+      className="detail media-details"
+      aria-label="Сведения об изображении"
+    >
+      <h2 className="kicker">
+        Изображение <StaffIcon name="media" />
+      </h2>
+      <div className="media-preview">
+        <Preview
+          id={asset.id}
+          deny={deny}
+          large
+        />
+      </div>
+      <h3>{asset.fileName}</h3>
+      <div className="props">
+        <div>
+          <span>Формат</span>
+          <b>{formats[asset.mimeType]}</b>
+        </div>
+        <div>
+          <span>Размер</span>
+          <b title={bytes + ' байт'}>
+            {bytes < 1024 ? bytes + ' Б' : size.format(bytes / 1024) + ' КБ'}
+          </b>
+        </div>
+        <div>
+          <span>Загружено</span>
+          <b>{date.format(new Date(asset.createdAt))}</b>
+        </div>
+      </div>
+      <div className="media-usage">
+        <b>Использование {data && '· ' + data.length}</b>
+        {conflict && (
+          <p role="alert">Файл уже используется. Удаление отменено.</p>
+        )}
+        {error && (
+          <p role="alert">
+            Не удалось проверить связи.{' '}
+            <button
+              type="button"
+              className="plain"
+              onClick={retry}
+            >
+              Повторить
+            </button>
+          </p>
+        )}
+        {!data && !error && <small>Проверяем связи…</small>}
+        {data?.length === 0 && <small>Связей с материалами нет.</small>}
+        {data && data.length > 0 && (
+          <ul>
+            {data.map(({ kind, scope, resourceId, title }, index) => (
+              <li key={index}>
+                <small>
+                  {kinds[kind]} · {scopes[scope]}
+                </small>
+                {title || 'Без названия'} <small>#{resourceId}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="actions">
+        {onChoose ? (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => onChoose(asset)}
+          >
+            Выбрать изображение
+          </button>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="outline"
+              onClick={copy}
+            >
+              Копировать ссылку
+            </button>
+            {data?.length === 0 && !conflict && (
+              <button
+                type="button"
+                className="plain"
+                onClick={() => setConfirm(true)}
+              >
+                Удалить
+              </button>
+            )}
+            {copied && (
+              <div className="media-copy">
+                <p role="status">{copied}</p>
+                <input
+                  aria-label="Постоянная ссылка"
+                  readOnly
+                  value={asset.url}
+                  onFocus={(event) => event.target.select()}
+                />
+                <small>Публичная ссылка работает после публикации.</small>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+      {confirm && (
+        <MediaDialog
+          target={asset}
+          deny={deny}
+          cancel={() => setConfirm(false)}
+          onDeleted={onDeleted}
+          onConflict={() => {
+            setConfirm(false);
+            setConflict(true);
+            retry();
+          }}
+        />
+      )}
+    </section>
+  );
+}

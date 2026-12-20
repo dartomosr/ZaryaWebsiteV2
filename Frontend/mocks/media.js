@@ -1,3 +1,8 @@
+import {
+  previewSnapshot,
+  archiveHeaders,
+  archiveName,
+} from './presskit-archive.js';
 import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 import { publicationResponse } from './publication.js';
@@ -7,8 +12,6 @@ export const mediaFiles = new Map([
   ['map', 'map.webp'],
   ['mission', 'mission.webp'],
 ]);
-
-export const previewSnapshot = 'zarya-preview';
 
 /** @typedef {(name: string) => Promise<ArrayBuffer | undefined>} LoadMockAsset */
 
@@ -54,18 +57,12 @@ export function mediaHandlers(baseUrl, loadAsset, scenario) {
       if (scenario === 'slow') {
         await delay(1500);
       }
-      const bytes = await loadAsset('zarya-presskit-preview.zip');
+      const bytes = await loadAsset(archiveName);
       if (!bytes) {
         return publicationResponse(scenario, undefined);
       }
       return new HttpResponse(bytes, {
-        headers: {
-          'Content-Type': 'application/zip',
-          'Content-Disposition': 'attachment; filename="Zarya-PressKit.zip"',
-          'Content-Length': String(bytes.byteLength),
-          'Cache-Control': 'public, max-age=31536000, immutable',
-          ETag: '"zarya-preview-v1"',
-        },
+        headers: archiveHeaders(bytes.byteLength),
       });
     },
   );

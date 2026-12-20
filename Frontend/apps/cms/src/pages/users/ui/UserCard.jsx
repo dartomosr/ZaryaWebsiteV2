@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { availableRoles, roleNames } from '@zarya/auth';
 import { StaffIcon, StaffIdentity } from '@zarya/ui';
-import { useDirectory } from '../model/useDirectory.js';
+import { useDirectory } from '../../../shared/useDirectory.js';
 import { getUser } from '../api/directory.js';
 import { UserDialog } from './UserDialog.jsx';
 /** @typedef {import('../api/directory.js').Entry} Entry */

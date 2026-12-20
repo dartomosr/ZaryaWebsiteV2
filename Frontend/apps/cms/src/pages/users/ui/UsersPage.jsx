@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StaffIdentity, StaffIcon } from '@zarya/ui';
 import { roleNames } from '@zarya/auth';
 import { listUsers } from '../api/directory.js';
-import { useDirectory } from '../model/useDirectory.js';
+import { useDirectory } from '../../../shared/useDirectory.js';
 import { UserCard } from './UserCard.jsx';
 import './users.css';
 

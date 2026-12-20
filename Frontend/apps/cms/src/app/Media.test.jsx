@@ -1,0 +1,271 @@
+import { File as NodeFile } from 'node:buffer';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+  waitFor,
+} from '@testing-library/react';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { http, HttpResponse } from 'msw/http';
+import { server } from '../../../../mocks/staff-server.js';
+import {
+  startMockLogin,
+  passChallenge,
+  snapshot,
+} from '../../../../mocks/login-session.js';
+import { loadAsset } from '../../../../mocks/node-assets.js';
+import { MediaPicker } from '../shared/media/index.js';
+import {
+  fileError,
+  getPreview,
+  listMedia,
+  listReferences,
+  maxBytes,
+  removeMedia,
+  uploadMedia,
+} from '../shared/media/api/media.js';
+import App from './App.jsx';
+
+const root = 'http://localhost:3000/api/cms/media';
+const signal = new AbortController().signal;
+const originalURL = URL;
+// В jsdom нет модальных диалогов, а fetch Node ожидает собственную реализацию multipart.
+const form = await new Response('', {
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+}).formData();
+const dialog = HTMLDialogElement.prototype;
+
+beforeEach(() => {
+  Object.assign(dialog, {
+    /** @this {HTMLDialogElement} */
+    showModal() {
+      this.setAttribute('open', '');
+    },
+    /** @this {HTMLDialogElement} */
+    close() {
+      this.removeAttribute('open');
+    },
+  });
+  vi.stubGlobal('FormData', form.constructor);
+  vi.stubGlobal('File', NodeFile);
+  startMockLogin('admin');
+  passChallenge();
+  window.history.replaceState({}, '', '/#media');
+  vi.stubGlobal(
+    'URL',
+    class extends originalURL {
+      static createObjectURL() {
+        return 'blob:test';
+      }
+      static revokeObjectURL() {}
+    },
+  );
+});
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(dialog, 'showModal');
+  Reflect.deleteProperty(dialog, 'close');
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+test.each(['moderator', 'zarya_test'])(
+  'прямой вход %s не открывает медиатеку',
+  async (name) => {
+    startMockLogin(name);
+    passChallenge();
+    const request = vi.spyOn(globalThis, 'fetch');
+    render(<App />);
+    await screen.findByText('Доступ закрыт');
+    expect(request).toHaveBeenCalledTimes(1);
+    await expect(listMedia(1, signal)).rejects.toMatchObject({ status: 403 });
+  },
+);
+
+test('право на медиатеку независимо от управления аккаунтами', async () => {
+  const session = snapshot();
+  session.capabilities.canManageUsers = false;
+  server.use(
+    http.get('http://localhost:3000/api/auth/session', () =>
+      HttpResponse.json(session),
+    ),
+  );
+  render(<App />);
+  await screen.findByText('PressKit · Архив');
+  expect(screen.queryByText('Удалить')).toBeNull();
+  fireEvent.click(screen.getByText('Пользователи'));
+  await screen.findByText('Доступ закрыт');
+});
+
+test.each(['', '/eos/content', '/eos/references'])(
+  'отказ в доступе к media%s закрывает экран',
+  async (path) => {
+    server.use(
+      http.get(root + path, () => new HttpResponse(null, { status: 403 })),
+    );
+    render(<App />);
+    await screen.findByText('Доступ не подтверждён');
+    expect(screen.queryByRole('navigation')).toBeNull();
+  },
+);
+
+test('загрузка, сбой, повтор и пустая медиатека', async () => {
+  server.use(
+    http.get(root, () => new HttpResponse(null, { status: 503 }), {
+      once: true,
+    }),
+    http.get(root, () =>
+      HttpResponse.json({ page: 1, pageSize: 12, nextPage: null, items: [] }),
+    ),
+  );
+  render(<MediaPicker deny={vi.fn()} />);
+  expect(screen.getByText('Загружаем медиатеку…')).toBeVisible();
+  fireEvent.click(await screen.findByText('Повторить'));
+  await screen.findByText('Изображений нет.');
+  expect(screen.queryByText('Удалить')).toBeNull();
+});
+
+test('редактор получает тот же файл и публичный URL без повторной загрузки', async () => {
+  const onChoose = vi.fn();
+  const request = vi.spyOn(globalThis, 'fetch');
+  render(
+    <MediaPicker
+      deny={vi.fn()}
+      onChoose={onChoose}
+    />,
+  );
+  await screen.findByText('PressKit · Архив');
+  fireEvent.click(screen.getByText('PNG'));
+  expect(screen.getByText('На странице нет подходящих файлов.')).toBeVisible();
+  fireEvent.click(screen.getByText('WebP'));
+  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'MAP' } });
+  fireEvent.click(screen.getByText('Выбрать изображение'));
+  expect(onChoose).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: 'map',
+      url: 'http://localhost:3000/api/images/map',
+    }),
+  );
+  expect(
+    request.mock.calls.some(
+      ([url, options]) =>
+        String(url).includes('/api/images/') || options?.method === 'POST',
+    ),
+  ).toBe(false);
+  fireEvent.click(screen.getByText('Далее'));
+  await screen.findByText('Назад');
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+  expect(screen.queryByText('Удалить')).toBeNull();
+});
+
+test('проверяет формат и точную границу размера до запроса', async () => {
+  const request = vi.spyOn(globalThis, 'fetch');
+  const file = new File([new Uint8Array(maxBytes)], 'test.webp', {
+    type: 'image/webp',
+  });
+  expect(fileError(file)).toBe('');
+  await expect(
+    uploadMedia(new File([file, 'x'], 'test.jpg', { type: 'image/jpeg' })),
+  ).rejects.toThrow('5 МБ');
+  await expect(
+    uploadMedia(new File([], 'empty.png', { type: 'image/png' })),
+  ).rejects.toThrow('пуст');
+  await expect(
+    uploadMedia(new File(['x'], 'test.svg', { type: 'image/svg+xml' })),
+  ).rejects.toThrow('JPEG');
+  expect(request).not.toHaveBeenCalled();
+});
+
+test('MSW защищает файл, проверяет CSRF и сохраняет используемые фото', async () => {
+  const data = await listMedia(1, signal);
+  expect(data.nextPage).toBe(2);
+  expect((await listReferences('news-photo-20', signal))[0]).toMatchObject({
+    kind: 'news',
+    scope: 'published',
+  });
+  const response = await fetch(root + '/eos', { method: 'DELETE' });
+  expect(response.status).toBe(403);
+  await expect(removeMedia('eos')).rejects.toMatchObject({ status: 409 });
+  expect((await getPreview('eos', signal)).type).toBe('image/webp');
+  const bytes = await loadAsset('map.webp');
+  if (!bytes) {
+    throw new Error('Нет тестового файла');
+  }
+  const asset = await uploadMedia(
+    new File([bytes], 'copy.webp', { type: 'image/webp' }),
+  );
+  try {
+    expect(asset.sizeBytes).toBe(bytes.byteLength);
+    expect((await fetch(asset.url)).status).toBe(404);
+    expect((await getPreview(asset.id, signal)).size).toBe(asset.sizeBytes);
+    expect(await listReferences(asset.id, signal)).toEqual([]);
+  } finally {
+    await removeMedia(asset.id);
+  }
+  await expect(getPreview(asset.id, signal)).rejects.toMatchObject({
+    status: 404,
+  });
+});
+
+test('отказ 409 оставляет файл и запрашивает новые зависимости', async () => {
+  let requests = 0;
+  const item = {
+    kind: 'news',
+    scope: 'draft',
+    resourceId: 'draft-1',
+    title: '',
+  };
+  server.use(
+    http.get(root + '/eos/references', () =>
+      HttpResponse.json({
+        items: requests++
+          ? [item, { ...item, scope: 'revision', title: 'Сохранённая версия' }]
+          : [],
+      }),
+    ),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByText('Удалить'));
+  const dialog = within(screen.getByRole('dialog'));
+  fireEvent.click(dialog.getByText('Удалить'));
+  await screen.findByText('Новость · Черновик');
+  expect(screen.getByText('Новость · Редакция')).toBeVisible();
+  expect(screen.getByRole('alert')).toHaveTextContent('Удаление отменено');
+  expect(screen.getByRole('button', { name: 'eos.webp' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(screen.queryByText('Удалить')).toBeNull();
+  expect(requests).toBe(2);
+});
+
+test('ошибка загрузки сохраняет файл и блокирует повторную отправку до ответа', async () => {
+  let attempts = 0;
+  server.use(
+    http.post(root, () => {
+      attempts++;
+      return HttpResponse.json(
+        { code: 'INVALID_FILE', message: 'Файл отклонён.' },
+        { status: 422 },
+      );
+    }),
+  );
+  render(<App />);
+  fireEvent.click(await screen.findByText('Загрузить'));
+  const dialog = within(screen.getByRole('dialog'));
+  const input = dialog.getByLabelText('Выбрать файл');
+  const file = new File(['image'], 'copy.png', { type: 'image/png' });
+  fireEvent.change(input, { target: { files: [file] } });
+  const submit = dialog.getByText('Загрузить');
+  expect(submit).toBeDisabled();
+  fireEvent.load(dialog.getByAltText('Предпросмотр загрузки'));
+  fireEvent.click(submit);
+  expect(submit).toBeDisabled();
+  fireEvent.click(submit);
+  await dialog.findByText('Файл отклонён.');
+  expect(dialog.getByText('copy.png')).toBeVisible();
+  expect(attempts).toBe(1);
+  await waitFor(() => expect(submit).toBeEnabled());
+});

@@ -1,0 +1,157 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AuthError, ProfileAccessError } from '@zarya/auth';
+import { fileError, formats, removeMedia, uploadMedia } from '../api/media.js';
+import { BlobImage } from './Preview.jsx';
+
+/** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
+/** @param {{target?:MediaAsset,deny:()=>void,cancel:()=>void,onUploaded?:(asset:MediaAsset)=>void,onDeleted?:()=>void,onConflict?:()=>void}} props */
+export function MediaDialog({
+  target,
+  deny,
+  cancel,
+  onUploaded,
+  onDeleted,
+  onConflict,
+}) {
+  const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
+  const busy = useRef(false);
+  const [pending, setPending] = useState(false);
+  const [file, setFile] = useState(/** @type {File|null} */ (null));
+  const [ready, setReady] = useState(false);
+  const [error, setError] = useState('');
+  const action = target ? 'Удалить' : 'Загрузить';
+  useLayoutEffect(() => {
+    const node = dialog.current;
+    node?.showModal();
+    return () => node?.close();
+  }, []);
+
+  /** @param {File|undefined} next */
+  function chooseFile(next) {
+    const message = next ? fileError(next) : '';
+    setReady(false);
+    setError(message);
+    setFile(!message && next ? next : null);
+  }
+
+  /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
+  async function submit(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    if (busy.current || (!target && (!file || !ready))) {
+      return;
+    }
+    busy.current = true;
+    setPending(true);
+    setError('');
+    try {
+      if (target) {
+        await removeMedia(target.id);
+        onDeleted?.();
+      } else if (file) {
+        const result = await uploadMedia(file);
+        onUploaded?.(result);
+      }
+    } catch (reason) {
+      if (
+        reason instanceof ProfileAccessError ||
+        (reason instanceof AuthError && [401, 403].includes(reason.status))
+      ) {
+        deny();
+      } else if (
+        target &&
+        reason instanceof AuthError &&
+        reason.status === 409
+      ) {
+        onConflict?.();
+      } else {
+        setError(
+          reason instanceof AuthError
+            ? reason.message
+            : 'Нет подтверждения операции. Проверьте медиатеку перед повтором.',
+        );
+      }
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  return createPortal(
+    <dialog
+      ref={dialog}
+      className="media-dialog"
+      aria-labelledby="media-action"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy.current) {
+          cancel();
+        }
+      }}
+    >
+      <form onSubmit={submit}>
+        <h2 id="media-action">
+          {target ? 'Удалить изображение?' : 'Загрузить изображение'}
+        </h2>
+        <p>
+          {target
+            ? target.fileName
+            : 'JPEG, PNG или WebP до 5 МБ. Загрузка не публикует файл.'}
+        </p>
+        <fieldset disabled={pending}>
+          {target ? (
+            <strong>Восстановить файл после удаления нельзя.</strong>
+          ) : (
+            <>
+              <label className="media-file">
+                <span className="outline">Выбрать файл</span>
+                <span>{file?.name ?? 'Файл не выбран'}</span>
+                <input
+                  type="file"
+                  aria-label="Выбрать файл"
+                  accept={Object.keys(formats).join(',')}
+                  onChange={(event) => chooseFile(event.target.files?.[0])}
+                />
+              </label>
+              {file && (
+                <div className="media-preview">
+                  <BlobImage
+                    blob={file}
+                    alt="Предпросмотр загрузки"
+                    onLoad={() => setReady(true)}
+                    onError={() => {
+                      setReady(false);
+                      setFile(null);
+                      setError(
+                        'Не удалось открыть изображение. Выберите другой файл.',
+                      );
+                    }}
+                  />
+                </div>
+              )}
+            </>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="actions">
+            <button
+              type="button"
+              className="outline"
+              onClick={cancel}
+            >
+              Отмена
+            </button>
+            <button
+              type="submit"
+              className="primary"
+              disabled={!target && !ready}
+            >
+              {pending ? 'Отправляем…' : action}
+            </button>
+          </div>
+        </fieldset>
+      </form>
+    </dialog>,
+    document.body,
+  );
+}
