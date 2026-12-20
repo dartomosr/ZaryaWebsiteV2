@@ -7,7 +7,7 @@ import { NewsContent } from './NewsContent.jsx';
 import { UpdateContent } from './UpdateContent.jsx';
 import { NewsContinuation } from './NewsContinuation.jsx';
 import { UpdateContinuation } from './UpdateContinuation.jsx';
-import './publication-page.css';
+import '@zarya/ui/article.css';
 
 /** @param {{ collection: 'news' | 'updates' }} props */
 export function PublicationPage({ collection }) {

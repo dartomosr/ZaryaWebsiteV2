@@ -5,6 +5,7 @@ const proxy = { '/api': { target: 'http://localhost:5257' } };
 export default defineConfig({
   publicDir: '../../packages/ui/public',
   plugins: [react(), msw()],
+  optimizeDeps: { include: ['react-markdown'] },
   server: { host: '127.0.0.1', port: 5174, strictPort: true, proxy },
   preview: { host: '127.0.0.1', port: 6174, strictPort: true, proxy },
   test: {

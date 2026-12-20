@@ -5,8 +5,9 @@ import { fileError, formats, removeMedia, uploadMedia } from '../api/media.js';
 import { BlobImage, MediaPreview } from './Preview.jsx';
 
 /** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
-/** @param {{target?:MediaAsset,deny:()=>void,cancel:()=>void,onUploaded?:(asset:MediaAsset)=>void,onDeleted?:()=>void,onConflict?:()=>void}} props */
+/** @param {{initialFile?:File,target?:MediaAsset,deny:()=>void,cancel:()=>void,onUploaded?:(asset:MediaAsset)=>void,onDeleted?:()=>void,onConflict?:()=>void}} props */
 export function MediaDialog({
+  initialFile,
   target,
   deny,
   cancel,
@@ -17,9 +18,10 @@ export function MediaDialog({
   const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
   const busy = useRef(false);
   const [pending, setPending] = useState(false);
-  const [file, setFile] = useState(/** @type {File|null} */ (null));
+  const initialError = initialFile ? fileError(initialFile) : '';
+  const [file, setFile] = useState(initialError ? null : (initialFile ?? null));
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
   const action = target ? 'Удалить' : 'Загрузить';
   useLayoutEffect(() => {
     const node = dialog.current;

@@ -1,4 +1,4 @@
-import { ArticleGallery, ArticlePhoto } from '../article-photo/index.js';
+import { ArticleGallery, ArticlePhoto } from '@zarya/ui/article';
 import './media-gallery.css';
 
 /** @param {{ items: { src: string, name: string, isLogo?: boolean }[] }} props */

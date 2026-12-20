@@ -5,7 +5,6 @@ export function UpdateContent({ item, backLink }) {
   return (
     <>
       <PublicationHeader
-        isNews={false}
         item={item}
         backLink={backLink}
       />

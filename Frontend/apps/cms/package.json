@@ -12,9 +12,14 @@
     "dev:mock": "vite --mode mock"
   },
   "dependencies": {
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lang-markdown": "6.5.3",
+    "@codemirror/language": "6.13.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
+    "@zarya/auth": "0.1.0",
     "@zarya/ui": "0.1.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "@zarya/auth": "0.1.0"
+    "react-dom": "19.3.1"
   }
 }

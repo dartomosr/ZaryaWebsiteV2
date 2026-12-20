@@ -1,3 +1,4 @@
+@import '@zarya/ui/article-background.css';
 @import '@zarya/ui/typography.css';
 @import '@zarya/ui/controls.css';
 
@@ -14,27 +15,6 @@
   --zarya-paper: #fffaf2;
   --zarya-muted: #c6bfb2;
   --zarya-line: #403b32;
-  --zarya-star-shape: polygon(
-    50% 0%,
-    63% 37%,
-    100% 50%,
-    63% 63%,
-    50% 100%,
-    37% 63%,
-    0% 50%,
-    37% 37%
-  );
-  --zarya-publication-top-glow: radial-gradient(
-      ellipse 66% 128% at 58% -28%,
-      rgb(255 148 45 / 32%),
-      rgb(242 120 27 / 15%) 52%,
-      rgb(231 96 24 / 4.5%) 78%,
-      transparent
-    )
-    center top / 100% clamp(17rem, 26vw, 26rem) no-repeat;
-  --zarya-news-background:
-    var(--zarya-publication-top-glow),
-    linear-gradient(to top, #26182b, #26182b40 13rem, transparent 22rem) #171319;
   --site-header-height: clamp(4.25rem, 5.9vw, 6.25rem);
   --site-min-width: 320px;
   /* Match the width available on a page with a classic scrollbar. */

@@ -1,30 +1,49 @@
-import { useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { StaffArea, StaffItem } from '@zarya/ui';
 import { auth } from '../shared/api.js';
 import { UsersPage } from '../pages/users/index.js';
 import { MediaPage } from '../pages/media/index.js';
 import '../styles/global.css';
 
-/** @param {()=>void} listener */
-function subscribe(listener) {
-  window.addEventListener('hashchange', listener);
-  return () => window.removeEventListener('hashchange', listener);
-}
+const NewsPage = lazy(() => import('../pages/news/index.js'));
+
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
-  return name === 'media' ? 'media' : 'users';
+  return name === 'media' || name === 'news' ? name : 'users';
 }
 
 /** @param {import('@zarya/ui').StaffProps} props */
 export default function App({ mockAuth }) {
-  const current = useSyncExternalStore(subscribe, section);
+  const [current, setCurrent] = useState(section);
+  const unsavedRef = useRef(false);
+  useEffect(() => {
+    /** @param {HashChangeEvent} event */
+    function navigate(event) {
+      const next = section();
+      if (
+        next !== 'news' &&
+        unsavedRef.current &&
+        !window.confirm(
+          'Выйти из редактора? Несохранённый текст будет потерян.',
+        )
+      ) {
+        window.history.replaceState(null, '', event.oldURL);
+        return;
+      }
+      setCurrent(next);
+    }
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
   const navigation = (
     <>
       <div className="group">Содержание</div>
       <StaffItem
         icon="news"
         label="Новости"
+        href="#news"
+        active={current === 'news'}
       />
       <StaffItem
         icon="updates"
@@ -57,13 +76,23 @@ export default function App({ mockAuth }) {
       mockAuth={mockAuth}
       navigation={navigation}
     >
-      {(access) =>
-        current === 'media' ? (
+      {(access) => {
+        if (current === 'news') {
+          return (
+            <Suspense fallback={<p role="status">Загрузка редактора…</p>}>
+              <NewsPage
+                {...access}
+                unsavedRef={unsavedRef}
+              />
+            </Suspense>
+          );
+        }
+        return current === 'media' ? (
           <MediaPage {...access} />
         ) : (
           <UsersPage {...access} />
-        )
-      }
+        );
+      }}
     </StaffArea>
   );
 }

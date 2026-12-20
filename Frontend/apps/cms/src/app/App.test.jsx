@@ -33,6 +33,74 @@ function login(name) {
   startMockLogin(name);
   passChallenge();
 }
+test('отмена перехода из новостей сохраняет ввод и адрес', async () => {
+  login('admin');
+  window.history.replaceState({}, '', '/#news');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  render(<App />);
+  const title = await screen.findByLabelText(
+    'Заголовок',
+    {},
+    { timeout: 4000 },
+  );
+  fireEvent.change(title, { target: { value: 'Тема' } });
+  window.location.hash = 'media';
+  await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+  expect(window.location.hash).toBe('#news');
+  expect(screen.getByLabelText('Заголовок')).toHaveValue('Тема');
+});
+test('форматирование доступно без выделения, отмена и повтор остаются в панели статьи', async () => {
+  login('admin');
+  window.history.replaceState({}, '', '/#news');
+  render(<App />);
+  const field = await screen.findByLabelText(
+    'Текст статьи',
+    {},
+    { timeout: 4000 },
+  );
+  const undo = screen.getByRole('button', { name: 'Отменить' });
+  const redo = screen.getByRole('button', { name: 'Повторить' });
+  expect(undo).toBeDisabled();
+  expect(redo).toBeDisabled();
+  fireEvent.keyDown(field, { altKey: true, key: 'F10' });
+  const bold = screen.getByRole('button', { name: 'Полужирный' });
+  fireEvent.click(bold);
+  expect(field).toHaveTextContent('**текст**');
+  fireEvent.click(undo);
+  expect(field).not.toHaveTextContent('**текст**');
+  fireEvent.click(redo);
+  expect(field).toHaveTextContent('**текст**');
+});
+test('предпросмотр показывает текущий заголовок и возвращает к исходнику', async () => {
+  // В jsdom нет нативного модального режима dialog.
+  Object.assign(HTMLDialogElement.prototype, {
+    /** @this {HTMLDialogElement} */
+    showModal() {
+      this.open = true;
+    },
+    /** @this {HTMLDialogElement} */
+    close() {
+      this.open = false;
+    },
+  });
+  login('admin');
+  window.history.replaceState({}, '', '/#news');
+  render(<App />);
+  const title = await screen.findByLabelText(
+    'Заголовок',
+    {},
+    { timeout: 4000 },
+  );
+  const preview = screen.getByRole('button', { name: 'Предпросмотр' });
+  expect(preview).toBeDisabled();
+  fireEvent.change(title, { target: { value: 'Тест "Заря"' } });
+  fireEvent.click(screen.getByText('Исходник'));
+  fireEvent.click(preview);
+  await screen.findByText('Тест «Заря»');
+  fireEvent.click(screen.getByRole('button', { name: 'Закрыть предпросмотр' }));
+  expect(screen.getByText('Исходник')).toHaveAttribute('aria-pressed', 'true');
+  expect(title).toHaveValue('Тест "Заря"');
+});
 test.each(['moderator', 'zarya_test', 'unverified'])(
   'прямая ссылка для %s не запрашивает каталог',
   async (name) => {

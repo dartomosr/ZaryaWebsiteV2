@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./article": "./src/article/index.js",
+    "./article-background.css": "./src/article/background.css",
+    "./article.css": "./src/article/publication-page.css",
     "./controls.css": "./src/controls.css",
     ".": "./src/index.js",
     "./typography.css": "./src/fonts/typography.css"
@@ -13,6 +16,7 @@
   },
   "dependencies": {
     "@zarya/auth": "0.1.0",
-    "qrcode.react": "4.2.0"
+    "qrcode.react": "4.2.0",
+    "react-markdown": "^10.1.0"
   }
 }
