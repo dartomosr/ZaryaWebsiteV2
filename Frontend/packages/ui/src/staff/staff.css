@@ -1,4 +1,5 @@
 @import '../fonts/typography.css';
+@import '../controls.css';
 * {
   box-sizing: border-box;
 }
@@ -25,12 +26,7 @@ select {
 button {
   cursor: pointer;
 }
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid var(--zarya-amber);
-  outline-offset: 3px;
-}
-button:hover {
+button:where(:enabled):hover {
   color: var(--zarya-amber);
 }
 h1,
@@ -540,5 +536,52 @@ fieldset input:not([type='checkbox']) {
   }
   .props > div {
     flex-wrap: wrap;
+  }
+}
+
+.outline {
+  border-color: #957345;
+  color: #ffd595;
+}
+.outline:enabled:hover {
+  border-color: var(--zarya-amber);
+  background: #392c1c;
+}
+dialog .plain {
+  color: var(--zarya-muted);
+  padding: 10px 4px;
+}
+.plain.danger {
+  color: #ffa792;
+}
+.plain.danger:hover {
+  color: #ffd2c5;
+}
+.primary.danger {
+  background: #ff997e;
+  border-color: #ff997e;
+}
+.primary.danger:hover {
+  background: #ffb49f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  aside {
+    transition: width 0.2s ease-out;
+    overflow-x: clip;
+  }
+  aside:not(.collapsed) nav span {
+    animation: zarya-fade 0.15s 0.1s backwards;
+  }
+  dialog[open],
+  .mod-ban-detail > div,
+  .media-copy,
+  .feedback,
+  .detail {
+    animation: zarya-enter 0.18s ease-out;
+  }
+  dialog[open]::backdrop,
+  .media-preview img,
+  .media-thumb img {
+    animation: zarya-fade 0.18s ease-out;
   }
 }

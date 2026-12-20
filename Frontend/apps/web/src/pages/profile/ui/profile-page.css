@@ -3,12 +3,12 @@
   min-height: 2.75rem;
   border: 0;
   background: transparent;
-  font: 900 1.2rem/1 var(--zarya-font-display);
-  color: var(--accent);
-  text-transform: uppercase;
+  font: 600 1rem/1.3 var(--zarya-font-text);
+  color: var(--account-muted);
   cursor: pointer;
 }
 .profile-page__logout:hover {
+  color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -54,7 +54,7 @@
   align-items: baseline;
 }
 .profile-page__verification {
-  color: var(--accent);
+  color: var(--account-muted);
   font-size: 0.9375rem;
 }
 @media (width < 600px) {
@@ -150,4 +150,12 @@
     gap: 0.65rem;
     flex-wrap: wrap;
   }
+}
+
+.profile-page__security .account-link[aria-expanded='true'] {
+  opacity: 1;
+  color: var(--zarya-paper);
+  text-decoration: underline;
+  text-underline-offset: 0.32em;
+  text-decoration-color: var(--accent);
 }

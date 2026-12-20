@@ -42,6 +42,7 @@ export function ProfileDetails({ account, hint, mock }) {
       <button
         type="button"
         className={style}
+        aria-expanded={panel === next}
         disabled={Boolean(panel)}
         onClick={() => open(next)}
       >

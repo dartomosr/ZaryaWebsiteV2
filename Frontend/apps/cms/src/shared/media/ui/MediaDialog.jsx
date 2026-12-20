@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
 import { fileError, formats, removeMedia, uploadMedia } from '../api/media.js';
-import { BlobImage } from './Preview.jsx';
+import { BlobImage, MediaPreview } from './Preview.jsx';
 
 /** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
 /** @param {{target?:MediaAsset,deny:()=>void,cancel:()=>void,onUploaded?:(asset:MediaAsset)=>void,onDeleted?:()=>void,onConflict?:()=>void}} props */
@@ -115,7 +115,8 @@ export function MediaDialog({
                 />
               </label>
               {file && (
-                <div className="media-preview">
+                <MediaPreview>
+                  {' '}
                   <BlobImage
                     blob={file}
                     alt="Предпросмотр загрузки"
@@ -128,7 +129,7 @@ export function MediaDialog({
                       );
                     }}
                   />
-                </div>
+                </MediaPreview>
               )}
             </>
           )}
@@ -136,14 +137,14 @@ export function MediaDialog({
           <div className="actions">
             <button
               type="button"
-              className="outline"
+              className="plain"
               onClick={cancel}
             >
               Отмена
             </button>
             <button
               type="submit"
-              className="primary"
+              className={target ? 'primary danger' : 'primary'}
               disabled={!target && !ready}
             >
               {pending ? 'Отправляем…' : action}

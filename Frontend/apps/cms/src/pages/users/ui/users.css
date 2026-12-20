@@ -5,8 +5,11 @@
 .mute {
   color: var(--zarya-muted);
 }
-.summary[aria-pressed='true'],
 .summary:hover {
+  background: #292520;
+  color: #fffaf2;
+}
+.summary[aria-pressed='true'] {
   background: #30271e;
   color: #fffaf2;
   box-shadow: inset 3px 0 var(--zarya-amber);

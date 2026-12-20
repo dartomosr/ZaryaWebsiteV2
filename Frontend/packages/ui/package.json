@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./controls.css": "./src/controls.css",
     ".": "./src/index.js",
     "./typography.css": "./src/fonts/typography.css"
   },

@@ -97,7 +97,7 @@ export function Comments({ items, context, open }) {
             )}
             {author.id && !author.deleted && (
               <button
-                className="plain"
+                className="plain danger"
                 onClick={() => {
                   if (author.id) {
                     open({

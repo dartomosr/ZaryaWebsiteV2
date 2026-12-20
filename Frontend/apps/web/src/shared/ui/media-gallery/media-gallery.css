@@ -20,7 +20,7 @@
   background: #211a28;
   border: 1px solid var(--zarya-line);
 }
-.media-gallery li:is(:hover, :focus-within) {
+.media-gallery li:is(:hover, :has(:focus-visible)) {
   border-color: var(--zarya-amber);
 }
 .media-gallery .article-photo,

@@ -217,8 +217,8 @@
   border-radius: 0.6rem;
   padding: 0.9rem 1rem;
 }
-.discussion form:focus-within {
-  border-color: var(--zarya-amber);
+.discussion form:has(textarea:focus) {
+  border-color: #bd9262;
 }
 .discussion label {
   color: var(--zarya-amber);

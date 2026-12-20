@@ -28,10 +28,8 @@
   position: absolute;
   z-index: -2;
   inset: 0;
-  background-color: #120d17;
-  background-image:
-    radial-gradient(ellipse at 92% 38%, #472457, transparent 62%),
-    radial-gradient(ellipse at 7% 85%, #2d1d39, transparent 58%);
+  background-color: var(--viewer-base);
+  background-image: var(--viewer-light);
   opacity: 0.88;
   pointer-events: none;
   content: '';

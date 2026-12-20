@@ -3,7 +3,7 @@ import { StaffIcon } from '@zarya/ui';
 import { useDirectory } from '../../useDirectory.js';
 import { formats, kinds, scopes, listReferences } from '../api/media.js';
 import { MediaDialog } from './MediaDialog.jsx';
-import { Preview } from './Preview.jsx';
+import { Preview, MediaPreview } from './Preview.jsx';
 
 /** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
 const date = new Intl.DateTimeFormat('ru-RU');
@@ -32,13 +32,14 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
       <h2 className="kicker">
         Изображение <StaffIcon name="media" />
       </h2>
-      <div className="media-preview">
+      <MediaPreview>
+        {' '}
         <Preview
           id={asset.id}
           deny={deny}
           large
         />
-      </div>
+      </MediaPreview>
       <h3>{asset.fileName}</h3>
       <div className="props">
         <div>
@@ -109,7 +110,7 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
             {data?.length === 0 && !conflict && (
               <button
                 type="button"
-                className="plain"
+                className="plain danger"
                 onClick={() => setConfirm(true)}
               >
                 Удалить

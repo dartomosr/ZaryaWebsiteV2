@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
+import { BanDeadline } from './BanDeadline.jsx';
 import { apply } from '../api/moderation.js';
 
 const labels = {
@@ -148,16 +149,7 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
                     <option value="permanent">Бессрочный</option>
                   </select>
                 </label>
-                {!permanent && (
-                  <label>
-                    До какого времени (местное время)
-                    <input
-                      required
-                      type="datetime-local"
-                      name="expires"
-                    />
-                  </label>
-                )}
+                <BanDeadline hidden={permanent} />
                 <small>
                   Запрет заменит действующее ограничение. Пользователь сможет
                   читать обсуждения и удалять свои сообщения. Писать, отвечать и
@@ -185,7 +177,11 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
             <div className="actions">
               <button
                 type="submit"
-                className="primary"
+                className={
+                  action.kind === 'ban' || action.kind === 'hide'
+                    ? 'primary danger'
+                    : 'primary'
+                }
               >
                 {pending ? 'Подождите…' : button}
               </button>

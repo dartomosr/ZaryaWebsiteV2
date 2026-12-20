@@ -1,0 +1,111 @@
+:root {
+  --zarya-starfield:
+    radial-gradient(circle at 16% 22%, #f6e6ff80 0.5px, transparent 1.1px),
+    radial-gradient(circle at 59% 71%, #f6e6ff5e 0.5px, transparent 1px),
+    radial-gradient(circle at 79% 42%, #f6e6ff4d 0.5px, transparent 1px),
+    radial-gradient(circle at 32% 67%, #47c3d18c 0.5px, transparent 1.4px);
+  --zarya-starfield-size: 117px 163px, 173px 113px, 83px 131px, 311px 263px;
+
+  --viewer-base: #120d17;
+  --viewer-light:
+    radial-gradient(ellipse at 92% 38%, #472457, transparent 62%),
+    radial-gradient(ellipse at 7% 85%, #2d1d39, transparent 58%);
+}
+:where(select:enabled, input[type='checkbox']:enabled) {
+  cursor: pointer;
+}
+input[type='checkbox'] {
+  accent-color: var(--zarya-amber);
+}
+@supports (appearance: base-select) {
+  select:not([multiple]),
+  select:not([multiple])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple])::picker(select) {
+    background: #211f1c;
+    color: #fffaf2;
+    border: 1px solid #736555;
+    padding: 0.25rem;
+    margin-block: 4px;
+    box-shadow: 0 12px 28px #0006;
+    font: 1rem/1.35 var(--zarya-font-text);
+  }
+  select::picker-icon {
+    color: var(--zarya-amber);
+    align-self: center;
+  }
+  select:open::picker-icon {
+    rotate: 180deg;
+  }
+  select option {
+    padding: 0.6rem 0.8rem;
+    gap: 0.6rem;
+  }
+  select option:checked {
+    color: var(--zarya-amber);
+    background: #342819;
+  }
+  select option:is(:hover, :focus-visible) {
+    background: #453930;
+  }
+}
+@media (forced-colors: none) {
+  /* У текстовых полей активная граница заменяет вторую рамку браузера. */
+  :root
+    :is(.account-form, fieldset)
+    :is(
+      input:not([type='checkbox'], [type='file'], [type='radio']),
+      textarea
+    ):focus {
+    outline: none;
+    border-color: var(--zarya-amber);
+    box-shadow: inset 0 -1px var(--zarya-amber);
+  }
+  :root :is(.search, .mod-filters label):focus-within {
+    border-color: var(--zarya-amber);
+  }
+  :root :is(.search, .mod-filters) input:focus {
+    outline: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes zarya-enter {
+    from {
+      opacity: 0;
+      translate: 0 6px;
+    }
+  }
+  @keyframes zarya-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  :where(
+    button,
+    a,
+    select,
+    input,
+    textarea,
+    .search,
+    .mod-filters label,
+    .discussion form
+  ) {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      border-color 0.16s,
+      box-shadow 0.16s,
+      opacity 0.16s,
+      scale 0.1s;
+  }
+  select::picker-icon {
+    transition: rotate 0.18s;
+  }
+  select::picker(select) {
+    animation: zarya-enter 0.15s ease-out;
+  }
+  :where(button:enabled, .button):active {
+    scale: 0.98;
+  }
+}

@@ -57,3 +57,18 @@
   h1 {
   font-size: clamp(1.35rem, 5.6vw, 4.35rem);
 }
+
+.login-links .account-link:not(:first-child, :hover, :focus-visible) {
+  color: var(--account-muted);
+  font-weight: 600;
+}
+@media (width < 560px) {
+  .login-links {
+    display: grid;
+    justify-items: start;
+    gap: 0;
+  }
+  .login-links button {
+    min-height: 44px;
+  }
+}

@@ -61,3 +61,23 @@ export function Preview({ id, deny, large }) {
     />
   );
 }
+
+/** @param {{children:import('react').ReactNode}} props */
+export function MediaPreview({ children }) {
+  const [light, setLight] = useState(false);
+  return (
+    <>
+      <div className={light ? 'media-preview light' : 'media-preview'}>
+        {children}
+      </div>
+      <button
+        type="button"
+        className="media-light"
+        aria-pressed={light}
+        onClick={() => setLight(!light)}
+      >
+        Светлый фон
+      </button>
+    </>
+  );
+}

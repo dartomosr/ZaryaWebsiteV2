@@ -1,4 +1,5 @@
 @import '@zarya/ui/typography.css';
+@import '@zarya/ui/controls.css';
 
 :root {
   color: #f1eee8;
@@ -13,12 +14,6 @@
   --zarya-paper: #fffaf2;
   --zarya-muted: #c6bfb2;
   --zarya-line: #403b32;
-  --zarya-starfield:
-    radial-gradient(circle at 16% 22%, #f6e6ff80 0.5px, transparent 1.1px),
-    radial-gradient(circle at 59% 71%, #f6e6ff5e 0.5px, transparent 1px),
-    radial-gradient(circle at 79% 42%, #f6e6ff4d 0.5px, transparent 1px),
-    radial-gradient(circle at 32% 67%, #47c3d18c 0.5px, transparent 1.4px);
-  --zarya-starfield-size: 117px 163px, 173px 113px, 83px 131px, 311px 263px;
   --zarya-star-shape: polygon(
     50% 0%,
     63% 37%,
@@ -257,5 +252,21 @@ h2 {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .navigation--open,
+  .updates-topic__menu,
+  .account-form:not(.account-form .account-form),
+  .discussion__replies,
+  .discussion form {
+    animation: zarya-enter 0.18s ease-out;
+  }
+  .media-gallery li {
+    transition:
+      border-color 0.18s,
+      background-color 0.18s;
+    animation: zarya-fade 0.2s ease-out;
   }
 }

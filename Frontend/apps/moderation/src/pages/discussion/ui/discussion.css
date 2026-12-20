@@ -68,7 +68,10 @@ aside a.navitem:hover {
 .mod-list button + button {
   border-top: 1px solid var(--zarya-line);
 }
-.mod-list button:hover,
+.mod-list button:hover {
+  background: #292520;
+  color: #fffaf2;
+}
 .mod-list [aria-pressed='true'],
 .mod-table .selected {
   background: #30271e;
