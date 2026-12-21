@@ -29,6 +29,10 @@
 
 [Предпросмотр](../apps/cms/src/pages/news/NewsPreview.jsx) и публичная новость используют [@zarya/ui/article](../packages/ui/src/article/index.js) и общие стили статьи. NewsArticle выводит заголовок и навигацию внутри галереи. createMarkdown принимает компоненты изображений и ссылок. Сайт использует публичные URL и React Router, CMS подставляет защищённые фото и отключает переходы. Редактор остаётся смонтированным под модальным окном. [Карточка](../packages/ui/src/NewsCardView.jsx) принимает заголовок и дату от приложения. Ссылка React Router остаётся в web.
 
+## Редактор обновлений
+
+[Форма выпуска](../apps/cms/src/pages/updates/UpdatesPage.jsx) по `#updates/new` хранит данные в памяти. [Модель](../apps/cms/src/pages/updates/model.js) задаёт порядок и проверку разделов. Общий [MarkdownEditor](../apps/cms/src/shared/markdown/MarkdownEditor.jsx) создаёт по одному экземпляру CodeMirror на раздел и направляет команды в активный. Сворачивание сохраняет экземпляр и его историю. Новости и обновления используют общий [выбор обложки](../apps/cms/src/shared/media/ui/PickerDialog.jsx) и [защищённый вывод фото](../apps/cms/src/shared/markdown/PreviewMarkdown.jsx).
+
 ## Медиатека и PressKit
 
 [Страница медиатеки](../apps/cms/src/pages/media/ui/MediaPage.jsx) открывается по `#media`. [MediaPicker](../apps/cms/src/shared/media/index.js) без `onChoose` даёт скопировать ссылку и удалить свободный файл. При передаче `onChoose(asset)` компонент возвращает редактору выбранный `MediaAsset` без повторной загрузки и скрывает удаление. Для обложки используйте `id`, для Markdown постоянный `url`. В обоих режимах передавайте `deny` из StaffArea.

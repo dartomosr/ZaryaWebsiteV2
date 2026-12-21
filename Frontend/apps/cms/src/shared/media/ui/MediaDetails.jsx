@@ -9,8 +9,8 @@ import { Preview, MediaPreview } from './Preview.jsx';
 const date = new Intl.DateTimeFormat('ru-RU');
 const size = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
-/** @param {{asset:MediaAsset,deny:()=>void,onChoose?:(asset:MediaAsset)=>void,onDeleted:()=>void}} props */
-export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
+/** @param {{asset:MediaAsset,deny:()=>void,selecting:boolean,onDeleted:()=>void}} props */
+export function MediaDetails({ asset, deny, selecting, onDeleted }) {
   const { data, error, retry } = useDirectory(listReferences, asset.id, deny);
   const [confirm, setConfirm] = useState(false);
   const [conflict, setConflict] = useState(false);
@@ -26,20 +26,6 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
   const bytes = asset.sizeBytes;
 
   function renderMediaActions() {
-    if (onChoose) {
-      return (
-        <button
-          type="button"
-          className="primary"
-          onClick={() => {
-            return onChoose(asset);
-          }}
-        >
-          Выбрать изображение
-        </button>
-      );
-    }
-
     return (
       <>
         <button
@@ -145,7 +131,7 @@ export function MediaDetails({ asset, deny, onChoose, onDeleted }) {
           </ul>
         )}
       </div>
-      <div className="actions">{renderMediaActions()}</div>
+      {!selecting && <div className="actions">{renderMediaActions()}</div>}
       {confirm && (
         <MediaDialog
           target={asset}

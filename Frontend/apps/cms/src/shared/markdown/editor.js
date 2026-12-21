@@ -20,8 +20,8 @@ export function visualMode(deny) {
 }
 export const sourceMode = syntaxHighlighting(defaultHighlightStyle);
 
-/** @param {HTMLElement} parent @param {string} doc @param {(text:string)=>void} onChange @param {()=>void} deny @param {(update:import("@codemirror/view").ViewUpdate)=>void} [onUpdate] */
-export function createEditor(parent, doc, onChange, deny, onUpdate) {
+/** @param {HTMLElement} parent @param {string} doc @param {(text:string)=>void} onChange @param {()=>void} deny @param {(update:import("@codemirror/view").ViewUpdate)=>void} [onUpdate] @param {string} [label] */
+export function createEditor(parent, doc, onChange, deny, onUpdate, label) {
   return new EditorView({
     parent,
     doc,
@@ -29,10 +29,12 @@ export function createEditor(parent, doc, onChange, deny, onUpdate) {
       EditorState.tabSize.of(2),
       EditorView.lineWrapping,
       EditorView.contentAttributes.of({
-        'aria-label': 'Текст статьи',
+        'aria-label': label ?? 'Текст статьи',
         spellcheck: 'true',
       }),
-      placeholder('Начните писать или импортируйте Markdown…'),
+      placeholder(
+        label ? 'Начните писать…' : 'Начните писать или импортируйте Markdown…',
+      ),
       history(),
       mode.of(visualMode(deny)),
       markdown({ base: commonmarkLanguage, addKeymap: false }),

@@ -16,7 +16,7 @@ import {
   snapshot,
 } from '../../../../mocks/login-session.js';
 import { loadAsset } from '../../../../mocks/node-assets.js';
-import { MediaPicker } from '../shared/media/index.js';
+import { PickerDialog, MediaPicker } from '../shared/media/index.js';
 import {
   fileError,
   getPreview,
@@ -328,4 +328,34 @@ test('прежнее изображение доступно до замены, 
     expect.objectContaining({ scope: 'revision' }),
   ]);
   await expect(removeMedia(file.id)).rejects.toMatchObject({ status: 409 });
+});
+
+test('окно выбора позволяет отменить действие и подтвердить файл независимо от панели сведений', async () => {
+  const close = vi.fn();
+  const choose = vi.fn();
+  render(
+    <PickerDialog
+      label="Обложка обновления"
+      deny={vi.fn()}
+      close={close}
+      choose={choose}
+    />,
+  );
+  const modal = screen.getByRole('dialog', { name: 'Обложка обновления' });
+  const tools = within(modal);
+  const confirm = tools.getByRole('button', { name: 'Выбрать изображение' });
+  expect(confirm).toBeDisabled();
+  fireEvent.click(await tools.findByRole('button', { name: 'map.webp' }));
+  expect(confirm).toBeEnabled();
+  expect(confirm.closest('.media-content')).toBeNull();
+  fireEvent.click(tools.getByText('Светлый фон'));
+  expect(modal.querySelector('.media-preview')).toHaveClass('light');
+  fireEvent.click(tools.getByRole('button', { name: 'Закрыть' }));
+  fireEvent.click(tools.getByRole('button', { name: 'Отмена' }));
+  fireEvent(modal, new Event('cancel'));
+  fireEvent.click(modal, { clientX: 20, clientY: 20 });
+  expect(close).toHaveBeenCalledTimes(4);
+  expect(choose).not.toHaveBeenCalled();
+  fireEvent.click(confirm);
+  expect(choose).toHaveBeenCalledWith(expect.objectContaining({ id: 'map' }));
 });

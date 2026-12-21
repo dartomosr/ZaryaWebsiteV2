@@ -1,93 +1,16 @@
-import {
-  createContext,
-  useContext,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { NewsCardView } from '@zarya/ui/news-card';
 import { createPortal } from 'react-dom';
-import { ArticlePhoto, createMarkdown, NewsArticle } from '@zarya/ui/article';
-import { getPreview } from '../../shared/media/index.js';
-import { mediaId } from '../../shared/markdown/index.js';
+import { NewsArticle } from '@zarya/ui/article';
+import {
+  Deny,
+  loadPhoto,
+  PreviewMarkdown,
+} from '../../shared/markdown/PreviewMarkdown.jsx';
 import { useDirectory } from '../../shared/useDirectory.js';
 import '@zarya/ui/article-background.css';
 import '@zarya/ui/article.css';
-import './preview.css';
-
-const Deny = createContext(/** @type {()=>void} */ (() => {}));
-
-/** @param {import('@zarya/ui/article').ArticleImageProps} props */
-function PreviewImage(props) {
-  const id = props.src && mediaId(props.src);
-  if (!id) {
-    return <span>{props.alt || 'Фото недоступно'}</span>;
-  }
-  return (
-    <ProtectedImage
-      key={id}
-      id={id}
-      {...props}
-    />
-  );
-}
-
-/** @param {string} id @param {AbortSignal} signal */
-async function loadPhoto(id, signal) {
-  const blob = await getPreview(id, signal);
-  signal.throwIfAborted();
-  const url = URL.createObjectURL(blob);
-  signal.addEventListener(
-    'abort',
-    () => {
-      URL.revokeObjectURL(url);
-    },
-    {
-      once: true,
-    },
-  );
-  return url;
-}
-
-/** @param {import('@zarya/ui/article').ArticleImageProps & {id:string}} props */
-function ProtectedImage({ id, alt, title, standalone }) {
-  const deny = useContext(Deny);
-  const { data: url, error, retry } = useDirectory(loadPhoto, id, deny);
-  if (error) {
-    return (
-      <button
-        type="button"
-        className="plain"
-        onClick={retry}
-      >
-        Фото недоступно. Повторить
-      </button>
-    );
-  }
-  if (!url) {
-    return <span role="status">Загрузка фото…</span>;
-  }
-  if (standalone) {
-    return (
-      <ArticlePhoto
-        src={url}
-        alt={alt}
-        caption={title}
-      />
-    );
-  }
-  return (
-    <img
-      src={url}
-      alt={alt}
-      title={title}
-    />
-  );
-}
-
-const PreviewMarkdown = createMarkdown(PreviewImage, ({ children, title }) => (
-  <a title={title}>{children}</a>
-));
+import '../../shared/markdown/preview.css';
 
 /** @typedef {{form:import('./api/news.js').Fields,id:string,deny:()=>void,close:()=>void}} Props */
 /** @param {Props} props */

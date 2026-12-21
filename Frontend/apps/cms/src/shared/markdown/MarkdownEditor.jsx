@@ -2,17 +2,19 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { FormatToolbar } from './FormatToolbar.jsx';
 import { EditorIcon } from './EditorIcon.jsx';
 import { undo, redo, undoDepth, redoDepth } from '@codemirror/commands';
-import { MediaDialog, MediaPicker } from '../media/index.js';
+import { MediaDialog, PickerDialog } from '../media/index.js';
 import { insertPhoto, replaceArticle, splitArticle } from './commands.js';
 import { createEditor, mode, sourceMode, visualMode } from './editor.js';
 import './markdown.css';
 
 /** @typedef {import('@codemirror/view').EditorView} View */
 /** @typedef {import('../media/index.js').MediaAsset} Asset */
-/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string,deny:()=>void,onChange:(text:string)=>void,onTitle?:(title:string)=>void}} Props */
+/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string,deny:()=>void,sections?:string[],renderSection?:(index:number,field:import("react").ReactElement)=>import("react").ReactNode,onChange:(text:string,index:number)=>void,onTitle?:(title:string)=>void}} Props */
 
 /** @param {Props} props */
 export function MarkdownEditor({
+  sections,
+  renderSection,
   children,
   preview,
   download,
@@ -23,7 +25,8 @@ export function MarkdownEditor({
   onChange,
   onTitle,
 }) {
-  const host = useRef(/** @type {HTMLDivElement|null} */ (null));
+  const hosts = useRef(/** @type {(HTMLDivElement|null)[]} */ ([]));
+  const views = useRef(/** @type {View[]} */ ([]));
   const editor = useRef(/** @type {View|null} */ (null));
   const callbacks = useRef({ deny, onChange });
   const [history, setHistory] = useState({ undo: false, redo: false });
@@ -39,52 +42,84 @@ export function MarkdownEditor({
     callbacks.current = { deny, onChange };
   }, [deny, onChange]);
   useLayoutEffect(() => {
-    if (!host.current) {
-      return;
-    }
-    const view = createEditor(
-      host.current,
-      initialText,
-      (text) => {
-        callbacks.current.onChange(text);
-      },
-      () => {
-        callbacks.current.deny();
-      },
-      (update) => {
-        if (update.docChanged) {
-          setHistory({
-            undo: undoDepth(update.state) > 0,
-            redo: redoDepth(update.state) > 0,
-          });
-        }
-        if (update.selectionSet || update.docChanged) {
-          const selected = !update.state.selection.main.empty;
-          if (selected && update.view.hasFocus) {
-            setToolbar({ view: update.view, keyboard: false });
-          } else {
-            setToolbar(null);
+    views.current = hosts.current.map((host, index) => {
+      if (!host) {
+        throw new Error('Нет поля редактора');
+      }
+
+      const view = createEditor(
+        host,
+        initialText,
+        (text) => {
+          callbacks.current.onChange(text, index);
+        },
+        () => {
+          callbacks.current.deny();
+        },
+        (update) => {
+          if (editor.current !== update.view) {
+            return;
           }
-        }
-      },
-    );
-    editor.current = view;
+          if (update.docChanged) {
+            setHistory({
+              undo: undoDepth(update.state) > 0,
+              redo: redoDepth(update.state) > 0,
+            });
+          }
+          if (update.selectionSet || update.docChanged) {
+            const selected = !update.state.selection.main.empty;
+            if (selected && update.view.hasFocus) {
+              setToolbar({ view: update.view, keyboard: false });
+            } else {
+              setToolbar(null);
+            }
+          }
+        },
+        sections?.[index],
+      );
+      return view;
+    });
+    editor.current = views.current[0];
     return () => {
-      view.destroy();
+      for (const view of views.current) {
+        view.destroy();
+      }
+      views.current = [];
       editor.current = null;
     };
-  }, [initialText]);
+  }, [initialText, sections]);
+
+  /** @param {number} index */
+  function activate(index) {
+    const view = views.current[index];
+    if (view && view !== editor.current) {
+      editor.current = view;
+      setToolbar(null);
+      setHistory({
+        undo: undoDepth(view.state) > 0,
+        redo: redoDepth(view.state) > 0,
+      });
+    }
+  }
+  function reveal() {
+    const view = editor.current;
+    const details = view?.dom.closest('details');
+    if (details) {
+      details.open = true;
+    }
+    return view;
+  }
 
   /** @param {(v:View)=>void} action */
   function run(action) {
-    const view = editor.current;
+    const view = reveal();
     if (view) {
       action(view);
       view.focus();
     }
   }
   function format() {
-    const view = editor.current;
+    const view = reveal();
     if (view) {
       view.focus();
       view.dispatch({ scrollIntoView: true });
@@ -94,7 +129,7 @@ export function MarkdownEditor({
   /** @param {boolean} next */
   function switchMode(next) {
     setSource(next);
-    run((v) => {
+    for (const v of views.current) {
       let extension;
       if (next) {
         extension = sourceMode;
@@ -104,11 +139,14 @@ export function MarkdownEditor({
         });
       }
       v.dispatch({ effects: mode.reconfigure(extension) });
-    });
+    }
+    if (!sections) {
+      editor.current?.focus();
+    }
   }
   /** @param {File} input */
   async function load(input) {
-    const view = editor.current;
+    const view = reveal();
     if (!view) {
       return;
     }
@@ -154,6 +192,63 @@ export function MarkdownEditor({
       setError('Не удалось прочитать файл Markdown.');
     }
   }
+  const fields = (sections ?? ['']).map((_, index) => {
+    return (
+      <div
+        className={source ? 'md-source' : 'md-live'}
+        ref={(node) => {
+          hosts.current[index] = node;
+        }}
+        onFocusCapture={() => activate(index)}
+        onKeyDownCapture={(event) => {
+          if (event.altKey && event.key === 'F10') {
+            event.preventDefault();
+            format();
+          }
+          if (event.key === 'Escape' && toolbar) {
+            event.preventDefault();
+            setToolbar(null);
+          }
+        }}
+        onBlur={(event) => {
+          if (!event.relatedTarget?.closest('.md-floating')) {
+            setToolbar(null);
+          }
+        }}
+        onPasteCapture={(event) => {
+          const image = event.clipboardData.files[0];
+          if (image?.type.startsWith('image/')) {
+            event.preventDefault();
+            event.stopPropagation();
+            setUpload(image);
+          }
+        }}
+        onDragOverCapture={(event) => {
+          if (event.dataTransfer.types.includes('Files')) {
+            event.preventDefault();
+          }
+        }}
+        onDropCapture={(event) => {
+          const image = event.dataTransfer.files[0];
+          if (!image) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          activate(index);
+          const view = views.current[index];
+          const anchor = view?.posAtCoords({
+            x: event.clientX,
+            y: event.clientY,
+          });
+          if (anchor != null) {
+            view?.dispatch({ selection: { anchor } });
+          }
+          setUpload(image);
+        }}
+      />
+    );
+  });
   return (
     <div className="md-editor">
       <div
@@ -163,7 +258,7 @@ export function MarkdownEditor({
       >
         <div className="md-tools">
           <div className="md-actions-head">
-            <span>Статья</span>
+            <span>{sections ? 'Выпуск' : 'Статья'}</span>
             <button
               type="button"
               title="Отменить (Ctrl+Z)"
@@ -229,90 +324,46 @@ export function MarkdownEditor({
             </button>
           </div>
           {properties}
-          <details className="md-files">
-            <summary>
-              Импорт и экспорт
-              <EditorIcon name="chevron" />
-            </summary>
-            <button
-              type="button"
-              onClick={() => {
-                file.current?.click();
-              }}
-            >
-              <EditorIcon name="import" />
-              Импорт .md
-            </button>
-            <input
-              hidden
-              ref={file}
-              type="file"
-              accept=".md,.markdown,text/markdown"
-              onChange={(event) => {
-                const selected = event.target.files?.[0];
-                event.target.value = '';
-                if (selected) {
-                  void load(selected);
-                }
-              }}
-            />
-            {download}
-          </details>
+          {!sections && (
+            <details className="md-files">
+              <summary>
+                Импорт и экспорт
+                <EditorIcon name="chevron" />
+              </summary>
+              <button
+                type="button"
+                onClick={() => {
+                  file.current?.click();
+                }}
+              >
+                <EditorIcon name="import" />
+                Импорт .md
+              </button>
+              <input
+                hidden
+                ref={file}
+                type="file"
+                accept=".md,.markdown,text/markdown"
+                onChange={(event) => {
+                  const selected = event.target.files?.[0];
+                  event.target.value = '';
+                  if (selected) {
+                    void load(selected);
+                  }
+                }}
+              />
+              {download}
+            </details>
+          )}
           {error && <p role="alert">{error}</p>}
         </div>
         {hint}
       </div>
       <div className="md-document">
         {children}
-        <div
-          className={source ? 'md-source' : 'md-live'}
-          ref={host}
-          onKeyDownCapture={(event) => {
-            if (event.altKey && event.key === 'F10') {
-              event.preventDefault();
-              format();
-            }
-            if (event.key === 'Escape' && toolbar) {
-              event.preventDefault();
-              setToolbar(null);
-            }
-          }}
-          onBlur={(event) => {
-            if (!event.relatedTarget?.closest('.md-floating')) {
-              setToolbar(null);
-            }
-          }}
-          onPasteCapture={(event) => {
-            const image = event.clipboardData.files[0];
-            if (image?.type.startsWith('image/')) {
-              event.preventDefault();
-              event.stopPropagation();
-              setUpload(image);
-            }
-          }}
-          onDragOverCapture={(event) => {
-            if (event.dataTransfer.types.includes('Files')) {
-              event.preventDefault();
-            }
-          }}
-          onDropCapture={(event) => {
-            const image = event.dataTransfer.files[0];
-            if (!image) {
-              return;
-            }
-            event.preventDefault();
-            event.stopPropagation();
-            const view = editor.current;
-            const anchor = view?.posAtCoords({
-              x: event.clientX,
-              y: event.clientY,
-            });
-            if (anchor != null) {
-              view?.dispatch({ selection: { anchor } });
-            }
-            setUpload(image);
-          }}
-        />
+        {sections && renderSection
+          ? fields.map((field, index) => renderSection(index, field))
+          : fields[0]}
       </div>
       {toolbar && (
         <FormatToolbar
@@ -356,21 +407,17 @@ export function MarkdownEditor({
 
 /** @param {{initialAsset:Asset|null,deny:()=>void,close:()=>void,insert:(asset:Asset,alt:string,caption:string)=>void}} props */
 function PhotoDialog({ initialAsset, deny, close, insert }) {
-  const ref = useRef(/** @type {HTMLDialogElement|null} */ (null));
   const [asset, setAsset] = useState(initialAsset);
   const [alt, setAlt] = useState('');
   const [caption, setCaption] = useState('');
-  useLayoutEffect(() => {
-    const node = ref.current;
-    node?.showModal();
-    return () => {
-      node?.close();
-    };
-  }, []);
-
-  function renderPhotoForm() {
-    if (asset) {
-      return (
+  return (
+    <PickerDialog
+      label="Вставка фото"
+      close={close}
+      deny={deny}
+      choose={setAsset}
+    >
+      {asset && (
         <div className="md-fields">
           <h2>{asset.fileName}</h2>
           <label>
@@ -411,32 +458,7 @@ function PhotoDialog({ initialAsset, deny, close, insert }) {
             Вставить фото
           </button>
         </div>
-      );
-    }
-
-    return (
-      <MediaPicker
-        deny={deny}
-        onChoose={setAsset}
-      />
-    );
-  }
-
-  return (
-    <dialog
-      ref={ref}
-      className="md-dialog"
-      aria-label="Вставка фото"
-      onCancel={close}
-    >
-      <button
-        className="plain"
-        type="button"
-        onClick={close}
-      >
-        Закрыть
-      </button>
-      {renderPhotoForm()}
-    </dialog>
+      )}
+    </PickerDialog>
   );
 }

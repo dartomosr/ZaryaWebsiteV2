@@ -7,10 +7,15 @@ import '../styles/global.css';
 
 const NewsPage = lazy(() => import('../pages/news/index.js'));
 
+const UpdatesPage = lazy(() => import('../pages/updates/index.js'));
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
-  if (name === 'media' || /^news(?:\/[^/]+)?$/.test(name)) {
+  if (
+    name === 'updates/new' ||
+    name === 'media' ||
+    /^news(?:\/[^/]+)?$/.test(name)
+  ) {
     return name;
   }
 
@@ -65,6 +70,8 @@ export default function App({ mockAuth }) {
       <StaffItem
         icon="updates"
         label="Обновления"
+        href="#updates/new"
+        active={current === 'updates/new'}
       />
       <StaffItem
         icon="media"
@@ -106,6 +113,16 @@ export default function App({ mockAuth }) {
                   window.history.replaceState(null, '', '#' + route);
                   setLocation((previous) => ({ ...previous, route }));
                 }}
+                unsavedRef={unsavedRef}
+              />
+            </Suspense>
+          );
+        }
+        if (current === 'updates/new') {
+          return (
+            <Suspense fallback={<p role="status">Загрузка редактора…</p>}>
+              <UpdatesPage
+                deny={access.deny}
                 unsavedRef={unsavedRef}
               />
             </Suspense>

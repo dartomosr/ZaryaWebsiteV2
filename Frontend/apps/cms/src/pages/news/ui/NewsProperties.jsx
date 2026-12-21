@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { MediaPicker, Preview } from '../../../shared/media/index.js';
+import { useState } from 'react';
+import { PickerDialog, Preview } from '../../../shared/media/index.js';
 import { firstParagraph } from '../model/newsDraft.js';
 /** @typedef {Pick<ReturnType<typeof import('../model/useNewsEditor.js').useNewsEditor>,'form'|'change'> & {deny:()=>void}} Props */
 /** @param {Props} props */
@@ -34,7 +34,11 @@ export function NewsProperties({ form, change, deny }) {
             deny={deny}
           />
         )}
-        {coverMediaId ? 'Заменить фото' : '＋ Выбрать фото'}
+        {coverMediaId ? (
+          'Заменить фото'
+        ) : (
+          <span className="media-add">Выбрать фото</span>
+        )}
       </button>
       {coverMediaId && (
         <>
@@ -94,12 +98,13 @@ export function NewsProperties({ form, change, deny }) {
       </button>
       {message && <p role="status">{message}</p>}
       {picker && (
-        <CoverPicker
+        <PickerDialog
+          label="Обложка новости"
           deny={deny}
           close={() => {
             setPicker(false);
           }}
-          choose={(id) => {
+          choose={({ id }) => {
             if (id !== coverMediaId) {
               change({ coverMediaId: id, coverAlt: '', coverCaption: '' });
             }
@@ -108,38 +113,5 @@ export function NewsProperties({ form, change, deny }) {
         />
       )}
     </div>
-  );
-}
-/** @param {{deny:()=>void,close:()=>void,choose:(id:string)=>void}} props */
-function CoverPicker({ deny, close, choose }) {
-  const ref = useRef(/** @type {HTMLDialogElement|null} */ (null));
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => {
-      dialog?.close();
-    };
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      className="md-dialog"
-      aria-label="Обложка новости"
-      onCancel={close}
-    >
-      <button
-        type="button"
-        className="plain"
-        onClick={close}
-      >
-        Закрыть
-      </button>
-      <MediaPicker
-        deny={deny}
-        onChoose={(asset) => {
-          choose(asset.id);
-        }}
-      />
-    </dialog>
   );
 }
