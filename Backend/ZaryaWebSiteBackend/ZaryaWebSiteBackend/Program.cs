@@ -107,8 +107,18 @@ public class Program
                 }
                 if (role is not null && context.User.Identity is System.Security.Claims.ClaimsIdentity identity)
                 {
-                    foreach (var oldRole in identity.FindAll("zarya_roles").ToArray()) identity.RemoveClaim(oldRole);
-                    if (role.Role != "user") identity.AddClaim(new System.Security.Claims.Claim("zarya_roles", role.Role));
+                    // Claims may still be attached to the original principal after
+                    // authentication. Clone identities first so role claims belong
+                    // to the identities being updated instead of throwing on removal.
+                    var refreshedIdentities = context.User.Identities.Select(source =>
+                    {
+                        var refreshed = new System.Security.Claims.ClaimsIdentity(source);
+                        foreach (var oldRole in refreshed.FindAll("zarya_roles").ToArray()) refreshed.RemoveClaim(oldRole);
+                        if (ReferenceEquals(source, identity) && role.Role != "user")
+                            refreshed.AddClaim(new System.Security.Claims.Claim("zarya_roles", role.Role));
+                        return refreshed;
+                    });
+                    context.User = new System.Security.Claims.ClaimsPrincipal(refreshedIdentities);
                 }
             }
             await next();

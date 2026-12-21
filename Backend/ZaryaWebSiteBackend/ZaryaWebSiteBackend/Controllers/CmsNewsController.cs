@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -257,19 +257,30 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
             ? null
             : new { title = row.DraftTitle, summary = row.DraftSummary, bodyMarkdown = row.DraftBody,
                 coverMediaId = row.DraftCoverId, coverAlt = row.DraftCoverAlt, coverCaption = row.DraftCoverCaption };
-        object? published = row.PublishedTitle is null ? null : new
+        object? published = null;
+        if (row.PublishedTitle is not null)
         {
-            title = row.PublishedTitle, summary = row.PublishedSummary, bodyMarkdown = row.PublishedBody,
-            coverMediaId = row.PublishedCoverId, coverAlt = row.PublishedCoverAlt, coverCaption = row.PublishedCoverCaption,
-            publishedAt = row.PublishedAt
-        };
+            var publishedContent = new Dictionary<string, object?>
+            {
+                ["title"] = row.PublishedTitle,
+                ["summary"] = row.PublishedSummary,
+                ["bodyMarkdown"] = row.PublishedBody,
+                ["coverUrl"] = row.PublishedCoverId is null
+                    ? null
+                    : $"/api/images/{Uri.EscapeDataString(row.PublishedCoverId)}",
+                ["publishedAt"] = row.PublishedAt
+            };
+            if (!string.IsNullOrWhiteSpace(row.PublishedCoverAlt)) publishedContent["coverAlt"] = row.PublishedCoverAlt;
+            if (!string.IsNullOrWhiteSpace(row.PublishedCoverCaption)) publishedContent["coverCaption"] = row.PublishedCoverCaption;
+            published = publishedContent;
+        }
         return new { row.Id, row.Status, draft, published, scheduledAt = row.ScheduledAt,
             row.EditVersion, row.CommentsEnabled };
     }
 
-    public sealed record NewsDraft([property: StringLength(200)] string? Title,
-        [property: StringLength(1000)] string? Summary, [property: StringLength(100000)] string? BodyMarkdown,
-        [property: StringLength(128)] string? CoverMediaId, string? CoverAlt, string? CoverCaption);
-    public sealed record PublishRequest([property: Required] string Mode, DateTimeOffset? ScheduledAt);
+    public sealed record NewsDraft([param: StringLength(200)] string? Title,
+        [param: StringLength(1000)] string? Summary, [param: StringLength(100000)] string? BodyMarkdown,
+        [param: StringLength(128)] string? CoverMediaId, string? CoverAlt, string? CoverCaption);
+    public sealed record PublishRequest([param: Required] string Mode, DateTimeOffset? ScheduledAt);
     public sealed record CommentsSettingsRequest(bool Enabled);
 }

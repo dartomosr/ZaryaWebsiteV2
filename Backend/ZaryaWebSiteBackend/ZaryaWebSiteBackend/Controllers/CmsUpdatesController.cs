@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -246,10 +246,10 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         commentsEnabled = true
     };
 
-    public sealed record UpdateDraft([property: StringLength(200)] string? Title,
-        [property: StringLength(1000)] string? Summary, [property: StringLength(80)] string? Version,
-        DateOnly? ReleaseDate, [property: StringLength(128)] string? CoverMediaId,
+    public sealed record UpdateDraft([param: StringLength(200)] string? Title,
+        [param: StringLength(1000)] string? Summary, [param: StringLength(80)] string? Version,
+        DateOnly? ReleaseDate, [param: StringLength(128)] string? CoverMediaId,
         Dictionary<string, string>? Sections);
-    public sealed record PublishRequest([property: Required] string Mode, DateTimeOffset? ScheduledAt);
+    public sealed record PublishRequest([param: Required] string Mode, DateTimeOffset? ScheduledAt);
     public sealed record CommentsSettingsRequest(bool Enabled);
 }

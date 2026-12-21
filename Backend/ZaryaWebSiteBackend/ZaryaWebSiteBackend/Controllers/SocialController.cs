@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -64,10 +64,17 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
     {
         if (store is null) return ServiceUnavailable();
         if (!CanModerate()) return Forbid();
-        if (status is not ("visible" or "hidden") || page < 1 || pageSize is < 1 or > 50)
+        if (status is not ("all" or "visible" or "hidden") || page < 1 || pageSize is < 1 or > 50)
             return BadRequest(new { code = "invalid_query" });
         var rows = await store.GetModerationCommentsAsync(status, page, pageSize, cancellationToken);
-        var items = rows.Take(pageSize).ToArray();
+        var items = rows.Take(pageSize).Select(row => new
+        {
+            comment = row.Comment,
+            row.ModerationStatus,
+            row.HiddenAt,
+            row.HiddenReason
+        }).ToArray();
+        Response.Headers.CacheControl = "no-store";
         return Ok(new { items, page, pageSize, nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
     }
 
@@ -249,9 +256,9 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
         return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = "sql_storage_required" });
     }
 
-    public sealed record NewComment([property: Required, StringLength(1000, MinimumLength = 1)] string? Text,
+    public sealed record NewComment([param: Required, StringLength(1000, MinimumLength = 1)] string? Text,
         string? RootId, string? ReplyToCommentId);
-    public sealed record EditCommentRequest([property: Required, StringLength(1000, MinimumLength = 1)] string? Text);
-    public sealed record ReactionRequest([property: Required, StringLength(128, MinimumLength = 1)] string TypeId);
-    public sealed record CommentBanRequest(DateTimeOffset? ExpiresAt, [property: StringLength(1000)] string? Reason);
+    public sealed record EditCommentRequest([param: Required, StringLength(1000, MinimumLength = 1)] string? Text);
+    public sealed record ReactionRequest([param: Required, StringLength(128, MinimumLength = 1)] string TypeId);
+    public sealed record CommentBanRequest(DateTimeOffset? ExpiresAt, [param: StringLength(1000)] string? Reason);
 }

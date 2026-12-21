@@ -606,8 +606,10 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         };
         object? published = row.PublishedTitle is null ? null : new
         {
-            title = row.PublishedTitle, summary = row.PublishedSummary, version = row.PublishedVersion,
-            releaseDate = row.PublishedReleaseDate, coverMediaId = row.PublishedCoverId, sections = publishedSections,
+            id = row.Id, title = row.PublishedTitle, summary = row.PublishedSummary, version = row.PublishedVersion,
+            releaseDate = row.PublishedReleaseDate,
+            coverUrl = row.PublishedCoverId is null ? null : $"/api/images/{Uri.EscapeDataString(row.PublishedCoverId)}",
+            sections = publishedSections, commentsEnabled = row.CommentsEnabled,
             publishedAt = row.PublishedAt is null ? (DateTimeOffset?)null : new DateTimeOffset(DateTime.SpecifyKind(row.PublishedAt.Value, DateTimeKind.Utc))
         };
         return new { row.Id, row.Status, draft, published, scheduledAt = (DateTimeOffset?)null,
@@ -1067,24 +1069,36 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return changed > 0;
     }
 
-    public async Task<FeatureComment[]> GetModerationCommentsAsync(string status, int page, int pageSize,
+    public async Task<FeatureModerationComment[]> GetModerationCommentsAsync(string status, int page, int pageSize,
         CancellationToken cancellationToken)
     {
-        var rows = await database.Database.SqlQuery<string>($"""
-            SELECT comment.PublicId AS Value FROM social.Comment AS comment
+        var rows = await database.Database.SqlQuery<ModerationCommentRow>($"""
+            SELECT comment.PublicId AS Id,
+                   CASE WHEN visibility.CommentId IS NOT NULL THEN 'hidden'
+                        WHEN comment.RemovedAtUtc IS NOT NULL THEN 'author_removed'
+                        ELSE 'visible' END AS ModerationStatus,
+                   visibility.HiddenAtUtc AS HiddenAt
+            FROM social.Comment AS comment
             INNER JOIN content.Material AS material ON material.MaterialId = comment.MaterialId
             LEFT JOIN social.CommentVisibility AS visibility ON visibility.CommentId = comment.CommentId
             WHERE material.[Status] = 'published' AND material.FirstPublishedAtUtc <= SYSUTCDATETIME()
-              AND (({status} = 'hidden' AND visibility.CommentId IS NOT NULL)
+              AND ({status} = 'all'
+                OR ({status} = 'hidden' AND (visibility.CommentId IS NOT NULL OR comment.RemovedAtUtc IS NOT NULL))
                 OR ({status} = 'visible' AND visibility.CommentId IS NULL AND comment.RemovedAtUtc IS NULL))
             ORDER BY comment.CreatedAtUtc DESC, comment.CommentId DESC
             OFFSET {(page - 1L) * pageSize} ROWS FETCH NEXT {pageSize + 1} ROWS ONLY
             """).ToArrayAsync(cancellationToken);
-        var result = new List<FeatureComment>(rows.Length);
-        foreach (var id in rows)
+        var result = new List<FeatureModerationComment>(rows.Length);
+        foreach (var row in rows)
         {
-            var row = await GetCommentByIdAsync(id, cancellationToken);
-            if (row is not null) result.Add(row);
+            var comment = await GetCommentByIdAsync(row.Id, cancellationToken);
+            if (comment is not null)
+            {
+                var hiddenAt = row.HiddenAt is null
+                    ? (DateTimeOffset?)null
+                    : new DateTimeOffset(DateTime.SpecifyKind(row.HiddenAt.Value, DateTimeKind.Utc));
+                result.Add(new FeatureModerationComment(comment, row.ModerationStatus, hiddenAt, null));
+            }
         }
         return result.ToArray();
     }
@@ -1210,6 +1224,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
     private sealed record CommentRow(string Id, string MaterialType, string MaterialId, string? RootId, string? ReplyToCommentId,
         string? AuthorId, string AuthorName, string? AvatarId, string? Text, DateTime CreatedAt, DateTime? EditedAt,
         bool IsPlaceholder, long RepliesCount);
+    private sealed record ModerationCommentRow(string Id, string ModerationStatus, DateTime? HiddenAt);
     private sealed record CommentParentRow(long RootId, long ReplyId);
     private sealed record CommentMaterialRow(string Kind, string PublicId);
     private sealed record ReactionTypeRow(string Id, string Label, string IconKey);
@@ -1237,6 +1252,8 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
 public sealed record FeatureCommentAuthor(string? Id, string DisplayName, string? AvatarUrl, bool Deleted);
 public sealed record FeatureComment(string Id, string MaterialType, string MaterialId, string? RootId, string? ReplyToCommentId,
     FeatureCommentAuthor Author, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, bool IsPlaceholder, long RepliesCount);
+public sealed record FeatureModerationComment(FeatureComment Comment, string ModerationStatus,
+    DateTimeOffset? HiddenAt, string? HiddenReason);
 public sealed record FeatureReactionType(string Id, string Label, string IconKey);
 public sealed record FeatureReactionCount(string Id, string Label, string IconKey, long Count, bool IsMine);
 public sealed record FeatureReactionCounts(FeatureReactionType[] Types, FeatureReactionCount[] Items);

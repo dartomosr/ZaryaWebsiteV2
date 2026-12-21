@@ -108,7 +108,15 @@ if ($Action -eq 'Setup') {
             & node @options (Join-Path $root 'Backend/tests/sql-public.integration.test.mjs')
             if ($LASTEXITCODE) { throw 'The SQL API verification failed.' }
         } else {
-            & dotnet run --project $project --launch-profile http
+            # Windows PowerShell 5.1 can treat dotnet's launch-profile stderr as a
+            # terminating NativeCommandError when the caller redirects all streams.
+            $runPreference = $ErrorActionPreference
+            try {
+                $ErrorActionPreference = 'Continue'
+                & dotnet run --project $project --launch-profile http
+            } finally {
+                $ErrorActionPreference = $runPreference
+            }
             if ($LASTEXITCODE) { throw 'The API exited with an error.' }
         }
     } finally {

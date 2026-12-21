@@ -17,10 +17,11 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
     {
         if (database is null) return Unavailable();
         var rows = await database.Database.SqlQuery<FaqPublicRow>($"""
-            SELECT item.ResourceKey AS Id, content.Question, content.AnswerMarkdown, entry.Position AS [Order]
+            SELECT faqResource.ResourceKey AS Id, content.Question, content.AnswerMarkdown, entry.Position AS [Order]
             FROM site.Resource AS ordering
             INNER JOIN site.FaqOrderEntry AS entry ON entry.OrderResourceId = ordering.ResourceId AND entry.Slot = 'P'
             INNER JOIN site.FaqItem AS item ON item.ResourceId = entry.FaqId
+            INNER JOIN site.Resource AS faqResource ON faqResource.ResourceId = item.ResourceId
             INNER JOIN site.FaqContent AS content ON content.ResourceId = item.ResourceId AND content.Slot = 'P'
             WHERE ordering.Kind = 'faqOrder' AND ordering.ResourceKey = N'main'
             ORDER BY entry.Position
@@ -35,19 +36,20 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         if (!CanEdit()) return Forbid();
         if (database is null) return Unavailable();
         var rows = await database.Database.SqlQuery<FaqAdminRow>($"""
-            SELECT item.ResourceKey AS Id, item.PendingAction, resource.EditVersion,
+            SELECT resource.ResourceKey AS Id, item.PendingAction, resource.EditVersion,
                    pub.Question AS PublishedQuestion, pub.AnswerMarkdown AS PublishedAnswer,
                    draft.Question AS DraftQuestion, draft.AnswerMarkdown AS DraftAnswer,
                    COALESCE((SELECT TOP (1) entry.Position FROM site.FaqOrderEntry entry WHERE entry.FaqId = item.ResourceId AND entry.Slot = 'P' ORDER BY entry.Position), 0) AS PublishedOrder
             FROM site.Resource AS resource INNER JOIN site.FaqItem AS item ON item.ResourceId = resource.ResourceId
             LEFT JOIN site.FaqContent AS pub ON pub.ResourceId = resource.ResourceId AND pub.Slot = 'P'
             LEFT JOIN site.FaqContent AS draft ON draft.ResourceId = resource.ResourceId AND draft.Slot = 'D'
-            WHERE resource.Kind = 'faqItem' ORDER BY item.ResourceKey
+            WHERE resource.Kind = 'faqItem' ORDER BY resource.ResourceKey
             """).ToArrayAsync(cancellationToken);
         var orderResource = await database.Database.SqlQuery<OrderMeta>($"SELECT EditVersion, (SELECT COUNT_BIG(*) FROM site.FaqOrderEntry WHERE OrderResourceId = site.Resource.ResourceId AND Slot = 'D') AS DraftCount FROM site.Resource WHERE Kind = 'faqOrder' AND ResourceKey = N'main'")
             .SingleAsync(cancellationToken);
         var draftOrder = await database.Database.SqlQuery<string>($"""
-            SELECT item.ResourceKey AS Value FROM site.FaqOrderEntry AS entry INNER JOIN site.FaqItem AS item ON item.ResourceId = entry.FaqId
+            SELECT faqResource.ResourceKey AS Value FROM site.FaqOrderEntry AS entry INNER JOIN site.FaqItem AS item ON item.ResourceId = entry.FaqId
+            INNER JOIN site.Resource AS faqResource ON faqResource.ResourceId = item.ResourceId
             INNER JOIN site.Resource AS ordering ON ordering.ResourceId = entry.OrderResourceId
             WHERE ordering.Kind = 'faqOrder' AND ordering.ResourceKey = N'main' AND entry.Slot = 'D' ORDER BY entry.Position
             """).ToArrayAsync(cancellationToken);
@@ -196,7 +198,7 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
     }
 
     private async Task<FaqAdminRow?> GetAdminRow(string id, CancellationToken token) => await database!.Database.SqlQuery<FaqAdminRow>($"""
-        SELECT item.ResourceKey AS Id, item.PendingAction, resource.EditVersion, pub.Question AS PublishedQuestion, pub.AnswerMarkdown AS PublishedAnswer,
+        SELECT resource.ResourceKey AS Id, item.PendingAction, resource.EditVersion, pub.Question AS PublishedQuestion, pub.AnswerMarkdown AS PublishedAnswer,
                draft.Question AS DraftQuestion, draft.AnswerMarkdown AS DraftAnswer,
                COALESCE((SELECT TOP (1) entry.Position FROM site.FaqOrderEntry entry WHERE entry.FaqId = item.ResourceId AND entry.Slot = 'P' ORDER BY entry.Position), 0) AS PublishedOrder
         FROM site.Resource AS resource INNER JOIN site.FaqItem AS item ON item.ResourceId = resource.ResourceId

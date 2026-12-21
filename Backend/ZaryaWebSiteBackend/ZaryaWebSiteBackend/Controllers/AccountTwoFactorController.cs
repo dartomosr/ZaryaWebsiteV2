@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -163,10 +163,10 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
 
-    public sealed record TotpConfirm([property: Required, RegularExpression("^[0-9]{6,12}$")] string Code);
-    public sealed record TwoFactorProof([property: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
-        [property: Required, StringLength(128, MinimumLength = 1)] string Code);
-    public sealed record TwoFactorCredentialRequest([property: Required] string Password, [property: Required] TwoFactorProof Proof);
+    public sealed record TotpConfirm([param: Required, RegularExpression("^[0-9]{6,12}$")] string Code);
+    public sealed record TwoFactorProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
+        [param: Required, StringLength(128, MinimumLength = 1)] string Code);
+    public sealed record TwoFactorCredentialRequest([param: Required] string Password, [param: Required] TwoFactorProof Proof);
 }
 
 internal sealed class KeycloakPasswordVerifier(IHttpClientFactory clients, IConfiguration configuration)

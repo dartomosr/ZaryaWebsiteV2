@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -81,6 +81,6 @@ public sealed class OwnerController(IAntiforgery antiforgery, KeycloakAdminClien
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
 
-    public sealed record TransferRequest([property: Required, StringLength(128, MinimumLength = 1)] string TargetUserId,
-        [property: Required] string Password, [property: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
+    public sealed record TransferRequest([param: Required, StringLength(128, MinimumLength = 1)] string TargetUserId,
+        [param: Required] string Password, [param: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
 }

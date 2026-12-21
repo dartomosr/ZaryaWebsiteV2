@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -175,12 +175,12 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         await antiforgery.IsRequestValidAsync(HttpContext);
     private static bool ValidPassword(string value) => value.Length is >= 8 and <= 128 && value.Any(char.IsLetter) && value.Any(char.IsDigit);
 
-    public sealed record PasswordResetRequest([property: Required, StringLength(256, MinimumLength = 1)] string Token,
-        [property: Required, StringLength(128, MinimumLength = 8)] string NewPassword);
-    public sealed record TokenRequest([property: Required, StringLength(256, MinimumLength = 1)] string Token);
-    public sealed record EmergencyStartRequest([property: Required, EmailAddress, StringLength(320)] string Email);
-    public sealed record EmergencyCompleteRequest([property: Required, StringLength(256, MinimumLength = 1)] string Token,
-        [property: Required] string Password, [property: Required, StringLength(256, MinimumLength = 1)] string EmergencyKey);
-    public sealed record EmergencyKeyRotateRequest([property: Required] string Password,
-        [property: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
+    public sealed record PasswordResetRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token,
+        [param: Required, StringLength(128, MinimumLength = 8)] string NewPassword);
+    public sealed record TokenRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token);
+    public sealed record EmergencyStartRequest([param: Required, EmailAddress, StringLength(320)] string Email);
+    public sealed record EmergencyCompleteRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token,
+        [param: Required] string Password, [param: Required, StringLength(256, MinimumLength = 1)] string EmergencyKey);
+    public sealed record EmergencyKeyRotateRequest([param: Required] string Password,
+        [param: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
 }
