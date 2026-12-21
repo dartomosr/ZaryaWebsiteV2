@@ -31,7 +31,9 @@
 
 ## Редактор обновлений
 
-[Форма выпуска](../apps/cms/src/pages/updates/UpdatesPage.jsx) по `#updates/new` хранит данные в памяти. [Модель](../apps/cms/src/pages/updates/model.js) задаёт порядок и проверку разделов. Общий [MarkdownEditor](../apps/cms/src/shared/markdown/MarkdownEditor.jsx) создаёт по одному экземпляру CodeMirror на раздел и направляет команды в активный. Сворачивание сохраняет экземпляр и его историю. Новости и обновления используют общий [выбор обложки](../apps/cms/src/shared/media/ui/PickerDialog.jsx) и [защищённый вывод фото](../apps/cms/src/shared/markdown/PreviewMarkdown.jsx).
+[Страница обновлений](../apps/cms/src/pages/updates/UpdatesPage.jsx) открывает каталог по #updates, новую форму по #updates/new и выпуск по #updates/{id}. Новости и обновления используют [общий каталог](../apps/cms/src/shared/ContentList.jsx), [сохранение и защиту ввода](../apps/cms/src/shared/useDraft.js) и [запросы с ETag](../apps/cms/src/shared/contentApi.js). [MSW обновлений](../mocks/cms-updates.js) читает опубликованные выпуски из общего набора сайта. Версия черновика и ссылки на файлы обновляются в одной транзакции IndexedDB. Публичный набор не меняется.
+
+[Модель](../apps/cms/src/pages/updates/model.js) задаёт порядок и проверку разделов. Общий [MarkdownEditor](../apps/cms/src/shared/markdown/MarkdownEditor.jsx) создаёт по одному экземпляру CodeMirror на раздел и направляет команды в активный. Сворачивание сохраняет экземпляр и его историю. Новости и обновления используют общий [выбор обложки](../apps/cms/src/shared/media/ui/PickerDialog.jsx) и [защищённый вывод фото](../apps/cms/src/shared/markdown/PreviewMarkdown.jsx).
 
 ## Медиатека и PressKit
 

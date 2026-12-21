@@ -1,3 +1,4 @@
+import { saveUpdate } from '../pages/updates/api.js';
 import { File as NodeFile } from 'node:buffer';
 import {
   cleanup,
@@ -358,4 +359,33 @@ test('окно выбора позволяет отменить действие
   expect(choose).not.toHaveBeenCalled();
   fireEvent.click(confirm);
   expect(choose).toHaveBeenCalledWith(expect.objectContaining({ id: 'map' }));
+});
+
+test('обложка и разделы обновления защищают фото до удаления последней ссылки', async () => {
+  const bytes = await loadAsset('map.webp');
+  if (!bytes) {
+    throw new Error('Нет тестового изображения');
+  }
+  const file = await uploadMedia(
+    new File([bytes], 'update.webp', { type: 'image/webp' }),
+  );
+  const image = '![Фото](' + file.url + ')';
+  let current = await saveUpdate({
+    coverMediaId: file.id,
+    sections: { changes: image, fixes: image },
+  });
+  for (const key of ['newFeatures', 'changes', 'fixes', 'balance']) {
+    expect(await listReferences(file.id, signal)).toEqual([
+      expect.objectContaining({
+        kind: 'update',
+        resourceId: current.item.id,
+        scope: 'draft',
+      }),
+    ]);
+    current = await saveUpdate({ sections: { [key]: image } }, current);
+    await expect(removeMedia(file.id)).rejects.toMatchObject({ status: 409 });
+  }
+  await saveUpdate({ sections: {} }, current);
+  expect(await listReferences(file.id, signal)).toEqual([]);
+  await removeMedia(file.id);
 });

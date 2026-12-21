@@ -1,0 +1,59 @@
+import { ContentList } from '../../shared/ContentList.jsx';
+import { Preview } from '../../shared/media/index.js';
+import { listUpdates, statuses } from './api.js';
+import { fields, hasEdits } from './model.js';
+const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC' });
+/** @param {{deny:()=>void}} props */
+export function UpdatesList({ deny }) {
+  return (
+    <ContentList
+      area="updates"
+      deny={deny}
+      load={listUpdates}
+      renderItem={(item) => {
+        const { title, version, summary, coverMediaId, releaseDate } =
+          fields(item);
+        return (
+          <a
+            key={item.id}
+            className="news-row update-row"
+            href={'#updates/' + encodeURIComponent(item.id)}
+          >
+            <span className="news-thumb">
+              {coverMediaId ? (
+                <Preview
+                  id={coverMediaId}
+                  deny={deny}
+                />
+              ) : (
+                <span aria-hidden="true">З</span>
+              )}
+            </span>
+            <span>
+              <strong>
+                <span className="update-version">
+                  {version.trim() || 'Без версии'}
+                </span>{' '}
+                {title.trim() || 'Без названия'}
+              </strong>
+              {summary.trim() && (
+                <span className="update-summary">{summary}</span>
+              )}
+              {statuses[item.status]}
+              {hasEdits(item) && (
+                <span className="news-edits"> · Есть правки</span>
+              )}
+              {releaseDate && (
+                <time dateTime={releaseDate}>
+                  {' '}
+                  · Дата выхода {date.format(new Date(releaseDate))}
+                </time>
+              )}
+            </span>
+            <span className="update-open">Открыть →</span>
+          </a>
+        );
+      }}
+    />
+  );
+}

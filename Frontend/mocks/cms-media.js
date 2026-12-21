@@ -1,4 +1,5 @@
 import { createCmsStore } from './cms-store.js';
+import { cmsUpdateHandlers } from './cms-updates.js';
 import { cmsNewsHandlers } from './cms-news.js';
 import { http, HttpResponse } from 'msw/http';
 import { empty, fail, ok } from './account-handlers.js';
@@ -140,16 +141,21 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
           });
       }
     }
-    for (const row of state.drafts) {
-      for (const id of row.images) {
-        items
-          .find((file) => file.id === id)
-          ?.references.push({
-            kind: 'news',
-            scope: 'draft',
-            resourceId: row.id,
-            title: row.draft.title?.trim() || 'Без названия',
-          });
+    for (const [kind, rows] of /** @type {const} */ ([
+      ['news', state.drafts],
+      ['update', state.updateDrafts],
+    ])) {
+      for (const row of rows) {
+        for (const id of row.images) {
+          items
+            .find((file) => file.id === id)
+            ?.references.push({
+              kind,
+              scope: 'draft',
+              resourceId: row.id,
+              title: row.draft.title?.trim() || 'Без названия',
+            });
+        }
       }
     }
     return items;
@@ -194,6 +200,7 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
   }
 
   return [
+    ...cmsUpdateHandlers(baseUrl, access, denied, new Set(assets.keys())),
     ...cmsNewsHandlers(baseUrl, access, denied, new Set(assets.keys())),
     http.get(list, async ({ request }) => {
       const error = denied(request);

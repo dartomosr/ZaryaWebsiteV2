@@ -1,0 +1,79 @@
+import { fromMarkdown } from 'mdast-util-from-markdown';
+/** @param { {bodyMarkdown?:string,coverMediaId?:string|null} } draft @param {string} baseUrl */
+export function images(draft, baseUrl, strict = false) {
+  const ids = new Set(draft.coverMediaId ? [draft.coverMediaId] : []);
+  const definitions = new Map();
+  /** @type {(import('mdast').Image|import('mdast').ImageReference)[]} */
+  const refs = [];
+  /** @param {import('mdast').Root|import('mdast').RootContent} node */
+  function visit(node) {
+    if (node.type === 'definition' && !definitions.has(node.identifier)) {
+      definitions.set(node.identifier, node.url);
+    }
+    if (node.type === 'image' || node.type === 'imageReference') {
+      refs.push(node);
+    }
+    if ('children' in node) {
+      node.children.forEach(visit);
+    }
+  }
+  visit(fromMarkdown(draft.bodyMarkdown ?? ''));
+  for (const node of refs) {
+    const src =
+      node.type === 'image' ? node.url : definitions.get(node.identifier);
+    if (!src && strict) {
+      return null;
+    }
+    if (!src) {
+      continue;
+    }
+    try {
+      const url = new URL(src, baseUrl);
+      const match = /^\/api\/images\/([^/]+)$/.exec(url.pathname);
+      if (
+        match &&
+        url.origin === new URL(baseUrl).origin &&
+        !url.search &&
+        !url.hash &&
+        !url.username &&
+        !url.password
+      ) {
+        ids.add(decodeURIComponent(match[1]));
+      } else if (strict) {
+        return null;
+      }
+    } catch {
+      if (strict) {
+        return null;
+      }
+      continue;
+    }
+  }
+  return [...ids];
+}
+
+/** @param {Request} request */
+export function catalogQuery(request) {
+  const query = new URL(request.url).searchParams;
+  const page = Number(query.get('page') ?? 1);
+  const pageSize = Number(query.get('pageSize') ?? 12);
+  const status = query.get('status') ?? 'all';
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isInteger(pageSize) ||
+    pageSize < 1 ||
+    pageSize > 50 ||
+    ![
+      'all',
+      'draft',
+      'published',
+      'scheduled',
+      'trashed',
+      'unpublished',
+    ].includes(status)
+  ) {
+    return null;
+  }
+  return { page, pageSize, status };
+}

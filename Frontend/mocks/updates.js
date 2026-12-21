@@ -92,16 +92,21 @@ export function updatesHandlers(baseUrl, scenario = 'default') {
     const item = updates.find(({ id }) => id === params.id);
     return publicationResponse(
       scenario,
-      item && {
-        ...item,
-        releaseDate: new Date(Date.parse(item.publishedAt) - 86_400_000)
-          .toISOString()
-          .slice(0, 10),
-        sections: entries[updates.indexOf(item)].sections,
-        editedAt: null,
-        commentsEnabled: commentsEnabled(item.id),
-      },
+      item && publishedUpdate(item, updates.indexOf(item)),
     );
   });
   return [listHandler, detailHandler];
+}
+
+/** @param {ReturnType<typeof updateSamples>[number]} item @param {number} index */
+export function publishedUpdate(item, index) {
+  return {
+    ...item,
+    releaseDate: new Date(Date.parse(item.publishedAt) - 86_400_000)
+      .toISOString()
+      .slice(0, 10),
+    sections: entries[index].sections,
+    editedAt: null,
+    commentsEnabled: commentsEnabled(item.id),
+  };
 }

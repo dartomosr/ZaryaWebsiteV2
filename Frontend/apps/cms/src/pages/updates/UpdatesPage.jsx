@@ -1,8 +1,10 @@
-import { useLayoutEffect, useState } from 'react';
+import { useState } from 'react';
 import { MarkdownEditor } from '../../shared/markdown/index.js';
 import { PickerDialog, Preview } from '../../shared/media/index.js';
 import {
-  emptyUpdate,
+  fields,
+  equal,
+  hasEdits,
   issues,
   sections,
   titles,
@@ -12,55 +14,110 @@ import {
 import { UpdatePreview } from './UpdatePreview.jsx';
 import './updates.css';
 
-/** @param {{deny:()=>void,unsavedRef:import('react').RefObject<boolean>}} props */
-export default function UpdatesPage({ deny, unsavedRef }) {
-  const [form, setForm] = useState(emptyUpdate);
+import { useDraft } from '../../shared/useDraft.js';
+import { getUpdate, saveUpdate, statuses } from './api.js';
+import { UpdatesList } from './UpdatesList.jsx';
+import { useDirectory } from '../../shared/useDirectory.js';
+/** @typedef {import('../../shared/useDraft.js').Controls} Controls */
+/** @param {Controls & {route:string}} props */
+export default function UpdatesPage({ route, ...controls }) {
+  if (route === 'updates') {
+    return <UpdatesList deny={controls.deny} />;
+  }
+  if (route === 'updates/new') {
+    return <UpdateEditor {...controls} />;
+  }
+  let id;
+  try {
+    id = decodeURIComponent(route.slice('updates/'.length));
+  } catch {
+    return <p role="alert">Некорректный адрес обновления.</p>;
+  }
+  return (
+    <Existing
+      id={id}
+      {...controls}
+    />
+  );
+}
+/** @param {Controls & {id:string}} props */
+function Existing({ id, ...controls }) {
+  const { data, error, retry } = useDirectory(getUpdate, id, controls.deny);
+  if (data) {
+    return (
+      <UpdateEditor
+        {...controls}
+        initial={data}
+      />
+    );
+  }
+  return (
+    <>
+      <a href="#updates">← Все обновления</a>
+      {error ? (
+        <p role="alert">
+          {error}{' '}
+          <button
+            type="button"
+            className="plain"
+            onClick={retry}
+          >
+            Повторить
+          </button>
+        </p>
+      ) : (
+        <p role="status">Загрузка обновления…</p>
+      )}
+    </>
+  );
+}
+/** @param {Controls & {initial?:Awaited<ReturnType<typeof getUpdate>>}} props */
+function UpdateEditor(props) {
+  const { deny } = props;
+  const { form, change, save, canSave, notice, error, item } = useDraft(props, {
+    fields,
+    equal,
+    save: saveUpdate,
+    conflict:
+      'Обновление изменено в другой вкладке. Скопируйте свои правки и откройте выпуск заново.',
+    valid: (form) =>
+      sections.every(({ key }) => (form.sections[key]?.length ?? 0) <= limit),
+    hasContent: (form) =>
+      Boolean(
+        form.version.trim() ||
+        form.title.trim() ||
+        form.summary.trim() ||
+        form.releaseDate ||
+        form.coverMediaId ||
+        filled(form).length,
+      ),
+  });
+  const [initialText] = useState(() =>
+    sections.map(({ key }) => form.sections[key] ?? ''),
+  );
   const [picker, setPicker] = useState(false);
   const [preview, setPreview] = useState(false);
   const errors = issues(form);
   const count = filled(form).length;
-  const dirty = Boolean(
-    form.version ||
-    form.title ||
-    form.summary ||
-    form.releaseDate ||
-    form.coverMediaId ||
-    Object.values(form.sections).some(Boolean),
-  );
-  useLayoutEffect(() => {
-    if (!dirty) {
-      return;
-    }
-    /** @param {BeforeUnloadEvent} event */
-    function warn(event) {
-      event.preventDefault();
-      event.returnValue = true;
-    }
-    unsavedRef.current = true;
-    window.addEventListener('beforeunload', warn);
-    return () => {
-      unsavedRef.current = false;
-      window.removeEventListener('beforeunload', warn);
-    };
-  }, [dirty, unsavedRef]);
-  /** @param {Partial<typeof form>} patch */
-  function change(patch) {
-    setForm((current) => ({ ...current, ...patch }));
-  }
-
   return (
     <section className="md-news update-editor">
       <div className="title">
-        <h1>Новое обновление</h1>
-        <span>Без сохранения</span>
+        <a href="#updates">← Все обновления</a>
+        <h1>{item ? 'Редактирование обновления' : 'Новое обновление'}</h1>
+        <span>
+          {statuses[item?.status ?? 'draft']}
+          {item && hasEdits(item) ? ' · Есть правки' : ''}
+        </span>
+        <span role="status">{notice}</span>
       </div>
+      {error && <p role="alert">{error}</p>}
       <MarkdownEditor
+        initialText={initialText}
         deny={deny}
         sections={titles}
         onChange={(text, index) => {
           const { key } = sections[index];
-          setForm((current) => ({
-            ...current,
+          change((current) => ({
             sections: { ...current.sections, [key]: text },
           }));
         }}
@@ -138,6 +195,14 @@ export default function UpdatesPage({ deny, unsavedRef }) {
             className="update-status"
             role="status"
           >
+            <button
+              type="button"
+              className="news-save"
+              disabled={!canSave}
+              onClick={save}
+            >
+              Сохранить черновик
+            </button>
             <strong>Заполнено разделов {count} из 4</strong>
             {errors.map((error) => (
               <p key={error}>{error}</p>

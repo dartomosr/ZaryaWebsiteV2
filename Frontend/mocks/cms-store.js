@@ -1,11 +1,11 @@
 /** @typedef {{id:string, editVersion:number, draft:import('./cms-news.js').Draft, images:string[]}} Saved */
 /** @typedef {{id:string,title:string,summary:string,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
 /** @typedef {{article:Article, images:string[],editVersion:number}} Revision */
-/** @typedef {{drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
+/** @typedef {{updateDrafts:import("./cms-updates.js").Saved[],drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
 
 export function createCmsStore() {
   /** @type {State} */
-  const memory = { drafts: [], revisions: [], uploads: [] };
+  const memory = { updateDrafts: [], drafts: [], revisions: [], uploads: [] };
   /** @type {Promise<IDBDatabase>|undefined} */
   let database;
   function open() {
@@ -19,7 +19,7 @@ export function createCmsStore() {
       },
     );
   }
-  // Версия новости и ссылки на файлы меняются в одной транзакции даже в разных вкладках.
+  // Версия материала и ссылки на файлы меняются в одной транзакции даже в разных вкладках.
   /** @template T @param {(state:State)=>T} action @param {boolean} [write] @returns {Promise<T>} */
   return async function access(action, write = false) {
     if (typeof indexedDB === 'undefined' && import.meta.env.MODE === 'test') {
@@ -43,6 +43,7 @@ export function createCmsStore() {
             uploads: [],
           };
           state.revisions ??= [];
+          state.updateDrafts ??= [];
           result = action(state);
           if (write) {
             store.put(state, 'state');

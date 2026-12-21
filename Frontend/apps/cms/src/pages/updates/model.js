@@ -1,3 +1,4 @@
+import { mediaId } from '../../shared/markdown/index.js';
 export const sections = [
   { key: 'newFeatures', title: 'Нововведения' },
   { key: 'changes', title: 'Изменения' },
@@ -40,4 +41,41 @@ export function issues(form) {
     }
   }
   return errors;
+}
+
+/** @param {import('./api.js').RecordItem} [item] @returns {Update} */
+export function fields(item) {
+  const source = item?.draft ?? item?.published;
+  const url = item?.published?.coverUrl;
+  return {
+    version: source?.version ?? '',
+    title: source?.title ?? '',
+    summary: source?.summary ?? '',
+    releaseDate: source?.releaseDate ?? '',
+    coverMediaId: item?.draft
+      ? (item.draft.coverMediaId ?? null)
+      : (url && mediaId(url)) || null,
+    sections: source?.sections ?? {},
+  };
+}
+/** @param {Update} a @param {Update} b */
+export function equal(a, b) {
+  return (
+    a.version === b.version &&
+    a.title === b.title &&
+    a.summary === b.summary &&
+    a.releaseDate === b.releaseDate &&
+    a.coverMediaId === b.coverMediaId &&
+    sections.every(
+      ({ key }) => (a.sections[key] ?? '') === (b.sections[key] ?? ''),
+    )
+  );
+}
+/** @param {import('./api.js').RecordItem} item */
+export function hasEdits(item) {
+  return Boolean(
+    item.published &&
+    item.draft &&
+    !equal(fields(item), fields({ ...item, draft: null })),
+  );
 }

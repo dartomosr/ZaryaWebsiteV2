@@ -104,3 +104,30 @@
     font-size: 12px;
   }
 }
+
+.update-version,
+.update-open {
+  color: var(--zarya-amber);
+}
+.update-version {
+  margin-right: 8px;
+}
+.update-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+  color: var(--zarya-paper, #fffaf2);
+}
+.md-sidebar .update-status .news-save {
+  justify-content: center;
+  padding: 10px 4px;
+  border: 1px solid var(--zarya-amber);
+  color: var(--zarya-amber);
+}
+@media (max-width: 600px) {
+  .update-open {
+    grid-column: 2;
+  }
+}

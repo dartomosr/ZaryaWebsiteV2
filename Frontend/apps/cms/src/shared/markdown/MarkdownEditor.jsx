@@ -9,7 +9,7 @@ import './markdown.css';
 
 /** @typedef {import('@codemirror/view').EditorView} View */
 /** @typedef {import('../media/index.js').MediaAsset} Asset */
-/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string,deny:()=>void,sections?:string[],renderSection?:(index:number,field:import("react").ReactElement)=>import("react").ReactNode,onChange:(text:string,index:number)=>void,onTitle?:(title:string)=>void}} Props */
+/** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string|string[],deny:()=>void,sections?:string[],renderSection?:(index:number,field:import("react").ReactElement)=>import("react").ReactNode,onChange:(text:string,index:number)=>void,onTitle?:(title:string)=>void}} Props */
 
 /** @param {Props} props */
 export function MarkdownEditor({
@@ -49,7 +49,7 @@ export function MarkdownEditor({
 
       const view = createEditor(
         host,
-        initialText,
+        Array.isArray(initialText) ? initialText[index] : initialText,
         (text) => {
           callbacks.current.onChange(text, index);
         },
