@@ -78,6 +78,20 @@ WHERE NOT EXISTS (
     SELECT 1 FROM site.Resource WITH (UPDLOCK, HOLDLOCK) WHERE Kind = seed.Kind AND ResourceKey = N'main'
 );
 
+-- World Machine text keys are fixed registry entries. They are seeded from the
+-- existing game's title/description; editors may change text, never graph keys.
+IF NOT EXISTS (SELECT 1 FROM site.Resource WITH (UPDLOCK, HOLDLOCK) WHERE Kind = 'worldMachineText' AND ResourceKey = N'gameOverview')
+    INSERT site.Resource (Kind, ResourceKey) VALUES ('worldMachineText', N'gameOverview');
+
+DECLARE @WorldMachineResourceId bigint = (
+    SELECT ResourceId FROM site.Resource WHERE Kind = 'worldMachineText' AND ResourceKey = N'gameOverview'
+);
+IF NOT EXISTS (SELECT 1 FROM site.Snapshot WHERE ResourceId = @WorldMachineResourceId AND Slot = 'P')
+    INSERT site.Snapshot (ResourceId, Slot) VALUES (@WorldMachineResourceId, 'P');
+IF NOT EXISTS (SELECT 1 FROM site.WorldMachineText WHERE ResourceId = @WorldMachineResourceId AND Slot = 'P')
+    INSERT site.WorldMachineText (ResourceId, Slot, Title, BodyMarkdown)
+    VALUES (@WorldMachineResourceId, 'P', N'ЗАРЯ: Марш Революции', N'Пошаговая сюжетная стратегия в альтернативном мире. Возьмите на себя роль лидера отряда и проведите его через сложные события революции.');
+
 IF NOT EXISTS (SELECT 1 FROM site.WorldMachineGeneration WITH (UPDLOCK, HOLDLOCK) WHERE GenerationId = 1)
     INSERT site.WorldMachineGeneration (GenerationCode) VALUES (CONVERT(nvarchar(36), NEWID()));
 

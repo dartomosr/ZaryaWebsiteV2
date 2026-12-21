@@ -45,8 +45,6 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].AccountOperation TO za
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].OperationProof TO zarya_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].PendingEmailChange TO zarya_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].AccountDeletion TO zarya_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].SecondFactor TO zarya_runtime;
-GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].RecoveryCode TO zarya_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].OwnerEmergencyKey TO zarya_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::[account].WebSession TO zarya_runtime;
 GRANT SELECT, INSERT, UPDATE, DELETE ON OBJECT::content.Material TO zarya_runtime;

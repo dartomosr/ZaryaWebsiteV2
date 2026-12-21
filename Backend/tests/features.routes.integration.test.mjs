@@ -149,6 +149,13 @@ test("new SQL-backed API routes are registered and protected", async () => {
     ["/api/cms/game-summary/publish", "post"],
     ["/api/cms/publication-batches/validate", "post"],
     ["/api/cms/publication-batches/publish", "post"],
+    ["/api/world-machine/texts", "get"],
+    ["/api/cms/world-machine/texts", "get"],
+    ["/api/cms/world-machine/texts/{textKey}", "get"],
+    ["/api/cms/world-machine/texts/{textKey}/draft", "put"],
+    ["/api/cms/world-machine/texts/{textKey}/draft", "delete"],
+    ["/api/cms/world-machine/texts/{textKey}/publish", "post"],
+    ["/api/cms/world-machine/preview", "get"],
   ];
   for (const [path, method] of required) assert.ok(openapi.paths[path]?.[method], `${method.toUpperCase()} ${path}`);
   const response = await fetch(origin + "/api/moderation/comments");
@@ -160,4 +167,26 @@ test("SQL-backed social operations fail closed in file-only mode", async () => {
   const body = await response.text();
   assert.equal(response.status, 503, body + "\n" + serverLog);
   assert.deepEqual(JSON.parse(body), { code: "sql_storage_required" });
+});
+
+test("World Machine public reads fail closed and CMS routes require an active editor", async () => {
+  const publicResponse = await fetch(origin + "/api/world-machine/texts");
+  assert.equal(publicResponse.status, 503);
+  assert.deepEqual(await publicResponse.json(), { code: "sql_storage_required" });
+
+  for (const [path, method] of [
+    ["/api/cms/world-machine/texts", "GET"],
+    ["/api/cms/world-machine/texts/gameOverview", "GET"],
+    ["/api/cms/world-machine/texts/gameOverview/draft", "PUT"],
+    ["/api/cms/world-machine/texts/gameOverview/draft", "DELETE"],
+    ["/api/cms/world-machine/texts/gameOverview/publish", "POST"],
+    ["/api/cms/world-machine/preview", "GET"],
+  ]) {
+    const response = await fetch(origin + path, {
+      method,
+      headers: method === "GET" ? {} : { "Content-Type": "application/json" },
+      body: method === "GET" || method === "DELETE" ? undefined : JSON.stringify({}),
+    });
+    assert.equal(response.status, 401, `${method} ${path}`);
+  }
 });
