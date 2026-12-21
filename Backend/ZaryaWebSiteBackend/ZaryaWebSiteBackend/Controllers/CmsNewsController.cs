@@ -257,12 +257,23 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
             ? null
             : new { title = row.DraftTitle, summary = row.DraftSummary, bodyMarkdown = row.DraftBody,
                 coverMediaId = row.DraftCoverId, coverAlt = row.DraftCoverAlt, coverCaption = row.DraftCoverCaption };
-        object? published = row.PublishedTitle is null ? null : new
+        object? published = null;
+        if (row.PublishedTitle is not null)
         {
-            title = row.PublishedTitle, summary = row.PublishedSummary, bodyMarkdown = row.PublishedBody,
-            coverMediaId = row.PublishedCoverId, coverAlt = row.PublishedCoverAlt, coverCaption = row.PublishedCoverCaption,
-            publishedAt = row.PublishedAt
-        };
+            var publishedContent = new Dictionary<string, object?>
+            {
+                ["title"] = row.PublishedTitle,
+                ["summary"] = row.PublishedSummary,
+                ["bodyMarkdown"] = row.PublishedBody,
+                ["coverUrl"] = row.PublishedCoverId is null
+                    ? null
+                    : $"/api/images/{Uri.EscapeDataString(row.PublishedCoverId)}",
+                ["publishedAt"] = row.PublishedAt
+            };
+            if (!string.IsNullOrWhiteSpace(row.PublishedCoverAlt)) publishedContent["coverAlt"] = row.PublishedCoverAlt;
+            if (!string.IsNullOrWhiteSpace(row.PublishedCoverCaption)) publishedContent["coverCaption"] = row.PublishedCoverCaption;
+            published = publishedContent;
+        }
         return new { row.Id, row.Status, draft, published, scheduledAt = row.ScheduledAt,
             row.EditVersion, row.CommentsEnabled };
     }
