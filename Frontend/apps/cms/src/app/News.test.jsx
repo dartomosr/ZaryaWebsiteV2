@@ -6,7 +6,12 @@ import {
   startMockLogin,
   passChallenge,
 } from '../../../../mocks/login-session.js';
-import { getNews, saveNews, listNews } from '../pages/news/api/news.js';
+import {
+  publishNews,
+  getNews,
+  saveNews,
+  listNews,
+} from '../pages/news/api/news.js';
 import {
   fields,
   firstParagraph,
@@ -142,7 +147,58 @@ test('ошибка сохранения сохраняет ввод, Ctrl+S со
 test('отзыв доступа во время сохранения закрывает форму', async () => {
   server.use(http.post(root, () => new HttpResponse(null, { status: 403 })));
   render(<App />);
-  fireEvent.click(await screen.findByText('Сохранить черновик'));
+  expect(await screen.findByText('Сохранить черновик')).toBeDisabled();
+  fireEvent.change(screen.getByLabelText('Заголовок'), {
+    target: { value: 'Запись' },
+  });
+  fireEvent.click(screen.getByText('Сохранить черновик'));
   await waitFor(() => expect(screen.queryByLabelText('Заголовок')).toBeNull());
   await screen.findByText('Доступ не подтверждён');
+});
+
+const complete = {
+  title: 'Публикация',
+  summary: 'Анонс',
+  bodyMarkdown: 'Текст',
+};
+
+test('публикация требует права, актуальный непустой черновик и доступные фото', async () => {
+  for (const bodyMarkdown of [
+    '   ',
+    '![внешнее](https://other.invalid/image.jpg)',
+  ]) {
+    const record = await saveNews({ ...complete, bodyMarkdown });
+    await expect(publishNews(record)).rejects.toMatchObject({ status: 422 });
+  }
+  const first = await saveNews(complete);
+  const second = await saveNews({ ...complete, title: 'Исправление' }, first);
+  await expect(publishNews(first)).rejects.toMatchObject({ status: 412 });
+  const result = await publishNews(second);
+  expect(result.item).toMatchObject({
+    draft: null,
+    status: 'published',
+    editVersion: 3,
+  });
+  await expect(publishNews(second)).rejects.toMatchObject({ status: 412 });
+  await expect(publishNews(result)).rejects.toMatchObject({ status: 409 });
+  startMockLogin('moderator');
+  passChallenge();
+  await expect(publishNews(result)).rejects.toMatchObject({ status: 403 });
+});
+
+test('исправление старой новости не поднимает её в ленте', async () => {
+  const endpoint = 'http://localhost:3000/api/news';
+  /** @type {{id:string}[]} */
+  const before = await (await fetch(endpoint)).json();
+  const old = await getNews('telegram-73', signal);
+  const edited = await publishNews(await saveNews(complete, old));
+  /** @type {{id:string}[]} */
+  const after = await (await fetch(endpoint)).json();
+  expect(after[0]).toEqual(before[0]);
+  expect(after.findIndex((row) => row.id === old.item.id)).toBe(
+    before.findIndex((row) => row.id === old.item.id),
+  );
+  expect(edited.item.published?.publishedAt).toBe(
+    old.item.published?.publishedAt,
+  );
 });

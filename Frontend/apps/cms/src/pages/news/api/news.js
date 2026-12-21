@@ -139,7 +139,7 @@ async function detail(response, id) {
   }
   return { item, tag };
 }
-/** @param {string} id @param {AbortSignal} signal */
+/** @param {string} id @param {AbortSignal} [signal] */
 export async function getNews(id, signal) {
   return detail(await request(path(id), { signal }), id);
 }
@@ -158,4 +158,29 @@ export async function saveNews(draft, current) {
     current ? 200 : 201,
   );
   return detail(response, current?.item.id);
+}
+
+/** @param {Awaited<ReturnType<typeof getNews>>} current */
+export async function publishNews(current) {
+  const { item, tag } = current;
+  const headers = {
+    'Content-Type': 'application/json',
+    'X-CSRF-Token': await auth.getCsrfToken(),
+    'If-Match': tag,
+  };
+  const response = await request(path(item.id) + '/publish', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ mode: 'now', scheduledAt: null }),
+  });
+  const result = await detail(response, item.id);
+  if (
+    !result.item.published ||
+    result.item.draft ||
+    result.item.status !== 'published' ||
+    result.item.editVersion <= item.editVersion
+  ) {
+    throw new Error('Публикация не подтверждена.');
+  }
+  return result;
 }

@@ -117,6 +117,8 @@ try {
   process.env.VITE_API_BASE_URL = '/api/';
   process.env.VITE_ENABLE_MOCKS = String(mock);
   const shared = mock ? await import('./dev-discussion.js') : null;
+  const publications =
+    mode === 'mock' ? await import('./dev-publications.js') : null;
   for (const app of apps) {
     const sync = shared && app !== 'cms';
     const server = await createServer({
@@ -124,8 +126,12 @@ try {
       mode: mock ? 'mock' : 'development',
       define: {
         'import.meta.env.VITE_SHARED_DISCUSSION': Boolean(sync),
+        'import.meta.env.VITE_SHARED_PUBLICATIONS': Boolean(publications),
       },
-      plugins: sync ? [shared.discussion] : [],
+      plugins: [
+        sync && shared.discussion,
+        publications?.publications(app === 'cms'),
+      ],
     });
     servers.push(server);
     await server.listen();

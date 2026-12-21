@@ -116,10 +116,30 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
   const access = createCmsStore();
   /** @param {import('./cms-store.js').State} state */
   function entries(state) {
+    const replaced = new Set(state.revisions.map((row) => row.article.id));
     const items = [...state.uploads, ...original].map((item) => ({
       ...item,
-      references: [...item.references],
+      references: item.references.map((ref) =>
+        ref.kind === 'news' && replaced.has(ref.resourceId)
+          ? { ...ref, scope: 'revision' }
+          : ref,
+      ),
     }));
+    const seen = new Set();
+    for (const { article, images } of state.revisions) {
+      const scope = seen.has(article.id) ? 'revision' : 'published';
+      seen.add(article.id);
+      for (const id of images) {
+        items
+          .find((file) => file.id === id)
+          ?.references.push({
+            kind: 'news',
+            scope,
+            resourceId: article.id,
+            title: article.title,
+          });
+      }
+    }
     for (const row of state.drafts) {
       for (const id of row.images) {
         items
@@ -285,16 +305,22 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
         }, true),
     ),
     http.get(new URL('images/:id', baseUrl).href, ({ params }) => {
-      const item = original.find((entry) => entry.id === params.id);
-      if (!item?.references.some((ref) => ref.scope === 'published')) {
-        return fail(404, 'Файл не опубликован.');
-      }
-      return content(item).then(
-        (bytes) =>
-          new HttpResponse(bytes?.slice(0), {
-            headers: { 'Content-Type': item.mimeType },
-          }),
-      );
+      return access((state) =>
+        entries(state).find((entry) => entry.id === params.id),
+      ).then((item) => {
+        if (!item?.references.some((ref) => ref.scope === 'published')) {
+          return fail(404, 'Файл не опубликован.');
+        }
+        return content(item).then(
+          (bytes) =>
+            new HttpResponse(bytes?.slice(0), {
+              headers: {
+                'Content-Type': item.mimeType,
+                'Cache-Control': 'no-store',
+              },
+            }),
+        );
+      });
     }),
   ];
 }

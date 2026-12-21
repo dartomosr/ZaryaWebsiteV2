@@ -4,7 +4,7 @@ import { discussions } from './discussion-fixtures.js';
 import { http, HttpResponse } from 'msw/http';
 import { snapshot, csrf, accounts } from './login-session.js';
 
-import { newsArticles } from './news-fixtures.js';
+import { publicArticles as newsArticles } from './publication-sync.js';
 
 const headers = { 'Cache-Control': 'no-store' };
 

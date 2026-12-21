@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { fail, ok } from './account-handlers.js';
+import { deliverNews } from './publication-sync.js';
 import { newsArticles } from './news-fixtures.js';
 
 /** @typedef {{title?:string,summary?:string,bodyMarkdown?:string,coverMediaId?:string|null,coverAlt?:string,coverCaption?:string}} Draft */
@@ -32,7 +33,7 @@ function valid(draft) {
 }
 
 /** @param {Draft} draft @param {string} baseUrl */
-function images(draft, baseUrl) {
+function images(draft, baseUrl, strict = false) {
   const ids = new Set(draft.coverMediaId ? [draft.coverMediaId] : []);
   const definitions = new Map();
   /** @type {(import('mdast').Image|import('mdast').ImageReference)[]} */
@@ -53,6 +54,9 @@ function images(draft, baseUrl) {
   for (const node of refs) {
     const src =
       node.type === 'image' ? node.url : definitions.get(node.identifier);
+    if (!src && strict) {
+      return null;
+    }
     if (!src) {
       continue;
     }
@@ -68,8 +72,13 @@ function images(draft, baseUrl) {
         !url.password
       ) {
         ids.add(decodeURIComponent(match[1]));
+      } else if (strict) {
+        return null;
       }
     } catch {
+      if (strict) {
+        return null;
+      }
       continue;
     }
   }
@@ -81,20 +90,23 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
   const root = new URL('cms/news', baseUrl).href;
   const target = root + '/:id';
   const published = new Map(
-    newsArticles.map(({ coverId, ...article }) => [
-      article.id,
-      {
-        ...article,
-        coverUrl: coverId ? new URL('images/' + coverId, baseUrl).href : null,
-        editedAt: null,
-        commentsEnabled: true,
-      },
-    ]),
+    newsArticles.map((article) => [article.id, article]),
   );
   /** @param {State} state @param {string} id */
   function record(state, id) {
     const saved = state.drafts.find((row) => row.id === id);
-    const article = published.get(id);
+    const revision = state.revisions.find((row) => row.article.id === id);
+    const source = revision?.article ?? published.get(id);
+    let article = null;
+    if (source) {
+      const { coverId, ...content } = source;
+      article = {
+        ...content,
+        coverUrl: coverId ? new URL('images/' + coverId, baseUrl).href : null,
+        editedAt: revision?.article.editedAt ?? null,
+        commentsEnabled: true,
+      };
+    }
     if (!saved && !article) {
       return null;
     }
@@ -104,7 +116,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       draft: saved?.draft ?? null,
       published: article ?? null,
       scheduledAt: null,
-      editVersion: saved?.editVersion ?? 1,
+      editVersion: saved?.editVersion ?? revision?.editVersion ?? 1,
       commentsEnabled: true,
     };
   }
@@ -122,7 +134,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     });
   }
   /** @param {Request} request @param {string} [id] */
-  async function save(request, id) {
+  async function save(request, id, publish = false) {
     const error = denied(request);
     if (error) {
       return error;
@@ -134,12 +146,19 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     if (id && !/^"[1-9]\d*"$/.test(tag ?? '')) {
       return fail(400, 'Некорректная версия.');
     }
-    const draft = await request.json().catch(() => null);
-    if (!valid(draft)) {
+    const body = await request.json().catch(() => null);
+    if (
+      publish &&
+      (body?.mode !== 'now' ||
+        body.scheduledAt !== null ||
+        Object.keys(body).length !== 2)
+    ) {
+      return fail(400, 'Ожидается немедленная публикация.');
+    }
+    if (!publish && !valid(body)) {
       return fail(422, 'Проверьте поля новости.');
     }
-    const ids = images(draft, baseUrl);
-    return access((state) => {
+    const response = await access((state) => {
       const current = id ? record(state, id) : null;
       if (id && !current) {
         return fail(404, 'Новость не найдена.');
@@ -147,7 +166,14 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия новости изменилась.');
       }
+      /** @type {Draft|undefined} */
+      const draft = publish ? current?.draft : body;
+      if (!draft) {
+        return fail(409, 'Нет черновика для публикации.');
+      }
+      const ids = images(draft, baseUrl, publish);
       if (
+        !ids ||
         ids.some(
           (key) =>
             !media.has(key) && !state.uploads.some((file) => file.id === key),
@@ -156,6 +182,45 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
         return fail(422, 'Изображение отсутствует в медиатеке.');
       }
       const key = id ?? crypto.randomUUID();
+      if (publish && current) {
+        const {
+          title,
+          summary,
+          bodyMarkdown,
+          coverMediaId,
+          coverAlt,
+          coverCaption,
+        } = draft;
+        if (
+          !valid(draft) ||
+          !title?.trim() ||
+          !summary?.trim() ||
+          !bodyMarkdown?.trim() ||
+          (coverAlt !== undefined && !coverAlt.trim()) ||
+          (coverCaption !== undefined && !coverCaption.trim())
+        ) {
+          return fail(422, 'Проверьте заголовок, анонс, текст и подписи.');
+        }
+        const now = new Date().toISOString();
+        const article = {
+          id: key,
+          title,
+          summary,
+          bodyMarkdown,
+          coverId: coverMediaId ?? null,
+          ...(coverMediaId && coverAlt && { coverAlt }),
+          ...(coverMediaId && coverCaption && { coverCaption }),
+          publishedAt: current.published?.publishedAt ?? now,
+          editedAt: current.published ? now : null,
+        };
+        state.revisions.unshift({
+          article,
+          images: ids,
+          editVersion: current.editVersion + 1,
+        });
+        state.drafts = state.drafts.filter((row) => row.id !== key);
+        return detail(record(state, key));
+      }
       state.drafts = state.drafts.filter((item) => item.id !== key);
       state.drafts.unshift({
         id: key,
@@ -165,6 +230,10 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       });
       return detail(record(state, key), id ? 200 : 201);
     }, true);
+    if (publish && response.ok) {
+      await deliverNews(access, id);
+    }
+    return response;
   }
   return [
     http.get(root, ({ request }) => {
@@ -196,6 +265,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       return access((state) => {
         const keys = new Set([
           ...state.drafts.map((row) => row.id),
+          ...state.revisions.map((row) => row.article.id),
           ...published.keys(),
         ]);
         const items = [...keys]
@@ -215,6 +285,9 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       ({ request, params }) =>
         denied(request) ??
         access((state) => detail(record(state, String(params.id)))),
+    ),
+    http.post(target + '/publish', ({ request, params }) =>
+      save(request, String(params.id), true),
     ),
     http.post(root, ({ request }) => save(request)),
     http.put(target + '/draft', ({ request, params }) =>

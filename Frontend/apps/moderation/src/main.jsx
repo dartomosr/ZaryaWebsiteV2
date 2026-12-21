@@ -16,6 +16,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   await watchDiscussion(() => {
     return changes.dispatchEvent(new Event('change'));
   });
+  const { watchPublications } =
+    await import('../../../mocks/publication-sync.js');
+  await watchPublications(() => {
+    changes.dispatchEvent(new Event('change'));
+  });
   await enableMocking(apiBaseUrl());
 }
 createRoot(root).render(

@@ -20,6 +20,17 @@ if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
     void queryClient.invalidateQueries({ queryKey: ['discussion'] });
     void queryClient.invalidateQueries({ queryKey: ['auth', 'session'] });
   });
+  const { watchPublications } =
+    await import('../../../mocks/publication-sync.js');
+  await watchPublications(() => {
+    // Даже самый первый запрос мог начаться до смены снимка.
+    void queryClient.cancelQueries({ queryKey: ['news'] }).then(() =>
+      queryClient.invalidateQueries({
+        queryKey: ['news'],
+        refetchType: 'all',
+      }),
+    );
+  });
   await enableMocking(apiBaseUrl());
 }
 

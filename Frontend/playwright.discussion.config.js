@@ -8,7 +8,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run dev:discussion:mock',
+    command: 'npm run dev:all:mock',
     url: 'http://127.0.0.1:5175/',
     reuseExistingServer: false,
   },

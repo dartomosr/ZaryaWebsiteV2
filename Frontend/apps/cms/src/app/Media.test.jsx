@@ -26,7 +26,7 @@ import {
   removeMedia,
   uploadMedia,
 } from '../shared/media/api/media.js';
-import { saveNews } from '../pages/news/api/news.js';
+import { publishNews, saveNews } from '../pages/news/api/news.js';
 import App from './App.jsx';
 
 const root = 'http://localhost:3000/api/cms/media';
@@ -282,4 +282,50 @@ test('ошибка загрузки сохраняет файл и блокир�
   expect(dialog.getByText('copy.png')).toBeVisible();
   expect(attempts).toBe(1);
   await waitFor(() => expect(submit).toBeEnabled());
+});
+
+test('прежнее изображение доступно до замены, затем защищено только редакцией', async () => {
+  const complete = {
+    title: 'Публикация',
+    summary: 'Анонс',
+    bodyMarkdown: 'Текст',
+  };
+  const bytes = await loadAsset('map.webp');
+  if (!bytes) {
+    throw new Error('Нет тестового изображения');
+  }
+  const file = await uploadMedia(
+    new File([bytes], 'a.webp', { type: 'image/webp' }),
+  );
+  const draft = await saveNews({
+    ...complete,
+    bodyMarkdown: '![Фото](' + file.url + ')',
+  });
+  const endpoint = 'http://localhost:3000/api/news/' + draft.item.id;
+  expect((await fetch(endpoint)).status).toBe(404);
+  expect((await fetch(file.url)).status).toBe(404);
+  async function checkPhoto() {
+    const response = await fetch(file.url);
+    expect(response.status).toBe(200);
+    expect((await response.arrayBuffer()).byteLength).toBe(file.sizeBytes);
+  }
+  const first = await publishNews(draft);
+  await checkPhoto();
+  await expect(removeMedia(file.id)).rejects.toMatchObject({ status: 409 });
+  const replacement = await saveNews(
+    { ...complete, coverMediaId: 'map' },
+    first,
+  );
+  expect(await (await fetch(endpoint)).json()).toEqual(first.item.published);
+  await checkPhoto();
+  const second = await publishNews(replacement);
+  expect(second.item.published?.publishedAt).toBe(
+    first.item.published?.publishedAt,
+  );
+  expect(await (await fetch(endpoint)).json()).toEqual(second.item.published);
+  expect((await fetch(file.url)).status).toBe(404);
+  expect(await listReferences(file.id, signal)).toEqual([
+    expect.objectContaining({ scope: 'revision' }),
+  ]);
+  await expect(removeMedia(file.id)).rejects.toMatchObject({ status: 409 });
 });

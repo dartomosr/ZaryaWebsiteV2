@@ -1,11 +1,16 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { getResponse } from 'msw';
+import { discussionHandlers } from '../../mocks/discussion.js';
 import { updatesHandlers } from '../../mocks/updates.js';
 
 test.beforeEach(async ({ page, baseURL }) => {
   const origin = baseURL ?? 'http://127.0.0.1:5173';
-  const handlers = updatesHandlers(new URL('/api/', origin).href);
+  const api = new URL('/api/', origin).href;
+  const handlers = [
+    ...updatesHandlers(api),
+    ...discussionHandlers(api).handlers,
+  ];
   await page.route('**/api/images/eos', (route) =>
     route.fulfill({
       path: fileURLToPath(
@@ -20,10 +25,11 @@ test.beforeEach(async ({ page, baseURL }) => {
     route.fulfill({ status: 404 }),
   );
   await page.route(/\/api\/updates(?:[/?]|$)/, async (route) => {
-    const response = await getResponse(
-      handlers,
-      new Request(route.request().url()),
-    );
+    const url = route.request().url();
+    const response = await getResponse(handlers, new Request(url));
+    if (!response) {
+      throw new Error(`Нет обработчика MSW для ${url}`);
+    }
     await route.fulfill({
       status: response.status,
       body: await response.text(),

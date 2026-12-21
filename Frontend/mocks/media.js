@@ -29,6 +29,13 @@ export function mediaHandlers(baseUrl, loadAsset, scenario) {
     http.get(url, async ({ params }) => {
       const id = typeof params.id === 'string' ? params.id : '';
       const isNewsPhoto = /^news-photo-\d+$/.test(id);
+      if (
+        import.meta.env?.VITE_SHARED_PUBLICATIONS &&
+        scenario === 'default' &&
+        (isNewsPhoto || /^[a-f0-9-]{36}$/.test(id))
+      ) {
+        return fetch('/__zarya/images/' + id);
+      }
       const name = isNewsPhoto ? id + '.jpg' : mediaFiles.get(id);
       if (!name || ['empty', 'error', 'network-error'].includes(scenario)) {
         return publicationResponse(scenario, undefined);

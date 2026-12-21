@@ -94,7 +94,7 @@ export function Comments({ items, context, open }) {
           <Publication
             key={path}
             path={path}
-            news={comment.materialType === 'news'}
+            comment={comment}
           />{' '}
           · {statuses[moderationStatus]}
         </div>
@@ -135,8 +135,8 @@ export function Comments({ items, context, open }) {
   );
 }
 
-/** @param {{path:string,news:boolean}} props */
-function Publication({ path, news }) {
+/** @param {{path:string,comment:Entry["comment"]}} props */
+function Publication({ path, comment }) {
   const [title, setTitle] = useState('');
   useEffect(() => {
     const controller = new AbortController();
@@ -150,13 +150,13 @@ function Publication({ path, news }) {
     return () => {
       controller.abort();
     };
-  }, [path]);
+  }, [path, comment]);
   const site =
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');
   return (
     <span>
-      {news ? 'Новость' : 'Обновление'} ·{' '}
+      {comment.materialType === 'news' ? 'Новость' : 'Обновление'} ·{' '}
       <a
         href={site.replace(/\/?$/, '/') + path}
         target="_blank"

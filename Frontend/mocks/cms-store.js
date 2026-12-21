@@ -1,9 +1,11 @@
 /** @typedef {{id:string, editVersion:number, draft:import('./cms-news.js').Draft, images:string[]}} Saved */
-/** @typedef {{drafts: Saved[],uploads: import('./cms-media.js').Entry[]}} State */
+/** @typedef {{id:string,title:string,summary:string,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
+/** @typedef {{article:Article, images:string[],editVersion:number}} Revision */
+/** @typedef {{drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
 
 export function createCmsStore() {
   /** @type {State} */
-  const memory = { drafts: [], uploads: [] };
+  const memory = { drafts: [], revisions: [], uploads: [] };
   /** @type {Promise<IDBDatabase>|undefined} */
   let database;
   function open() {
@@ -35,7 +37,12 @@ export function createCmsStore() {
       tx.oncomplete = () => resolve(result);
       request.onsuccess = () => {
         try {
-          const state = request.result ?? { drafts: [], uploads: [] };
+          const state = request.result ?? {
+            drafts: [],
+            revisions: [],
+            uploads: [],
+          };
+          state.revisions ??= [];
           result = action(state);
           if (write) {
             store.put(state, 'state');

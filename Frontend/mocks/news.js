@@ -1,18 +1,19 @@
 import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
-import { newsArticles } from './news-fixtures.js';
+import { publicArticles as newsArticles } from './publication-sync.js';
 import { publicationResponse } from './publication.js';
 
 /** @type {import('../apps/web/src/entities/news/api/news.contract.js').NewsSummaryDto[]} */
-export const news = newsArticles.map(
-  ({ id, title, summary, publishedAt, coverId }) => ({
+export const news = summaries();
+function summaries() {
+  return newsArticles.map(({ id, title, summary, publishedAt, coverId }) => ({
     id,
     title,
     summary,
     publishedAt,
     coverUrl: coverId ? `/api/images/${coverId}` : null,
-  }),
-);
+  }));
+}
 
 /**
  * @param {string} baseUrl
@@ -71,7 +72,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
       );
     }
 
-    const source = scenario === 'empty' ? [] : news;
+    const source = scenario === 'empty' ? [] : summaries();
     const offset = (page - 1) * pageSize;
     return HttpResponse.json(
       source.slice(offset, offset + pageSize).map((item) => ({
@@ -107,7 +108,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
       bodyMarkdown,
       ...(coverAlt && { coverAlt }),
       ...(coverCaption && { coverCaption }),
-      editedAt: null,
+      editedAt: article.editedAt,
       commentsEnabled: true,
     });
   });
