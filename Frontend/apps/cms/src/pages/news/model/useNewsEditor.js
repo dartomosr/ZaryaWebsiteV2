@@ -1,7 +1,13 @@
 import { usePublication } from '../../../shared/usePublication.js';
 import { useDraft } from '../../../shared/useDraft.js';
 
-import { saveNews, publishNews, getNews } from '../api/news.js';
+import {
+  scheduleNews,
+  changeNewsState,
+  saveNews,
+  publishNews,
+  getNews,
+} from '../api/news.js';
 import { fields, payload } from './newsDraft.js';
 /** @typedef {import('../NewsPage.jsx').Controls & {initial?:Awaited<ReturnType<typeof import('../api/news.js').getNews>>}} EditorProps */
 /** @param {import('../api/news.js').Fields} form */
@@ -28,6 +34,9 @@ export function useNewsEditor(props) {
   );
   const editor = useDraft(props, {
     fields,
+    get: getNews,
+    schedule: scheduleNews,
+    changeState: changeNewsState,
     equal: (form, saved) =>
       Object.keys(form).every(
         (key) =>

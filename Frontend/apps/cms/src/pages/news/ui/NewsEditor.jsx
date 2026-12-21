@@ -1,7 +1,8 @@
 import { lazy, Suspense, useState } from 'react';
 import { MarkdownEditor, EditorIcon } from '../../../shared/markdown/index.js';
+import { Schedule } from '../../../shared/Schedule.jsx';
+import { PublicationActions } from '../../../shared/PublicationActions.jsx';
 import { PublishButton } from '../../../shared/PublishButton.jsx';
-import { fields } from '../model/newsDraft.js';
 import { statuses } from '../api/news.js';
 import { useNewsEditor } from '../model/useNewsEditor.js';
 import { NewsProperties } from './NewsProperties.jsx';
@@ -16,6 +17,9 @@ export function NewsEditor(props) {
     publish,
     missing,
     canPublish,
+    schedule,
+    editorStart,
+    stateActions,
     notice,
     error,
     item,
@@ -39,7 +43,10 @@ export function NewsEditor(props) {
     }, 1000);
   }
   return (
-    <section className="md-news">
+    <section
+      inert={stateActions.changing}
+      className="md-news"
+    >
       <div className="title">
         <a href="#news">← Все новости</a>
         <span>
@@ -47,7 +54,24 @@ export function NewsEditor(props) {
           {item?.published && item.draft ? ' · Есть правки' : ''}
         </span>
         <span role="status">{notice}</span>
-        {item?.published && (
+        {(!item || item.status === 'draft' || item.status === 'scheduled') && (
+          <Schedule
+            title={form.title}
+            time={item?.scheduledAt}
+            ready={canPublish}
+            busy={stateActions.busy}
+            schedule={schedule}
+            preview={() => setPreview(true)}
+          />
+        )}
+        {item?.status === 'published' && item.published && (
+          <PublicationActions
+            {...stateActions}
+            title={item.published.title}
+            hasDraft={Boolean(item.draft)}
+          />
+        )}
+        {item?.status === 'published' && item.published && (
           <a
             href={
               site.replace(/\/?$/, '/') + 'news/' + encodeURIComponent(item.id)
@@ -60,85 +84,88 @@ export function NewsEditor(props) {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      <MarkdownEditor
-        deny={props.deny}
-        initialText={fields(props.initial?.item).bodyMarkdown}
-        onTitle={(value) => {
-          change({ title: value });
-        }}
-        onChange={(value) => {
-          change({ bodyMarkdown: value });
-        }}
-        download={
-          <button
-            type="button"
-            disabled={!content}
-            onClick={download}
-          >
-            <EditorIcon name="export" />
-            Скачать .md
-          </button>
-        }
-        preview={
-          <button
-            type="button"
-            className="md-preview-action"
-            disabled={
-              !content.trim() && !form.coverMediaId && !form.summary.trim()
-            }
-            onClick={() => {
-              setPreview(true);
-            }}
-          >
-            <EditorIcon name="eye" />
-            Предпросмотр
-          </button>
-        }
-        properties={
-          <NewsProperties
-            form={form}
-            change={change}
-            deny={props.deny}
-          />
-        }
-        hint={
-          <div className="news-actions">
-            {missing.length > 0 && (
-              <p>Для публикации заполните {missing.join(', ')}.</p>
-            )}
+      {item?.status !== 'scheduled' && (
+        <MarkdownEditor
+          deny={props.deny}
+          initialText={editorStart.bodyMarkdown}
+          onTitle={(value) => {
+            change({ title: value });
+          }}
+          onChange={(value) => {
+            change({ bodyMarkdown: value });
+          }}
+          download={
             <button
-              className="news-save"
-              disabled={!canSave}
               type="button"
-              aria-keyshortcuts="Control+s"
-              title="Ctrl+S"
-              onClick={save}
+              disabled={!content}
+              onClick={download}
             >
-              Сохранить черновик
+              <EditorIcon name="export" />
+              Скачать .md
             </button>
-            <PublishButton
-              kind="news"
-              title={title}
-              published={Boolean(item?.published)}
-              coverId={form.coverMediaId}
+          }
+          preview={
+            <button
+              type="button"
+              className="md-preview-action"
+              disabled={
+                !content.trim() && !form.coverMediaId && !form.summary.trim()
+              }
+              onClick={() => {
+                setPreview(true);
+              }}
+            >
+              <EditorIcon name="eye" />
+              Предпросмотр
+            </button>
+          }
+          properties={
+            <NewsProperties
+              form={form}
+              change={change}
               deny={props.deny}
-              canPublish={canPublish}
-              publish={publish}
             />
-          </div>
-        }
-      >
-        <label className="md-title">
-          Заголовок
-          <input
-            maxLength={200}
-            value={title}
-            onChange={(event) => {
-              change({ title: event.target.value });
-            }}
-          />
-        </label>
-      </MarkdownEditor>
+          }
+          hint={
+            <div className="news-actions">
+              {missing.length > 0 && (
+                <p>Для публикации заполните {missing.join(', ')}.</p>
+              )}
+              <button
+                className="news-save"
+                disabled={!canSave}
+                type="button"
+                aria-keyshortcuts="Control+s"
+                title="Ctrl+S"
+                onClick={save}
+              >
+                Сохранить черновик
+              </button>
+              <PublishButton
+                kind="news"
+                title={title}
+                published={item?.status === 'published'}
+                returning={item?.status === 'unpublished'}
+                coverId={form.coverMediaId}
+                deny={props.deny}
+                canPublish={canPublish}
+                publish={publish}
+              />
+            </div>
+          }
+        >
+          <label className="md-title">
+            Заголовок
+            <input
+              maxLength={200}
+              value={title}
+              onChange={(event) => {
+                change({ title: event.target.value });
+              }}
+            />
+          </label>
+        </MarkdownEditor>
+      )}
       {preview && (
         <Suspense fallback={<p role="status">Загрузка предпросмотра…</p>}>
           <Preview

@@ -6,6 +6,7 @@ import { snapshot, csrf, accounts } from './login-session.js';
 
 import {
   publicUpdates,
+  isHidden,
   publicArticles as newsArticles,
 } from './publication-sync.js';
 
@@ -136,7 +137,10 @@ export function discussionHandlers(baseUrl) {
   }
   /** @param {unknown} id */
   function find(id) {
-    return state.rows.find((row) => row.id === id);
+    const row = state.rows.find((item) => item.id === id);
+    if (row && !isHidden(row.materialType, row.materialId)) {
+      return row;
+    }
   }
   /** @param {unknown} value @returns {value is string} */
   function valid(value) {
@@ -154,6 +158,9 @@ export function discussionHandlers(baseUrl) {
     ).href;
     /** @param {unknown} id */
     function available(id) {
+      if (isHidden(materialType, String(id))) {
+        return false;
+      }
       if (materialType === 'news') {
         return exists(id);
       }

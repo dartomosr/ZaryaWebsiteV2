@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 import { publicationResponse } from './publication.js';
 
-import { publicUpdates } from './publication-sync.js';
+import { publicUpdates, isHidden } from './publication-sync.js';
 import { archive, extendedArchive } from './update-fixtures.js';
 
 /**
@@ -56,10 +56,13 @@ export function updatesHandlers(baseUrl, scenario = 'default') {
     for (const update of publicUpdates.values()) {
       items.set(update.id, publicUpdate(update, baseUrl));
     }
-    return [...items.values()].sort(
-      (a, b) =>
-        b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id),
-    );
+    return [...items.values()]
+      .filter((item) => !isHidden('update', item.id))
+      .sort(
+        (a, b) =>
+          b.publishedAt.localeCompare(a.publishedAt) ||
+          a.id.localeCompare(b.id),
+      );
   }
   const listHandler = http.get(updatesUrl, async ({ request }) => {
     const params = new URL(request.url).searchParams;

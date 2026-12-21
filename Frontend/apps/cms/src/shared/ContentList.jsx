@@ -1,15 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDirectory } from './useDirectory.js';
 import './content.css';
-/** @template T
+/** @template {{scheduledAt:string|null}} T
  * @param {{deny:()=>void,area:'news'|'updates',load:(query:string,signal:AbortSignal)=>Promise<{items:T[],nextPage:number|null}>,renderItem:(item:T)=>import('react').ReactNode}} props */
 export function ContentList({ deny, area, load, renderItem }) {
   const news = area === 'news';
   const filters = {
     all: 'Все',
     draft: 'Черновики',
+    scheduled: 'Запланированные',
     published: 'Опубликованные',
-    ...(!news && { unpublished: 'Снятые' }),
+    unpublished: 'Снятые',
   };
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
@@ -18,6 +19,19 @@ export function ContentList({ deny, area, load, renderItem }) {
     'page=' + page + '&pageSize=12&status=' + status,
     deny,
   );
+  useEffect(() => {
+    const next = data?.items.reduce(
+      (min, item) =>
+        item.scheduledAt ? Math.min(min, Date.parse(item.scheduledAt)) : min,
+      Infinity,
+    );
+    if (!next || !Number.isFinite(next)) {
+      return;
+    }
+    const delay = Math.min(2147483647, Math.max(1000, next - Date.now() + 100));
+    const timer = window.setTimeout(retry, delay);
+    return () => window.clearTimeout(timer);
+  }, [data, retry]);
   return (
     <section className="cms-news">
       <div className="title">

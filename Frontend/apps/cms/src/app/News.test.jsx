@@ -7,6 +7,8 @@ import {
   passChallenge,
 } from '../../../../mocks/login-session.js';
 import {
+  scheduleNews,
+  changeNewsState,
   publishNews,
   getNews,
   saveNews,
@@ -201,4 +203,171 @@ test('исправление старой новости не поднимает
   expect(edited.item.published?.publishedAt).toBe(
     old.item.published?.publishedAt,
   );
+});
+
+test('снятая новость скрыта вместе с обсуждением, но сохраняет рабочий текст и дату', async () => {
+  const initial = await publishNews(await saveNews(complete));
+  const id = initial.item.id;
+  const url = 'http://localhost:3000/api/news/' + id;
+  const draft = await saveNews({ ...complete, title: 'Исправление' }, initial);
+  await expect(changeNewsState(initial, 'unpublish')).rejects.toMatchObject({
+    status: 412,
+  });
+  const hidden = await changeNewsState(draft, 'unpublish');
+  expect(hidden.item.status).toBe('unpublished');
+  expect(hidden.item.draft).toEqual(draft.item.draft);
+  expect(hidden.item.editVersion).toBe(draft.item.editVersion + 1);
+  expect(
+    (await listNews('page=1&status=unpublished', signal)).items,
+  ).toContainEqual(hidden.item);
+  expect((await fetch(url)).status).toBe(404);
+  expect((await fetch(url + '/comments')).status).toBe(404);
+  expect(
+    await fetch('http://localhost:3000/api/news').then((response) =>
+      response.json(),
+    ),
+  ).not.toContainEqual(expect.objectContaining({ id }));
+  await expect(changeNewsState(hidden, 'unpublish')).rejects.toMatchObject({
+    status: 409,
+  });
+  const saved = await saveNews(
+    { ...complete, title: 'Правка после снятия' },
+    hidden,
+  );
+  expect(saved.item.status).toBe('unpublished');
+  expect((await fetch(url)).status).toBe(404);
+  const result = await publishNews(saved);
+  expect(result.item.published?.publishedAt).toBe(
+    initial.item.published?.publishedAt,
+  );
+  expect(await (await fetch(url)).json()).toMatchObject({
+    title: 'Правка после снятия',
+  });
+  expect((await fetch(url + '/comments')).status).toBe(200);
+});
+
+test('отбрасывание правок сохраняет публикацию, проверяет права и не допускает старую версию', async () => {
+  const first = await saveNews(complete);
+  await expect(changeNewsState(first, 'discard')).rejects.toMatchObject({
+    status: 409,
+  });
+  const live = await publishNews(first);
+  const draft = await saveNews({ title: 'Другая версия' }, live);
+  const result = await changeNewsState(draft, 'discard');
+  expect(result.item.published).toEqual(live.item.published);
+  expect(result.item.draft).toBeNull();
+  expect(result.item.editVersion).toBe(draft.item.editVersion + 1);
+  await expect(changeNewsState(draft, 'discard')).rejects.toMatchObject({
+    status: 412,
+  });
+  await expect(changeNewsState(result, 'discard')).rejects.toMatchObject({
+    status: 409,
+  });
+  startMockLogin('moderator');
+  passChallenge();
+  await expect(changeNewsState(result, 'unpublish')).rejects.toMatchObject({
+    status: 403,
+  });
+});
+
+test('планирование проверяет срок, доступность черновика и версию. Перенос отменяет старый выход', async () => {
+  const initial = await saveNews(complete);
+  const id = initial.item.id;
+  const url = 'http://localhost:3000/api/news/' + id;
+  const now = Date.now();
+  const first = new Date(now + 60000).toISOString();
+  const next = new Date(now + 120000).toISOString();
+  await expect(
+    scheduleNews(initial, new Date(now - 1).toISOString()),
+  ).rejects.toMatchObject({ status: 422 });
+  await expect(scheduleNews(initial, null)).rejects.toMatchObject({
+    status: 409,
+  });
+  const planned = await scheduleNews(initial, first);
+  expect(planned.item).toMatchObject({
+    status: 'scheduled',
+    scheduledAt: first,
+    draft: complete,
+    published: null,
+  });
+  expect(
+    (await listNews('page=1&status=scheduled', signal)).items,
+  ).toContainEqual(planned.item);
+  expect((await fetch(url)).status).toBe(404);
+  await expect(saveNews(complete, planned)).rejects.toMatchObject({
+    status: 409,
+  });
+  await expect(publishNews(planned)).rejects.toMatchObject({ status: 409 });
+  await expect(scheduleNews(initial, next)).rejects.toMatchObject({
+    status: 412,
+  });
+  const draft = await scheduleNews(planned, null);
+  expect(draft.item).toMatchObject({
+    status: 'draft',
+    scheduledAt: null,
+    draft: complete,
+  });
+  const moved = await scheduleNews(draft, next);
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 70000);
+  try {
+    expect((await getNews(id)).item).toEqual(moved.item);
+    expect((await fetch(url)).status).toBe(404);
+    clock.mockReturnValue(now + 120000);
+    const live = await getNews(id);
+    expect(live.item).toMatchObject({
+      status: 'published',
+      scheduledAt: null,
+      draft: null,
+      editVersion: moved.item.editVersion + 1,
+      published: { publishedAt: next },
+    });
+    expect((await getNews(id)).item).toEqual(live.item);
+    await expect(scheduleNews(moved, null)).rejects.toMatchObject({
+      status: 412,
+    });
+    const edited = await saveNews(complete, live);
+    await expect(
+      scheduleNews(edited, new Date(now + 180000).toISOString()),
+    ).rejects.toMatchObject({ status: 409 });
+  } finally {
+    clock.mockRestore();
+  }
+});
+
+test('выход новости по таймеру открывает прямую ссылку без запроса CMS', async () => {
+  const initial = await saveNews(complete);
+  const url = 'http://localhost:3000/api/news/' + initial.item.id;
+  const when = new Date(Date.now() + 500).toISOString();
+  await scheduleNews(initial, when);
+  await waitFor(async () => expect((await fetch(url)).status).toBe(200), {
+    timeout: 2500,
+  });
+  expect((await getNews(initial.item.id)).item.published?.publishedAt).toBe(
+    when,
+  );
+});
+
+test('потерянный ответ планирования сверяется через GET без повтора команды', async () => {
+  const saved = await saveNews(complete);
+  const time = new Date(Date.now() + 60000).toISOString();
+  const original = globalThis.fetch;
+  let commands = 0;
+  const spy = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (input, init) => {
+      const response = await original(input, init);
+      if (String(input).endsWith('/publish')) {
+        commands += 1;
+        throw new TypeError('Ответ потерян');
+      }
+      return response;
+    });
+  try {
+    const planned = await scheduleNews(saved, time);
+    expect(commands).toBe(1);
+    expect(planned.item.status).toBe('scheduled');
+    await scheduleNews(planned, null);
+  } finally {
+    spy.mockRestore();
+  }
 });

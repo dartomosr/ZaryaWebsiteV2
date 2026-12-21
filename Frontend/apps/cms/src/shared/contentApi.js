@@ -1,7 +1,7 @@
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from './api.js';
 
-/** @template {{id:string,editVersion:number,status:string,published:unknown,draft:unknown}} T
+/** @template {{id:string,editVersion:number,status:string,scheduledAt:string|null,published:unknown,draft:unknown}} T
  * @template D
  * @param {string} root
  * @param {(item:T)=>T} validate
@@ -69,6 +69,9 @@ export function contentApi(root, validate, serialize) {
   async function detail(response, id) {
     const item = validate(await response.json());
     const tag = response.headers.get('ETag');
+    if ((item.status === 'scheduled') !== (item.scheduledAt !== null)) {
+      throw new Error('Некорректное расписание публикации.');
+    }
     if (
       (id && item.id !== id) ||
       tag !== JSON.stringify(String(item.editVersion))
@@ -130,5 +133,92 @@ export function contentApi(root, validate, serialize) {
     }
     return result;
   }
-  return { list, get, save, publish, path };
+  /** @param {Awaited<ReturnType<typeof get>>} current @param {'discard'|'unpublish'} action */
+  async function changeState(current, action) {
+    const { item, tag } = current;
+    const discard = action === 'discard';
+    const headers = {
+      'X-CSRF-Token': await auth.getCsrfToken(),
+      'If-Match': tag,
+    };
+    const endpoint = path(item.id) + (discard ? '/draft' : '/unpublish');
+    let result;
+    try {
+      const response = await request(endpoint, {
+        method: discard ? 'DELETE' : 'POST',
+        headers,
+      });
+      result = await detail(response, item.id);
+    } catch (error) {
+      if (error instanceof AuthError && error.status < 500) {
+        throw error;
+      }
+      // После потери ответа проверяем состояние без повторного изменения.
+      result = await get(item.id);
+      if (result.tag === tag) {
+        throw error;
+      }
+    }
+    const expected = discard ? 'published' : 'unpublished';
+    if (
+      result.item.editVersion !== item.editVersion + 1 ||
+      result.item.status !== expected ||
+      !result.item.published ||
+      (discard && result.item.draft)
+    ) {
+      throw new AuthError(412, 'Версия записи изменилась.');
+    }
+    return result;
+  }
+  /** @param {Awaited<ReturnType<typeof get>>} current @param {string|null} scheduledAt */
+  async function schedule(current, scheduledAt) {
+    const { item, tag } = current;
+    const headers = new Headers({
+      'X-CSRF-Token': await auth.getCsrfToken(),
+      'If-Match': tag,
+    });
+    const endpoint =
+      path(item.id) + (scheduledAt === null ? '/unschedule' : '/publish');
+    let body;
+    if (scheduledAt !== null) {
+      headers.set('Content-Type', 'application/json');
+      body = JSON.stringify({ mode: 'schedule', scheduledAt });
+    }
+    let result;
+    try {
+      result = await detail(
+        await request(endpoint, { method: 'POST', headers, body }),
+        item.id,
+      );
+    } catch (error) {
+      if (error instanceof AuthError && error.status < 500) {
+        throw error;
+      }
+      result = await get(item.id);
+      if (result.tag === tag) {
+        throw error;
+      }
+    }
+    const expected = scheduledAt === null ? 'draft' : 'scheduled';
+    const actual = result.item;
+    const sameTime =
+      scheduledAt === null
+        ? actual.scheduledAt === null
+        : actual.scheduledAt !== null &&
+          Date.parse(actual.scheduledAt) === Date.parse(scheduledAt);
+    if (
+      actual.editVersion !== item.editVersion + 1 ||
+      actual.status !== expected ||
+      !sameTime ||
+      !actual.draft ||
+      actual.published
+    ) {
+      throw new AuthError(
+        412,
+        'Расписание изменилось. Откройте запись заново.',
+      );
+    }
+    return result;
+  }
+  return { list, get, save, publish, path, changeState, schedule };
 }

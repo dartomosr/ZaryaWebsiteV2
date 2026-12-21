@@ -77,3 +77,34 @@ export function catalogQuery(request) {
   }
   return { page, pageSize, status };
 }
+
+/** @param {unknown} body */
+export function publicationDate(body) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Object.keys(body).length !== 2 ||
+    !('mode' in body) ||
+    !('scheduledAt' in body)
+  ) {
+    return undefined;
+  }
+  if (body.mode === 'now' && body.scheduledAt === null) {
+    return null;
+  }
+  const value = body.scheduledAt;
+  if (
+    body.mode !== 'schedule' ||
+    typeof value !== 'string' ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(
+      value,
+    ) ||
+    !Number.isFinite(Date.parse(value)) ||
+    new Date(value.slice(0, 10)).toISOString().slice(0, 10) !==
+      value.slice(0, 10) ||
+    Number(value.slice(11, 13)) > 23
+  ) {
+    return undefined;
+  }
+  return new Date(value).toISOString();
+}

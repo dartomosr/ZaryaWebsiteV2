@@ -1,3 +1,4 @@
+import { ScheduledTime } from '../../shared/Schedule.jsx';
 import { ContentList } from '../../shared/ContentList.jsx';
 import { Preview } from '../../shared/media/index.js';
 import { listUpdates, statuses } from './api.js';
@@ -40,8 +41,21 @@ export function UpdatesList({ deny }) {
                 <span className="update-summary">{summary}</span>
               )}
               {statuses[item.status]}
+              {item.scheduledAt && (
+                <>
+                  {' '}
+                  · <ScheduledTime time={item.scheduledAt} />
+                </>
+              )}
               {hasEdits(item) && (
                 <span className="news-edits"> · Есть правки</span>
+              )}
+              {item.published && (
+                <time dateTime={item.published.publishedAt}>
+                  {' '}
+                  · Публикация{' '}
+                  {date.format(new Date(item.published.publishedAt))}
+                </time>
               )}
               {releaseDate && (
                 <time dateTime={releaseDate}>

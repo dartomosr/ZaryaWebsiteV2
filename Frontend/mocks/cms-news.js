@@ -1,5 +1,11 @@
+import { stateHandlers } from './cms-state.js';
 import { http, HttpResponse } from 'msw/http';
-import { images, catalogQuery } from './cms-content.js';
+import {
+  commitPublication,
+  publicationTime,
+  planPublication,
+} from './cms-store.js';
+import { images, catalogQuery, publicationDate } from './cms-content.js';
 import { fail, ok } from './account-handlers.js';
 import { deliverPublications } from './publication-sync.js';
 import { newsArticles } from './news-fixtures.js';
@@ -41,6 +47,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
   );
   /** @param {State} state @param {string} id */
   function record(state, id) {
+    const material = state.materials['news:' + id];
     const saved = state.drafts.find((row) => row.id === id);
     const revision = state.revisions.find((row) => row.article.id === id);
     const source = revision?.article ?? published.get(id);
@@ -57,13 +64,25 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     if (!saved && !article) {
       return null;
     }
+    const scheduled = state.schedules['news:' + id];
+    let status = article ? 'published' : 'draft';
+    if (material?.hidden) {
+      status = 'unpublished';
+    }
+    if (scheduled) {
+      status = 'scheduled';
+    }
     return {
       id,
-      status: article ? 'published' : 'draft',
+      status,
       draft: saved?.draft ?? null,
       published: article ?? null,
-      scheduledAt: null,
-      editVersion: saved?.editVersion ?? revision?.editVersion ?? 1,
+      scheduledAt: scheduled ? publicationTime(scheduled) : null,
+      editVersion: Math.max(
+        saved?.editVersion ?? 0,
+        material?.editVersion ?? 0,
+        revision?.editVersion ?? 1,
+      ),
       commentsEnabled: true,
     };
   }
@@ -94,13 +113,9 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       return fail(400, 'Некорректная версия.');
     }
     const body = await request.json().catch(() => null);
-    if (
-      publish &&
-      (body?.mode !== 'now' ||
-        body.scheduledAt !== null ||
-        Object.keys(body).length !== 2)
-    ) {
-      return fail(400, 'Ожидается немедленная публикация.');
+    const when = publish ? publicationDate(body) : null;
+    if (when === undefined) {
+      return fail(400, 'Проверьте режим и время публикации.');
     }
     if (!publish && !valid(body)) {
       return fail(422, 'Проверьте поля новости.');
@@ -112,6 +127,15 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       }
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия новости изменилась.');
+      }
+      if (current?.status === 'scheduled') {
+        return fail(409, 'Сначала отмените расписание.');
+      }
+      if (when && current?.published) {
+        return fail(409, 'Запланировать можно только первую публикацию.');
+      }
+      if (when && Date.parse(when) <= Date.now()) {
+        return fail(422, 'Выберите время в будущем.');
       }
       /** @type {Draft|undefined} */
       const draft = publish ? current?.draft : body;
@@ -148,7 +172,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
         ) {
           return fail(422, 'Проверьте заголовок, анонс, текст и подписи.');
         }
-        const now = new Date().toISOString();
+        const now = when ?? new Date().toISOString();
         const article = {
           id: key,
           title,
@@ -160,12 +184,18 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
           publishedAt: current.published?.publishedAt ?? now,
           editedAt: current.published ? now : null,
         };
-        state.revisions.unshift({
+        const row = {
           article,
           images: ids,
           editVersion: current.editVersion + 1,
-        });
-        state.drafts = state.drafts.filter((row) => row.id !== key);
+        };
+        if (when) {
+          if (!planPublication(state, row)) {
+            return fail(409, 'Черновик не найден.');
+          }
+        } else {
+          commitPublication(state, row);
+        }
         return detail(record(state, key));
       }
       state.drafts = state.drafts.filter((item) => item.id !== key);
@@ -183,6 +213,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     return response;
   }
   return [
+    ...stateHandlers(target, 'news', access, denied, record, detail),
     http.get(root, ({ request }) => {
       const error = denied(request);
       if (error) {

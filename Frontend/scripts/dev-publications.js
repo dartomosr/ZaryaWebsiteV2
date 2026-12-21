@@ -1,9 +1,29 @@
 import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
+import { publicationTime } from '../mocks/cms-store.js';
+import { publicationKey } from '../mocks/publication-sync.js';
 import { newsArticles } from '../mocks/news-fixtures.js';
-/** @typedef {import('../mocks/cms-store.js').Publication} Revision */
+/** @typedef {import('../mocks/publication-sync.js').Revision} Revision */
 /** @type {Map<string,{row:Revision,files:Map<string,File>}>} */
 const snapshots = new Map();
+// До срока файлы и текст недоступны через публичные GET и события Vite.
+/** @type {Map<string,{version:number,timer?:ReturnType<typeof setTimeout>}>} */
+const plans = new Map();
+
+/** @param {string} key @param {number} version */
+function cancel(key, version) {
+  if ((snapshots.get(key)?.row.editVersion ?? 0) >= version) {
+    return false;
+  }
+  const plan = plans.get(key);
+  if (plan && plan.version > version) {
+    return false;
+  }
+  clearTimeout(plan?.timer);
+  // Не принимаем запоздавшую доставку отменённого задания.
+  plans.set(key, { version });
+  return true;
+}
 /** @type {Set<import('vite').ViteDevServer>} */
 const servers = new Set();
 
@@ -16,11 +36,18 @@ async function publish(req) {
     duplex: 'half',
   });
   const form = await request.formData();
+  const keyToCancel = form.get('cancel');
+  if (typeof keyToCancel === 'string') {
+    const version = Number(form.get('version'));
+    if (!Number.isSafeInteger(version) || version < 1) {
+      throw new Error('Некорректная версия');
+    }
+    return cancel(keyToCancel, version);
+  }
   const row = /** @type {Revision} */ (
     JSON.parse(String(form.get('snapshot')))
   );
-  const key =
-    'update' in row ? 'update:' + row.update.id : 'news:' + row.article.id;
+  const key = publicationKey(row);
   const files = new Map();
   for (const id of row.images) {
     if (/^(news-photo-\d+|map|mission|eos)$/.test(id)) {
@@ -37,13 +64,39 @@ async function publish(req) {
     }
     files.set(id, file);
   }
-  if ((snapshots.get(key)?.row.editVersion ?? 0) >= row.editVersion) {
-    return;
+  const current = plans.get(key);
+  const scheduled = form.get('scheduled') === 'true';
+  // Отмена блокирует старое задание. Если срок наступил во время отмены,
+  // CMS может подтвердить уже совершившуюся публикацию той же версии.
+  if (
+    (snapshots.get(key)?.row.editVersion ?? 0) >= row.editVersion ||
+    (current && current.version > row.editVersion) ||
+    (scheduled && current?.version === row.editVersion)
+  ) {
+    return true;
   }
-  snapshots.set(key, { row, files });
-  for (const server of servers) {
-    server.ws.send('zarya:publication', row);
+  clearTimeout(current?.timer);
+  const due =
+    scheduled && !('kind' in row) ? Date.parse(publicationTime(row)) : 0;
+  if (!Number.isFinite(due)) {
+    throw new Error('Некорректный срок');
   }
+  function release() {
+    const remaining = due - Date.now();
+    if (remaining > 0) {
+      const timer = setTimeout(release, Math.min(remaining, 2147483647));
+      timer.unref();
+      plans.set(key, { version: row.editVersion, timer });
+      return;
+    }
+    plans.delete(key);
+    snapshots.set(key, { row, files });
+    for (const server of servers) {
+      server.ws.send('zarya:publication', row);
+    }
+  }
+  release();
+  return true;
 }
 
 /** @param {string} id */
@@ -117,8 +170,8 @@ export function publications(cms) {
             req.method === 'POST' &&
             req.headers.origin === 'http://' + req.headers.host
           ) {
-            await publish(req);
-            return res.writeHead(204).end();
+            const accepted = await publish(req);
+            return res.writeHead(accepted ? 204 : 409).end();
           }
           res.writeHead(403).end();
         } catch {

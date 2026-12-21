@@ -118,11 +118,17 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
   /** @param {import('./cms-store.js').State} state */
   function entries(state) {
     const revisions = [...state.revisions, ...state.updateRevisions];
+    const hidden = Object.keys(state.materials).filter(
+      (key) => state.materials[key].hidden,
+    );
     const replaced = new Set(
       revisions.map((row) =>
         'update' in row ? 'update:' + row.update.id : 'news:' + row.article.id,
       ),
     );
+    for (const key of hidden) {
+      replaced.add(key);
+    }
     const items = [...state.uploads, ...original].map((item) => ({
       ...item,
       references: item.references.map((ref) =>
@@ -131,7 +137,7 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
           : ref,
       ),
     }));
-    const seen = new Set();
+    const seen = new Set(hidden);
     for (const row of revisions) {
       const { images } = row;
       const kind = 'update' in row ? 'update' : 'news';

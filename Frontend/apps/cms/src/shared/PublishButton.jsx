@@ -2,9 +2,10 @@ import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Preview as Cover } from './media/index.js';
 import './publication.css';
-/** @param {{published:boolean,title:string,coverId:string|null,deny:()=>void,canPublish:boolean,publish:()=>Promise<void>,kind:'news'|'update'}} props */
+/** @param {{published:boolean,returning:boolean,title:string,coverId:string|null,deny:()=>void,canPublish:boolean,publish:()=>Promise<void>,kind:'news'|'update'}} props */
 export function PublishButton({
   published,
+  returning,
   title,
   coverId,
   deny,
@@ -14,7 +15,13 @@ export function PublishButton({
 }) {
   const [confirming, setConfirming] = useState(false);
   const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
-  const action = published ? 'Опубликовать изменения' : 'Опубликовать';
+  let action = 'Опубликовать';
+  if (returning) {
+    action = 'Опубликовать повторно';
+  }
+  if (published) {
+    action = 'Опубликовать изменения';
+  }
   const question =
     kind === 'news' ? 'Опубликовать новость?' : 'Опубликовать обновление?';
   const description =
@@ -42,7 +49,7 @@ export function PublishButton({
           aria-labelledby="publication-question"
         >
           <h2 id="publication-question">
-            {published ? 'Опубликовать изменения?' : question}
+            {published || returning ? action + '?' : question}
           </h2>
           {confirming && coverId && (
             <Cover
@@ -52,7 +59,7 @@ export function PublishButton({
           )}
           <strong>{title}</strong>
           <p>
-            {published
+            {published || returning
               ? 'Посетители увидят новую версию. Исходная дата публикации и обсуждение сохранятся.'
               : description}
           </p>

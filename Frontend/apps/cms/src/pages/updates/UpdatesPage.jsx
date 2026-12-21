@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MarkdownEditor } from '../../shared/markdown/index.js';
 import { PickerDialog, Preview } from '../../shared/media/index.js';
 import {
@@ -15,9 +15,18 @@ import { UpdatePreview } from './UpdatePreview.jsx';
 import './updates.css';
 
 import { useDraft } from '../../shared/useDraft.js';
+import { Schedule } from '../../shared/Schedule.jsx';
+import { PublicationActions } from '../../shared/PublicationActions.jsx';
 import { PublishButton } from '../../shared/PublishButton.jsx';
 import { usePublication } from '../../shared/usePublication.js';
-import { publishUpdate, getUpdate, saveUpdate, statuses } from './api.js';
+import {
+  scheduleUpdate,
+  changeUpdateState,
+  publishUpdate,
+  getUpdate,
+  saveUpdate,
+  statuses,
+} from './api.js';
 import { UpdatesList } from './UpdatesList.jsx';
 import { useDirectory } from '../../shared/useDirectory.js';
 /** @typedef {import('../../shared/useDraft.js').Controls} Controls */
@@ -94,6 +103,9 @@ function UpdateEditor(props) {
   const {
     publish,
     canPublish,
+    schedule,
+    editorStart,
+    stateActions,
     form,
     change,
     save,
@@ -105,6 +117,9 @@ function UpdateEditor(props) {
     fields,
     equal,
     save: saveUpdate,
+    get: getUpdate,
+    schedule: scheduleUpdate,
+    changeState: changeUpdateState,
     publication: { ...publication, ready: (form) => !issues(form).length },
     conflict:
       'Обновление изменено в другой вкладке. Скопируйте свои правки и откройте выпуск заново.',
@@ -120,15 +135,19 @@ function UpdateEditor(props) {
         filled(form).length,
       ),
   });
-  const [initialText] = useState(() =>
-    sections.map(({ key }) => form.sections[key] ?? ''),
+  const initialText = useMemo(
+    () => sections.map(({ key }) => editorStart.sections[key] ?? ''),
+    [editorStart],
   );
   const [picker, setPicker] = useState(false);
   const [preview, setPreview] = useState(false);
   const errors = issues(form);
   const count = filled(form).length;
   return (
-    <section className="md-news update-editor">
+    <section
+      inert={stateActions.changing}
+      className="md-news update-editor"
+    >
       <div className="title">
         <a href="#updates">← Все обновления</a>
         <h1>{item ? 'Редактирование обновления' : 'Новое обновление'}</h1>
@@ -137,7 +156,24 @@ function UpdateEditor(props) {
           {item && hasEdits(item) ? ' · Есть правки' : ''}
         </span>
         <span role="status">{notice}</span>
-        {item?.published && (
+        {(!item || item.status === 'draft' || item.status === 'scheduled') && (
+          <Schedule
+            title={form.title}
+            time={item?.scheduledAt}
+            ready={canPublish}
+            busy={stateActions.busy}
+            schedule={schedule}
+            preview={() => setPreview(true)}
+          />
+        )}
+        {item?.status === 'published' && item.published && (
+          <PublicationActions
+            {...stateActions}
+            title={item.published.title}
+            hasDraft={Boolean(item.draft)}
+          />
+        )}
+        {item?.status === 'published' && item.published && (
           <a
             href={
               site.replace(/\/?$/, '/') +
@@ -152,145 +188,148 @@ function UpdateEditor(props) {
         )}
       </div>
       {error && <p role="alert">{error}</p>}
-      <MarkdownEditor
-        initialText={initialText}
-        deny={deny}
-        sections={titles}
-        onChange={(text, index) => {
-          const { key } = sections[index];
-          change((current) => ({
-            sections: { ...current.sections, [key]: text },
-          }));
-        }}
-        renderSection={(index, field) => {
-          const { key, title } = sections[index];
-          const text = form.sections[key] ?? '';
-          return (
-            <details
-              key={key}
-              open
-              className="update-section"
-            >
-              <summary>
-                <span>{title}</span>
-                <small className={text.length > limit ? 'over-limit' : ''}>
-                  {text.trim()
-                    ? text.length.toLocaleString('ru-RU') + ' / 30 000'
-                    : 'Пусто'}
-                </small>
-              </summary>
-              {field}
-            </details>
-          );
-        }}
-        preview={
-          <button
-            type="button"
-            onClick={() => setPreview(true)}
-          >
-            Предпросмотр
-          </button>
-        }
-        properties={
-          <div className="news-properties">
-            <strong>Обложка</strong>
+      {item?.status !== 'scheduled' && (
+        <MarkdownEditor
+          initialText={initialText}
+          deny={deny}
+          sections={titles}
+          onChange={(text, index) => {
+            const { key } = sections[index];
+            change((current) => ({
+              sections: { ...current.sections, [key]: text },
+            }));
+          }}
+          renderSection={(index, field) => {
+            const { key, title } = sections[index];
+            const text = form.sections[key] ?? '';
+            return (
+              <details
+                key={key}
+                open
+                className="update-section"
+              >
+                <summary>
+                  <span>{title}</span>
+                  <small className={text.length > limit ? 'over-limit' : ''}>
+                    {text.trim()
+                      ? text.length.toLocaleString('ru-RU') + ' / 30 000'
+                      : 'Пусто'}
+                  </small>
+                </summary>
+                {field}
+              </details>
+            );
+          }}
+          preview={
             <button
               type="button"
-              className="news-cover"
-              onClick={() => setPicker(true)}
+              onClick={() => setPreview(true)}
             >
-              {form.coverMediaId && (
-                <Preview
-                  id={form.coverMediaId}
-                  deny={deny}
-                />
-              )}
-              {form.coverMediaId ? (
-                'Заменить фото'
-              ) : (
-                <span className="media-add">Выбрать фото</span>
-              )}
+              Предпросмотр
             </button>
-            {form.coverMediaId && (
+          }
+          properties={
+            <div className="news-properties">
+              <strong>Обложка</strong>
               <button
                 type="button"
-                onClick={() => change({ coverMediaId: null })}
+                className="news-cover"
+                onClick={() => setPicker(true)}
               >
-                Снять обложку
+                {form.coverMediaId && (
+                  <Preview
+                    id={form.coverMediaId}
+                    deny={deny}
+                  />
+                )}
+                {form.coverMediaId ? (
+                  'Заменить фото'
+                ) : (
+                  <span className="media-add">Выбрать фото</span>
+                )}
               </button>
-            )}
-            <label>
-              Дата выхода
+              {form.coverMediaId && (
+                <button
+                  type="button"
+                  onClick={() => change({ coverMediaId: null })}
+                >
+                  Снять обложку
+                </button>
+              )}
+              <label>
+                Дата выхода
+                <input
+                  type="date"
+                  value={form.releaseDate}
+                  onChange={(event) =>
+                    change({ releaseDate: event.target.value })
+                  }
+                />
+              </label>
+            </div>
+          }
+          hint={
+            <div
+              className="update-status"
+              role="status"
+            >
+              <button
+                type="button"
+                className="news-save"
+                disabled={!canSave}
+                onClick={save}
+              >
+                Сохранить черновик
+              </button>
+              <PublishButton
+                kind="update"
+                title={form.version + ' · ' + form.title}
+                published={item?.status === 'published'}
+                returning={item?.status === 'unpublished'}
+                coverId={form.coverMediaId}
+                deny={props.deny}
+                canPublish={canPublish}
+                publish={publish}
+              />
+              <strong>Заполнено разделов {count} из 4</strong>
+              {errors.map((error) => (
+                <p key={error}>{error}</p>
+              ))}
+            </div>
+          }
+        >
+          <div className="update-fields">
+            <label className="md-title">
+              Версия
               <input
-                type="date"
-                value={form.releaseDate}
-                onChange={(event) =>
-                  change({ releaseDate: event.target.value })
-                }
+                required
+                maxLength={80}
+                value={form.version}
+                onChange={(event) => change({ version: event.target.value })}
+              />
+            </label>
+            <label className="md-title">
+              Название обновления
+              <input
+                required
+                maxLength={200}
+                value={form.title}
+                onChange={(event) => change({ title: event.target.value })}
+              />
+            </label>
+            <label>
+              Краткое описание
+              <textarea
+                required
+                rows={2}
+                maxLength={1000}
+                value={form.summary}
+                onChange={(event) => change({ summary: event.target.value })}
               />
             </label>
           </div>
-        }
-        hint={
-          <div
-            className="update-status"
-            role="status"
-          >
-            <button
-              type="button"
-              className="news-save"
-              disabled={!canSave}
-              onClick={save}
-            >
-              Сохранить черновик
-            </button>
-            <PublishButton
-              kind="update"
-              title={form.version + ' · ' + form.title}
-              published={Boolean(item?.published)}
-              coverId={form.coverMediaId}
-              deny={props.deny}
-              canPublish={canPublish}
-              publish={publish}
-            />
-            <strong>Заполнено разделов {count} из 4</strong>
-            {errors.map((error) => (
-              <p key={error}>{error}</p>
-            ))}
-          </div>
-        }
-      >
-        <div className="update-fields">
-          <label className="md-title">
-            Версия
-            <input
-              required
-              maxLength={80}
-              value={form.version}
-              onChange={(event) => change({ version: event.target.value })}
-            />
-          </label>
-          <label className="md-title">
-            Название обновления
-            <input
-              required
-              maxLength={200}
-              value={form.title}
-              onChange={(event) => change({ title: event.target.value })}
-            />
-          </label>
-          <label>
-            Краткое описание
-            <textarea
-              required
-              rows={2}
-              maxLength={1000}
-              value={form.summary}
-              onChange={(event) => change({ summary: event.target.value })}
-            />
-          </label>
-        </div>
-      </MarkdownEditor>
+        </MarkdownEditor>
+      )}
       {picker && (
         <PickerDialog
           label="Обложка обновления"

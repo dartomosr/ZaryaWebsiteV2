@@ -1,3 +1,4 @@
+import { AuthError } from '@zarya/auth';
 import { ThreadContext } from './ThreadContext.jsx';
 import { useState, useEffect } from 'react';
 import { StaffIcon } from '@zarya/ui';
@@ -137,7 +138,7 @@ export function Comments({ items, context, open }) {
 
 /** @param {{path:string,comment:Entry["comment"]}} props */
 function Publication({ path, comment }) {
-  const [title, setTitle] = useState('');
+  const [title, setTitle] = useState(/** @type {string|null} */ (''));
   useEffect(() => {
     const controller = new AbortController();
     publicationTitle(path, controller.signal)
@@ -146,11 +147,22 @@ function Publication({ path, comment }) {
           setTitle(value);
         }
       })
-      .catch(() => {});
+      .catch((error) => {
+        if (
+          !controller.signal.aborted &&
+          error instanceof AuthError &&
+          error.status === 404
+        ) {
+          setTitle(null);
+        }
+      });
     return () => {
       controller.abort();
     };
   }, [path, comment]);
+  if (title === null) {
+    return <span>Материал недоступен на сайте</span>;
+  }
   const site =
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');

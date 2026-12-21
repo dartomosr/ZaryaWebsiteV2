@@ -1,6 +1,12 @@
+import { stateHandlers } from './cms-state.js';
 import { http, HttpResponse } from 'msw/http';
 import { fail } from './account-handlers.js';
-import { images, catalogQuery } from './cms-content.js';
+import {
+  commitPublication,
+  publicationTime,
+  planPublication,
+} from './cms-store.js';
+import { images, catalogQuery, publicationDate } from './cms-content.js';
 import { deliverPublications } from './publication-sync.js';
 import { publicUpdate, updateSamples, publishedUpdate } from './updates.js';
 
@@ -59,6 +65,7 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
   );
   /** @param {State} state @param {string} id */
   function record(state, id) {
+    const material = state.materials['update:' + id];
     const saved = state.updateDrafts.find((row) => row.id === id);
     const revision = state.updateRevisions.find((row) => row.update.id === id);
     const source = revision
@@ -67,13 +74,25 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     if (!saved && !source) {
       return null;
     }
+    const scheduled = state.schedules['update:' + id];
+    let status = source ? 'published' : 'draft';
+    if (material?.hidden) {
+      status = 'unpublished';
+    }
+    if (scheduled) {
+      status = 'scheduled';
+    }
     return {
       id,
-      status: source ? 'published' : 'draft',
+      status,
       draft: saved?.draft ?? null,
       published: source,
-      scheduledAt: null,
-      editVersion: saved?.editVersion ?? revision?.editVersion ?? 1,
+      scheduledAt: scheduled ? publicationTime(scheduled) : null,
+      editVersion: Math.max(
+        saved?.editVersion ?? 0,
+        material?.editVersion ?? 0,
+        revision?.editVersion ?? 1,
+      ),
       commentsEnabled: source?.commentsEnabled ?? true,
     };
   }
@@ -104,13 +123,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       return fail(400, 'Некорректная версия.');
     }
     const body = await request.json().catch(() => null);
-    if (
-      publish &&
-      (body?.mode !== 'now' ||
-        body.scheduledAt !== null ||
-        Object.keys(body).length !== 2)
-    ) {
-      return fail(400, 'Ожидается немедленная публикация.');
+    const when = publish ? publicationDate(body) : null;
+    if (when === undefined) {
+      return fail(400, 'Проверьте режим и время публикации.');
     }
     const response = await access((state) => {
       const current = id ? record(state, id) : null;
@@ -119,6 +134,15 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       }
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия записи изменилась.');
+      }
+      if (current?.status === 'scheduled') {
+        return fail(409, 'Сначала отмените расписание.');
+      }
+      if (when && current?.published) {
+        return fail(409, 'Запланировать можно только первую публикацию.');
+      }
+      if (when && Date.parse(when) <= Date.now()) {
+        return fail(422, 'Выберите время в будущем.');
       }
       /** @type {Draft|null|undefined} */
       const draft = publish ? current?.draft : body;
@@ -162,8 +186,8 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
             'Укажите версию, название, описание и заполните хотя бы один раздел.',
           );
         }
-        const now = new Date().toISOString();
-        state.updateRevisions.unshift({
+        const now = when ?? new Date().toISOString();
+        const row = {
           update: {
             id: key,
             version,
@@ -178,8 +202,14 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
           },
           images: [...ids],
           editVersion: current.editVersion + 1,
-        });
-        state.updateDrafts = state.updateDrafts.filter((row) => row.id !== key);
+        };
+        if (when) {
+          if (!planPublication(state, row)) {
+            return fail(409, 'Черновик не найден.');
+          }
+        } else {
+          commitPublication(state, row);
+        }
         return detail(record(state, key));
       }
       state.updateDrafts = state.updateDrafts.filter((row) => row.id !== key);
@@ -197,6 +227,7 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     return response;
   }
   return [
+    ...stateHandlers(target, 'update', access, denied, record, detail),
     http.get(root, ({ request }) => {
       const error = denied(request);
       if (error) {
@@ -219,6 +250,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
         const end = page * pageSize;
         const items = rows.slice(end - pageSize, end);
         const version = [
+          ...Object.values(state.materials).filter(
+            (row) => row.kind === 'update',
+          ),
           ...state.updateDrafts,
           ...state.updateRevisions,
         ].reduce((sum, row) => sum + row.editVersion, 1);

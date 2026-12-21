@@ -87,6 +87,8 @@ export const {
   get: getUpdate,
   save: saveUpdate,
   publish: publishUpdate,
+  schedule: scheduleUpdate,
+  changeState: changeUpdateState,
   path,
 } = contentApi(
   'cms/updates',

@@ -15,12 +15,21 @@ const {
   save: saveNews,
   path,
   publish: publishNews,
+  schedule: scheduleNews,
+  changeState: changeNewsState,
 } = contentApi(
   'cms/news',
   validate,
   /** @param {Partial<Fields>} draft */ (draft) => draft,
 );
-export { listNews, getNews, saveNews, publishNews };
+export {
+  scheduleNews,
+  listNews,
+  getNews,
+  saveNews,
+  publishNews,
+  changeNewsState,
+};
 /** @param {News} item */
 function validate(item) {
   path(item.id);

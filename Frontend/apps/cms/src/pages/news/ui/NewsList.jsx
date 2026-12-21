@@ -1,3 +1,4 @@
+import { ScheduledTime } from '../../../shared/Schedule.jsx';
 import { ContentList } from '../../../shared/ContentList.jsx';
 import { Preview } from '../../../shared/media/index.js';
 
@@ -37,7 +38,13 @@ export function NewsList({ deny }) {
             <span>
               <strong>{title.trim() || 'Без названия'}</strong>
               {statuses[item.status]}
-              {item.status === 'published' && item.draft && (
+              {item.scheduledAt && (
+                <>
+                  {' '}
+                  · <ScheduledTime time={item.scheduledAt} />
+                </>
+              )}
+              {item.published && item.draft && (
                 <span className="news-edits"> · Есть правки</span>
               )}
             </span>

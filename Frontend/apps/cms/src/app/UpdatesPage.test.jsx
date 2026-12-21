@@ -1,4 +1,5 @@
 import {
+  scheduleUpdate,
   publishUpdate,
   getUpdate,
   listUpdates,
@@ -293,4 +294,143 @@ test('новая редакция сохраняет дату, запрет ко
       }),
     );
   }
+});
+
+test('редактор возвращает разделы после сброса и повторно публикует снятый выпуск без правок', async () => {
+  const initial = await getUpdate('mock-update-3');
+  const draft = await saveUpdate(
+    {
+      ...fields(initial.item),
+      version: 'Рабочая',
+      sections: { fixes: 'Черновой текст' },
+    },
+    initial,
+  );
+  window.history.replaceState({}, '', '/#updates/' + draft.item.id);
+  render(<App />);
+  const input = await screen.findByLabelText('Версия');
+  fireEvent.change(input, { target: { value: 'Локальная' } });
+  /** @param {string} name */
+  const button = (name) => screen.getByRole('button', { name });
+  fireEvent.click(button('Отбросить правки'));
+  fireEvent.click(within(screen.getByRole('dialog')).getByText('Отмена'));
+  expect(input).toHaveValue('Локальная');
+  /** @param {string} name */
+  function confirm(name) {
+    fireEvent.click(button(name));
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name }),
+    );
+  }
+  confirm('Отбросить правки');
+  await screen.findByDisplayValue(fields(initial.item).version);
+  expect(
+    EditorView.findFromDOM(
+      screen.getByLabelText('Исправления'),
+    )?.state.doc.toString(),
+  ).toBe(fields(initial.item).sections.fixes ?? '');
+  expect(button('Опубликовать изменения')).toBeDisabled();
+  confirm('Снять с публикации');
+  await screen.findByText('Снято с публикации');
+  expect(screen.queryByText(/Открыть на сайте/)).toBeNull();
+  const url = 'http://localhost:3000/api/updates/' + draft.item.id;
+  expect((await fetch(url)).status).toBe(404);
+  expect((await fetch(url + '/comments')).status).toBe(404);
+  confirm('Опубликовать повторно');
+  await screen.findByText(/Открыть на сайте/);
+  expect(await (await fetch(url)).json()).toMatchObject({
+    publishedAt: initial.item.published?.publishedAt,
+    version: fields(initial.item).version,
+  });
+});
+
+test('планирование выпуска сохраняет ввод, блокирует правки и возвращает разделы после неудачного переноса', async () => {
+  const saved = await saveUpdate({
+    ...emptyUpdate,
+    version: '8.2',
+    title: 'Проверка',
+    summary: 'Описание',
+    sections: { fixes: 'Исправления' },
+  });
+  window.history.replaceState({}, '', '/#updates/' + saved.item.id);
+  render(<App />);
+  await screen.findByDisplayValue('8.2');
+  const fixes = EditorView.findFromDOM(screen.getByLabelText('Исправления'));
+  act(() => {
+    fixes?.dispatch({ changes: { from: 0, insert: 'Текст. ' } });
+  });
+  /** @param {string} label */
+  function open(label) {
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    return within(screen.getByRole('dialog'));
+  }
+  const dialog = open('Запланировать');
+  const input = dialog.getByLabelText(/Дата и время публикации/);
+  fireEvent.change(input, { target: { value: '2020-01-01T10:00' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Запланировать' }));
+  expect(dialog.getByRole('alert')).toBeInTheDocument();
+  fireEvent.change(input, { target: { value: '2090-01-01T10:00' } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Запланировать' }));
+  await screen.findByText('Запланировано');
+  expect(screen.queryByLabelText('Версия')).toBeNull();
+  const planned = await getUpdate(saved.item.id);
+  expect(planned.item.scheduledAt).toBe(
+    new Date('2090-01-01T10:00').toISOString(),
+  );
+  expect(planned.item.draft?.sections?.fixes).toBe('Текст. Исправления');
+  expect(
+    (await fetch('http://localhost:3000/api/updates/' + saved.item.id)).status,
+  ).toBe(404);
+  const move = open('Перенести');
+  fireEvent.change(move.getByLabelText(/Дата и время публикации/), {
+    target: { value: '2090-01-02T10:00' },
+  });
+  server.use(
+    http.post(
+      'http://localhost:3000/api/cms/updates/' + saved.item.id + '/publish',
+      () =>
+        HttpResponse.json(
+          { message: 'Новый срок недоступен.' },
+          { status: 422 },
+        ),
+      { once: true },
+    ),
+  );
+  fireEvent.click(move.getByRole('button', { name: 'Перенести' }));
+  await screen.findByText(/Прежнее расписание отменено/);
+  expect((await getUpdate(saved.item.id)).item.status).toBe('draft');
+  expect(
+    EditorView.findFromDOM(
+      screen.getByLabelText('Исправления'),
+    )?.state.doc.toString(),
+  ).toBe('Текст. Исправления');
+});
+
+test('выход выпуска обновляет открытую CMS и сохраняет дату выхода игры', async () => {
+  const saved = await saveUpdate({
+    ...emptyUpdate,
+    version: '8.2.1',
+    title: 'Плановый выпуск',
+    summary: 'Описание',
+    releaseDate: '2026-01-02',
+    sections: { balance: 'Изменение' },
+  });
+  const time = new Date(Date.now() + 1000).toISOString();
+  const plan = await scheduleUpdate(saved, time);
+  window.history.replaceState({}, '', '/#updates/' + saved.item.id);
+  render(<App />);
+  await screen.findByText('Запланировано');
+  await screen.findByText(/Открыть на сайте/, {}, { timeout: 4000 });
+  const live = await getUpdate(saved.item.id);
+  expect(live.item.editVersion).toBe(plan.item.editVersion + 1);
+  expect(live.item.published).toMatchObject({
+    publishedAt: time,
+    releaseDate: '2026-01-02',
+    sections: { balance: 'Изменение' },
+  });
+  expect(
+    await (
+      await fetch('http://localhost:3000/api/updates/' + saved.item.id)
+    ).json(),
+  ).toEqual(live.item.published);
 });
