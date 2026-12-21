@@ -55,10 +55,9 @@ test('прямой запрос проверяет роль, 2FA и CSRF', async
 test('скрытие корня оставляет ответы, причина не попадает на сайт, восстановление возвращает текст', async () => {
   staff();
   const path = feed + '/' + root;
-  const hidden = await auth.send(path + '/hide', 200, {
+  await auth.send(path + '/hide', 204, {
     reason: 'Служебное пояснение',
   });
-  expect(hidden).toMatchObject({ moderationStatus: 'hidden' });
   const publicPage = await read(discussion);
   expect(publicPage.items).toContainEqual(
     expect.objectContaining({
@@ -74,7 +73,7 @@ test('скрытие корня оставляет ответы, причина 
   expect((await read(feed + '?status=visible')).items).not.toContainEqual(
     expect.objectContaining({ comment: expect.objectContaining({ id: root }) }),
   );
-  await auth.send(path + '/restore', 200);
+  await auth.send(path + '/restore', 204);
   expect((await read(discussion)).items).toContainEqual(
     expect.objectContaining({
       id: root,
@@ -87,12 +86,12 @@ test('скрытие ответа убирает его с сайта и мен�
   staff();
   const replies = 'comments/' + root + '/replies';
   const item = (await read(replies)).items[0];
-  await auth.send(feed + '/' + item.id + '/hide', 200, { reason: null });
+  await auth.send(feed + '/' + item.id + '/hide', 204, { reason: null });
   expect((await read(replies)).items).toHaveLength(0);
   expect((await read(discussion)).items).toContainEqual(
     expect.objectContaining({ id: root, repliesCount: 0 }),
   );
-  await auth.send(feed + '/' + item.id + '/restore', 200);
+  await auth.send(feed + '/' + item.id + '/restore', 204);
   expect((await read(replies)).items).toHaveLength(1);
 });
 test('окончательное стирание автором имеет приоритет над восстановлением', async () => {
@@ -102,7 +101,7 @@ test('окончательное стирание автором имеет пр
   );
   const path = feed + '/' + row.id;
   staff();
-  await auth.send(path + '/hide', 200, { reason: null });
+  await auth.send(path + '/hide', 204, { reason: null });
   startMockLogin();
   await auth.send('comments/' + row.id, 204, undefined, 'DELETE');
   staff();

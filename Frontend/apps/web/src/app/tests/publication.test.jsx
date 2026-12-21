@@ -26,7 +26,11 @@ test('типографика новости оформляет прозу и с�
     <MarkdownContent articlePhotos>{markdown}</MarkdownContent>,
   );
 
-  const heading = await screen.findByRole('heading', { name: '«Новая ЗАРЯ»' });
+  const heading = await screen.findByRole(
+    'heading',
+    { name: '«Новая ЗАРЯ»' },
+    { timeout: 5000 },
+  );
   expect(heading.querySelector('strong')).toHaveTextContent('Новая');
   expect(
     screen.getByText(

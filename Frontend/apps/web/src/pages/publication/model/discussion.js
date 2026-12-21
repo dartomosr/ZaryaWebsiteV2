@@ -40,8 +40,23 @@ async function request(path, options) {
     throw new Unavailable();
   }
   if (!response.ok) {
+    const error = await response.json().catch(() => null);
+    /** @type {Record<string, string>} */
+    const messages = {
+      database_operation_failed:
+        'Не удалось сохранить комментарий. Попробуйте позже.',
+      commenting_disabled: 'Комментарии к этой публикации отключены.',
+      comment_banned: 'Вам временно запрещено оставлять комментарии.',
+      invalid_comment_text: 'Проверьте текст комментария.',
+      comment_parent_not_found:
+        'Комментарий, на который вы отвечаете, уже недоступен.',
+      invalid_comment_thread: 'Не удалось определить ветку комментариев.',
+      material_not_found: 'Публикация больше недоступна.',
+    };
+    if (typeof error?.code === 'string' && messages[error.code]) {
+      throw new Error(messages[error.code]);
+    }
     if (response.status === 403) {
-      const error = await response.json().catch(() => null);
       if (
         (error?.code === 'COMMENT_BANNED' ||
           error?.code === 'COMMENTING_DISABLED') &&

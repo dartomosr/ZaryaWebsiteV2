@@ -168,7 +168,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             FROM site.PressKitArchiveEntry AS entry INNER JOIN site.PressKitArchive AS archive ON archive.ArchiveId = entry.ArchiveId
             WHERE entry.AssetId = {assetId}
             UNION ALL
-            SELECT 'other', profile.UserId, 'published', N'User avatar'
+            SELECT 'other', CONVERT(nvarchar(128), profile.UserId), 'published', N'User avatar'
             FROM [account].UserProfile AS profile WHERE profile.AvatarMediaId = {assetId}
             UNION ALL
             SELECT 'other', N'main', 'published', N'Default news cover'
@@ -330,25 +330,31 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """).SingleAsync(cancellationToken);
         if (!complete) throw new FeatureStoreException(422, "draft_incomplete");
         await database.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE content.MaterialContent SET Title = source.Title, Summary = source.Summary, CoverMediaId = source.CoverMediaId,
+            UPDATE target SET Title = source.Title, Summary = source.Summary, CoverMediaId = source.CoverMediaId,
                 SavedAtUtc = SYSUTCDATETIME()
             FROM content.MaterialContent AS target
             INNER JOIN content.MaterialContent AS source ON source.MaterialId = target.MaterialId AND source.Slot = 'D'
             WHERE target.MaterialId = {materialId} AND target.Slot = 'P';
             IF @@ROWCOUNT = 0 INSERT content.MaterialContent (MaterialId, Slot, Title, Summary, CoverMediaId)
                 SELECT MaterialId, 'P', Title, Summary, CoverMediaId FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D';
-            UPDATE content.NewsContent SET BodyMarkdown = source.BodyMarkdown, CoverAlt = source.CoverAlt, CoverCaption = source.CoverCaption
+            UPDATE target SET BodyMarkdown = source.BodyMarkdown, CoverAlt = source.CoverAlt, CoverCaption = source.CoverCaption
             FROM content.NewsContent AS target
             INNER JOIN content.NewsContent AS source ON source.MaterialId = target.MaterialId AND source.Slot = 'D'
             WHERE target.MaterialId = {materialId} AND target.Slot = 'P';
             IF @@ROWCOUNT = 0 INSERT content.NewsContent (MaterialId, Slot, BodyMarkdown, CoverAlt, CoverCaption)
                 SELECT MaterialId, 'P', BodyMarkdown, CoverAlt, CoverCaption FROM content.NewsContent WHERE MaterialId = {materialId} AND Slot = 'D';
+            DELETE FROM content.InlineMedia WHERE MaterialId = {materialId} AND Slot = 'P';
+            INSERT content.InlineMedia (MaterialId, Slot, AssetId)
+                SELECT MaterialId, 'P', AssetId FROM content.InlineMedia WHERE MaterialId = {materialId} AND Slot = 'D';
             """, cancellationToken);
         var version = state.EditVersion + 1;
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE content.Material SET [Status] = 'published', FirstPublishedAtUtc = COALESCE(FirstPublishedAtUtc, SYSUTCDATETIME()),
                 EditVersion = {version} WHERE MaterialId = {materialId};
             DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
+            DELETE FROM content.InlineMedia WHERE MaterialId = {materialId} AND Slot = 'D';
+            DELETE FROM content.NewsContent WHERE MaterialId = {materialId} AND Slot = 'D';
+            DELETE FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D';
             """, cancellationToken);
         var revisionNo = await database.Database.SqlQuery<int>($"SELECT ISNULL(MAX(RevisionNo), 0) + 1 AS Value FROM content.Revision WHERE MaterialId = {materialId}")
             .SingleAsync(cancellationToken);
@@ -655,14 +661,14 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """).SingleAsync(cancellationToken);
         if (!complete) throw new FeatureStoreException(422, "draft_incomplete");
         await database.Database.ExecuteSqlInterpolatedAsync($"""
-            UPDATE content.MaterialContent SET Title = source.Title, Summary = source.Summary, CoverMediaId = source.CoverMediaId,
+            UPDATE target SET Title = source.Title, Summary = source.Summary, CoverMediaId = source.CoverMediaId,
                 SavedAtUtc = SYSUTCDATETIME()
             FROM content.MaterialContent AS target
             INNER JOIN content.MaterialContent AS source ON source.MaterialId = target.MaterialId AND source.Slot = 'D'
             WHERE target.MaterialId = {materialId} AND target.Slot = 'P';
             IF @@ROWCOUNT = 0 INSERT content.MaterialContent (MaterialId, Slot, Title, Summary, CoverMediaId)
                 SELECT MaterialId, 'P', Title, Summary, CoverMediaId FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D';
-            UPDATE content.UpdateContent SET VersionLabel = source.VersionLabel, ReleaseDate = source.ReleaseDate
+            UPDATE target SET VersionLabel = source.VersionLabel, ReleaseDate = source.ReleaseDate
             FROM content.UpdateContent AS target
             INNER JOIN content.UpdateContent AS source ON source.MaterialId = target.MaterialId AND source.Slot = 'D'
             WHERE target.MaterialId = {materialId} AND target.Slot = 'P';
@@ -677,6 +683,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             UPDATE content.Material SET [Status] = 'published', FirstPublishedAtUtc = COALESCE(FirstPublishedAtUtc, SYSUTCDATETIME()),
                 EditVersion = {version} WHERE MaterialId = {materialId};
             DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
+            DELETE FROM content.UpdateSection WHERE MaterialId = {materialId} AND Slot = 'D';
+            DELETE FROM content.UpdateContent WHERE MaterialId = {materialId} AND Slot = 'D';
+            DELETE FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D';
             """, cancellationToken);
         var revisionNo = await database.Database.SqlQuery<int>($"SELECT ISNULL(MAX(RevisionNo), 0) + 1 AS Value FROM content.Revision WHERE MaterialId = {materialId}")
             .SingleAsync(cancellationToken);
@@ -849,7 +858,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
                        CASE WHEN comment.RemovedAtUtc IS NOT NULL OR visibility.CommentId IS NOT NULL THEN CAST(NULL AS nvarchar(2000)) ELSE comment.Body END AS Text,
                        comment.CreatedAtUtc AS CreatedAt, comment.EditedAtUtc AS EditedAt,
                        CAST(CASE WHEN comment.RemovedAtUtc IS NOT NULL OR visibility.CommentId IS NOT NULL THEN 1 ELSE 0 END AS bit) AS IsPlaceholder,
-                       (SELECT COUNT(*) FROM social.Comment AS child WHERE child.RootId = comment.CommentId AND child.RemovedAtUtc IS NULL) AS RepliesCount
+                       (SELECT COUNT_BIG(*) FROM social.Comment AS child WHERE child.RootId = comment.CommentId AND child.RemovedAtUtc IS NULL) AS RepliesCount
                 FROM social.Comment AS comment
                 INNER JOIN content.Material AS material ON material.MaterialId = comment.MaterialId
                 LEFT JOIN social.Comment AS root ON root.CommentId = comment.RootId
@@ -978,7 +987,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
                    CASE WHEN comment.RemovedAtUtc IS NOT NULL OR visibility.CommentId IS NOT NULL THEN CAST(NULL AS nvarchar(2000)) ELSE comment.Body END AS Text,
                    comment.CreatedAtUtc AS CreatedAt, comment.EditedAtUtc AS EditedAt,
                    CAST(CASE WHEN comment.RemovedAtUtc IS NOT NULL OR visibility.CommentId IS NOT NULL THEN 1 ELSE 0 END AS bit) AS IsPlaceholder,
-                   (SELECT COUNT(*) FROM social.Comment AS child WHERE child.RootId = COALESCE(comment.RootId, comment.CommentId) AND child.RemovedAtUtc IS NULL) AS RepliesCount
+                   (SELECT COUNT_BIG(*) FROM social.Comment AS child WHERE child.RootId = COALESCE(comment.RootId, comment.CommentId) AND child.RemovedAtUtc IS NULL) AS RepliesCount
             FROM social.Comment AS comment
             INNER JOIN content.Material AS material ON material.MaterialId = comment.MaterialId
             LEFT JOIN social.Comment AS root ON root.CommentId = comment.RootId

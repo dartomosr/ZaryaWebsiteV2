@@ -161,11 +161,7 @@ export async function apply(action, reason, expiresAt) {
     const path =
       base + 'comments/' + encodeURIComponent(id) + '/' + action.kind;
     const body = action.kind === 'hide' ? { reason } : undefined;
-    const updated = entry(await auth.send(path, 200, body));
-    const expected = action.kind === 'hide' ? 'hidden' : 'visible';
-    if (updated.comment.id !== id || updated.moderationStatus !== expected) {
-      throw new Error();
-    }
+    await auth.send(path, 204, body);
     return;
   }
   const userId = action.kind === 'ban' ? action.userId : action.item.userId;

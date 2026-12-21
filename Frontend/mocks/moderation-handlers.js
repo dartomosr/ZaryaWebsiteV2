@@ -114,7 +114,7 @@ export function moderationHandlers(baseUrl) {
         if (!(await commit({ ...state, hidden }))) {
           return conflict();
         }
-        return ok(entry(row));
+        return empty();
       },
     );
   }

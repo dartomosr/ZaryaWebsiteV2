@@ -28,6 +28,11 @@ try
             await ApplySchemaAsync(database, scripts);
             break;
         case "import":
+            if (await LegacyImportCompletedAsync(database))
+            {
+                Console.WriteLine("Legacy publications were already imported; skipping the one-time import.");
+                break;
+            }
             var input = await LegacyInput.LoadAsync(Path.Combine(repository, "Storage"));
             using (var import = new SqlCommand(await File.ReadAllTextAsync(Path.Combine(scripts, "ImportLegacy.sql")), database))
             {
@@ -53,6 +58,12 @@ catch (Exception error) when (error is IOException or ArgumentException or Inval
 {
     Console.Error.WriteLine(error.Message);
     return 1;
+}
+
+static async Task<bool> LegacyImportCompletedAsync(SqlConnection database)
+{
+    using var command = new SqlCommand("SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM ops.LegacyPublicationImport) THEN 1 ELSE 0 END AS bit)", database);
+    return (bool)(await command.ExecuteScalarAsync() ?? false);
 }
 
 static async Task ApplySchemaAsync(SqlConnection database, string scripts)

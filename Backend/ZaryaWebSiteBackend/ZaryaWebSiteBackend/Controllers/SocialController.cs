@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
@@ -45,6 +46,7 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
             return Ok(await store.GetCommentByIdAsync(commentId, cancellationToken));
         }
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+        catch (SqlException) { return StatusCode(500, new { code = "database_operation_failed" }); }
     }
 
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]

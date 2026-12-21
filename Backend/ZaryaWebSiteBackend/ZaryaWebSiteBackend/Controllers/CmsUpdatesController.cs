@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -32,6 +33,8 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
         var record = await store.GetCmsUpdateAsync(updateId, cancellationToken);
         if (record is null) return NotFound();
+        var editVersion = JsonSerializer.SerializeToElement(record).GetProperty("EditVersion").GetInt64();
+        Response.Headers.ETag = $"\"{editVersion}\"";
         Response.Headers.CacheControl = "no-store";
         return Ok(record);
     }
@@ -180,7 +183,8 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
             var version = await store.PublishUpdateAsync(updateId, await GetUserIdAsync(cancellationToken), expected, cancellationToken);
             Response.Headers.ETag = $"\"{version}\"";
             Response.Headers.CacheControl = "no-store";
-            return Ok(new { id = updateId, status = "published", editVersion = version });
+            var published = await store.GetCmsUpdateAsync(updateId, cancellationToken);
+            return Ok(published);
         }
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }

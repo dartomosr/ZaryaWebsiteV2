@@ -189,7 +189,8 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
             var version = await store.PublishNewsAsync(newsId, await GetUserIdAsync(cancellationToken), expected, cancellationToken);
             Response.Headers.ETag = $"\"{version}\"";
             Response.Headers.CacheControl = "no-store";
-            return Ok(new { id = newsId, status = "published", editVersion = version });
+            var published = await store.GetCmsNewsAsync(newsId, cancellationToken);
+            return Ok(published is null ? null : ToRecord(published));
         }
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
         catch (SqlException error) { return MapSqlError(error); }
@@ -243,8 +244,8 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
     {
         id,
         status = "draft",
-        draft = new { title = content.Title, summary = content.Summary, bodyMarkdown = content.BodyMarkdown,
-            coverMediaId = content.CoverMediaId, coverAlt = content.CoverAlt, coverCaption = content.CoverCaption },
+        draft = DraftRecord(content.Title, content.Summary, content.BodyMarkdown,
+            content.CoverMediaId, content.CoverAlt, content.CoverCaption),
         published = (object?)null,
         scheduledAt = (DateTimeOffset?)null,
         editVersion = version,
@@ -255,8 +256,8 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
     {
         object? draft = row.DraftTitle is null && row.DraftSummary is null && row.DraftBody is null
             ? null
-            : new { title = row.DraftTitle, summary = row.DraftSummary, bodyMarkdown = row.DraftBody,
-                coverMediaId = row.DraftCoverId, coverAlt = row.DraftCoverAlt, coverCaption = row.DraftCoverCaption };
+            : DraftRecord(row.DraftTitle, row.DraftSummary, row.DraftBody,
+                row.DraftCoverId, row.DraftCoverAlt, row.DraftCoverCaption);
         object? published = null;
         if (row.PublishedTitle is not null)
         {
@@ -276,6 +277,21 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
         }
         return new { row.Id, row.Status, draft, published, scheduledAt = row.ScheduledAt,
             row.EditVersion, row.CommentsEnabled };
+    }
+
+    private static object DraftRecord(string? title, string? summary, string? bodyMarkdown,
+        string? coverMediaId, string? coverAlt, string? coverCaption)
+    {
+        var draft = new Dictionary<string, object?>
+        {
+            ["title"] = title,
+            ["summary"] = summary,
+            ["bodyMarkdown"] = bodyMarkdown,
+            ["coverMediaId"] = coverMediaId
+        };
+        if (coverAlt is not null) draft["coverAlt"] = coverAlt;
+        if (coverCaption is not null) draft["coverCaption"] = coverCaption;
+        return draft;
     }
 
     public sealed record NewsDraft([param: StringLength(200)] string? Title,
