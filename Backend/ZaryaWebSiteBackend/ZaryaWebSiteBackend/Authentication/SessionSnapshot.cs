@@ -22,6 +22,11 @@ internal record SessionSnapshot(
             return new("email_verification_required", profile, NoAccess, expiresAt?.UtcDateTime, "verify_email");
         }
 
+        if (principal.HasClaim("zarya_2fa_pending", "true"))
+        {
+            return new("two_factor_required", profile, NoAccess, expiresAt?.UtcDateTime, "enter_2fa");
+        }
+
         if (profile.Role != "user" && !profile.TwoFactorEnabled)
         {
             return new("two_factor_setup_required", profile, NoAccess, expiresAt?.UtcDateTime, "setup_2fa");
@@ -55,14 +60,14 @@ internal record SessionSnapshot(
             email,
             bool.TryParse(principal.FindFirstValue("email_verified"), out var verified) && verified,
             role,
-            principal.HasClaim("amr", "otp"),
+            principal.HasClaim("amr", "otp") || principal.HasClaim("zarya_2fa_enabled", "true"),
             null);
     }
 }
 
 internal record UserProfile(
     string Id, string Username, string DisplayName, string Email, bool EmailVerified, string Role,
-    bool TwoFactorEnabled, string? AvatarUrl);
+    bool TwoFactorEnabled, string? AvatarUrl, string? PendingEmail = null);
 
 internal record Capabilities(
     bool CanComment, bool CanReact, bool CanUseCms, bool CanModerate, bool CanManageUsers);

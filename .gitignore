@@ -33,6 +33,7 @@ AGENTS.md
 !.env.sample
 **/appsettings.Local.json
 **/appsettings.*.Local.json
+**/DataProtectionKeys/
 *.pubxml.user
 *.publishsettings
 

@@ -10,13 +10,13 @@ namespace ZaryaWebSite.WebApi.Controllers;
 public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider services, IConfiguration configuration) : ControllerBase
 {
     private readonly SqlWebsiteFeatures? store = services.GetService<SqlWebsiteFeatures>();
-    [HttpGet("api/news/{materialId}/comments")]
-    public Task<IActionResult> GetNewsComments(string materialId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
-        GetMaterialComments("news", materialId, null, page, pageSize, cancellationToken);
+    [HttpGet("api/news/{newsId}/comments")]
+    public Task<IActionResult> GetNewsComments(string newsId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
+        GetMaterialComments("news", newsId, null, page, pageSize, cancellationToken);
 
-    [HttpGet("api/updates/{materialId}/comments")]
-    public Task<IActionResult> GetUpdateComments(string materialId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
-        GetMaterialComments("update", materialId, null, page, pageSize, cancellationToken);
+    [HttpGet("api/updates/{updateId}/comments")]
+    public Task<IActionResult> GetUpdateComments(string updateId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default) =>
+        GetMaterialComments("update", updateId, null, page, pageSize, cancellationToken);
 
     [HttpGet("api/comments/{rootCommentId}/replies")]
     public async Task<IActionResult> GetReplies(string rootCommentId, int page = 1, int pageSize = 20,
@@ -72,6 +72,48 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
     }
 
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpGet("api/moderation/comment-bans")]
+    public async Task<IActionResult> GetCommentBans(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (store is null) return ServiceUnavailable();
+        if (!CanModerate()) return Forbid();
+        if (page < 1 || pageSize is < 1 or > 50) return BadRequest(new { code = "invalid_pagination" });
+        var rows = await store.ListCommentBansAsync(page, pageSize, cancellationToken);
+        return Ok(new { items = rows.Take(pageSize).Select(row => new { row.UserId, row.RestrictedAt, row.ExpiresAt, row.Reason }),
+            page, pageSize, nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
+    }
+
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpPut("api/moderation/users/{userId}/comment-ban")]
+    public async Task<IActionResult> SetCommentBan(string userId, [FromBody] CommentBanRequest request, CancellationToken cancellationToken)
+    {
+        if (store is null) return ServiceUnavailable();
+        if (!CanModerate()) return Forbid();
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (request.ExpiresAt is not null && request.ExpiresAt <= DateTimeOffset.UtcNow || request.Reason?.Length > 1000)
+            return UnprocessableEntity(new { code = "invalid_restriction" });
+        try
+        {
+            var moderatorId = await GetUserIdAsync(cancellationToken);
+            if (!await store.SetCommentBanAsync(userId, moderatorId, request.ExpiresAt, request.Reason, cancellationToken)) return NotFound();
+            var row = (await store.ListCommentBansAsync(1, 1000, cancellationToken)).Single(item => item.UserId == userId);
+            return Ok(new { row.UserId, row.RestrictedAt, row.ExpiresAt, row.Reason });
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpDelete("api/moderation/users/{userId}/comment-ban")]
+    public async Task<IActionResult> RemoveCommentBan(string userId, CancellationToken cancellationToken)
+    {
+        if (store is null) return ServiceUnavailable();
+        if (!CanModerate()) return Forbid();
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (!await store.RemoveCommentBanAsync(userId, cancellationToken)) return NotFound();
+        return NoContent();
+    }
+
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/moderation/comments/{commentId}/hide")]
     public Task<IActionResult> HideComment(string commentId, CancellationToken cancellationToken) =>
         SetCommentHidden(commentId, true, cancellationToken);
@@ -82,14 +124,14 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
         SetCommentHidden(commentId, false, cancellationToken);
 
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
-    [HttpPost("api/news/{materialId}/comments")]
-    public Task<IActionResult> CreateNewsComment(string materialId, [FromBody] NewComment request, CancellationToken cancellationToken) =>
-        CreateMaterialComment("news", materialId, request, cancellationToken);
+    [HttpPost("api/news/{newsId}/comments")]
+    public Task<IActionResult> CreateNewsComment(string newsId, [FromBody] NewComment request, CancellationToken cancellationToken) =>
+        CreateMaterialComment("news", newsId, request, cancellationToken);
 
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
-    [HttpPost("api/updates/{materialId}/comments")]
-    public Task<IActionResult> CreateUpdateComment(string materialId, [FromBody] NewComment request, CancellationToken cancellationToken) =>
-        CreateMaterialComment("update", materialId, request, cancellationToken);
+    [HttpPost("api/updates/{updateId}/comments")]
+    public Task<IActionResult> CreateUpdateComment(string updateId, [FromBody] NewComment request, CancellationToken cancellationToken) =>
+        CreateMaterialComment("update", updateId, request, cancellationToken);
 
     [HttpGet("api/news/{newsId}/reactions")]
     public async Task<IActionResult> GetReactionCounts(string newsId, CancellationToken cancellationToken)
@@ -180,7 +222,7 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
         return changed ? NoContent() : NotFound();
     }
 
-    private bool CanModerate() => SessionSnapshot.ReadProfile(User)?.Role is "moderator" or "owner";
+    private bool CanModerate() => SessionSnapshot.ReadProfile(User)?.Role is "moderator" or "admin" or "owner";
 
     private async Task<long> GetUserIdAsync(CancellationToken cancellationToken)
     {
@@ -211,4 +253,5 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
         string? RootId, string? ReplyToCommentId);
     public sealed record EditCommentRequest([property: Required, StringLength(1000, MinimumLength = 1)] string? Text);
     public sealed record ReactionRequest([property: Required, StringLength(128, MinimumLength = 1)] string TypeId);
+    public sealed record CommentBanRequest(DateTimeOffset? ExpiresAt, [property: StringLength(1000)] string? Reason);
 }

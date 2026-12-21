@@ -75,6 +75,7 @@ static async Task ApplySchemaAsync(SqlConnection database, string scripts)
         ("05_SeedCatalogs.sql", null),
         ("06_GrantRoles.sql", null),
         ("07_PublicRead.sql", null),
+        ("08_AccountSecurity.sql", "(SELECT index_id FROM ZaryaWebsite.sys.indexes WHERE object_id = OBJECT_ID(N'ZaryaWebsite.account.RecoveryCode') AND name = N'IX_RecoveryCode_User')"),
     };
     foreach (var (file, marker) in migrations)
     {

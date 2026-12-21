@@ -12,9 +12,10 @@ namespace ZaryaWebSite.WebApi.Controllers;
 
 [ApiController]
 public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvider schemes,
-    IServiceProvider services, IConfiguration configuration) : ControllerBase
+    IServiceProvider services, IConfiguration configuration, KeycloakAdminClient keycloakAdmin) : ControllerBase
 {
     private readonly SqlWebsiteFeatures? sqlFeatures = services.GetService<SqlWebsiteFeatures>();
+    private readonly AccountOperationStore? accountOperations = services.GetService<AccountOperationStore>();
     [HttpGet("api/auth/csrf")]
     public IActionResult GetCsrf()
     {
@@ -65,6 +66,52 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return Ok(new { authorizationUrl });
     }
 
+    [HttpPost("api/auth/register")]
+    [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
+    {
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (request.Password.Length < 8 || !request.Password.Any(char.IsLetter) || !request.Password.Any(char.IsDigit))
+            return UnprocessableEntity(new { code = "password_policy_failed" });
+        if (sqlFeatures is null || accountOperations is null) return StatusCode(503, new { code = "sql_storage_required" });
+        try
+        {
+            var subject = await keycloakAdmin.RegisterAsync(request.Username.ToLowerInvariant(), request.DisplayName.Trim(),
+                request.Email.Trim(), request.Password, cancellationToken);
+            var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(issuer)) return StatusCode(503, new { code = "keycloak_not_configured" });
+            await sqlFeatures.EnsureAccountAsync(issuer, subject, "user", request.DisplayName.Trim(), cancellationToken);
+            var accountId = await accountOperations.GetUserIdAsync(issuer, subject, cancellationToken);
+            await accountOperations.CreateTokenAsync(accountId, "email-verification", request.Email.Trim(), cancellationToken, lifetimeMinutes: 1440);
+            Response.Headers.CacheControl = "no-store";
+            return StatusCode(StatusCodes.Status201Created, new { status = "registered", message = "Check your email to verify the account." });
+        }
+        catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    [Authorize]
+    [HttpPost("api/auth/email/resend")]
+    [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
+    public async Task<IActionResult> ResendVerification(CancellationToken cancellationToken)
+    {
+        if (!await IsValidRequestAsync()) return Forbid();
+        var profile = SessionSnapshot.ReadProfile(User);
+        if (profile is null || profile.EmailVerified) return Forbid();
+        if (accountOperations is null) return StatusCode(503, new { code = "sql_storage_required" });
+        try
+        {
+            var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/');
+            if (string.IsNullOrWhiteSpace(issuer)) return StatusCode(503, new { code = "keycloak_not_configured" });
+            var accountId = await accountOperations.GetUserIdAsync(issuer, profile.Id, cancellationToken);
+            await accountOperations.CreateTokenAsync(accountId, "email-verification", profile.Email, cancellationToken,
+                requestedBy: accountId, lifetimeMinutes: 1440);
+            Response.Headers.CacheControl = "no-store";
+            return Accepted();
+        }
+        catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
     [HttpPost("api/auth/logout")]
     public async Task<IActionResult> Logout()
     {
@@ -92,7 +139,11 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         {
             var userId = await EnsureSqlAccountAsync(profile, issuer, cancellationToken);
             var displayName = await sqlFeatures.GetDisplayNameAsync(userId, cancellationToken);
-            return Ok(profile with { DisplayName = string.IsNullOrWhiteSpace(displayName) ? profile.DisplayName : displayName });
+            var avatarId = await sqlFeatures.GetAvatarIdAsync(userId, cancellationToken);
+            var pendingEmail = accountOperations is null ? null : await accountOperations.GetPendingEmailAsync(userId, cancellationToken);
+            var avatarUrl = string.IsNullOrWhiteSpace(avatarId) ? null : $"/api/images/{avatarId}";
+            return Ok(profile with { DisplayName = string.IsNullOrWhiteSpace(displayName) ? profile.DisplayName : displayName,
+                AvatarUrl = avatarUrl, PendingEmail = pendingEmail });
         }
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
@@ -135,6 +186,45 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpPut("api/me/avatar")]
+    [RequestSizeLimit(2 * 1024 * 1024 + 64 * 1024)]
+    public async Task<IActionResult> UploadAvatar([FromForm] IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (sqlFeatures is null || file is null) return file is null ? BadRequest(new { code = "file_required" }) : StatusCode(503, new { code = "sql_storage_required" });
+        if (file.Length is <= 0 or > 2 * 1024 * 1024) return StatusCode(413, new { code = "file_too_large" });
+        var profile = SessionSnapshot.ReadProfile(User); if (profile is null) return Unauthorized();
+        var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/'); var root = configuration["ImageStorage:Path"];
+        if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(root)) return StatusCode(503, new { code = "media_storage_not_configured" });
+        await using var stream = file.OpenReadStream(); using var memory = new MemoryStream(); await stream.CopyToAsync(memory, cancellationToken);
+        var data = memory.ToArray(); var mime = DetectImage(data);
+        if (mime is null) return UnprocessableEntity(new { code = "unsupported_image_type" });
+        try
+        {
+            var userId = await EnsureSqlAccountAsync(profile, issuer, cancellationToken);
+            var asset = await sqlFeatures.UploadMediaAsync(root, file.FileName, mime, data, userId, cancellationToken);
+            await sqlFeatures.SetAvatarAsync(userId, asset.Id, cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            return Ok(profile with { AvatarUrl = asset.Url });
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpDelete("api/me/avatar")]
+    public async Task<IActionResult> DeleteAvatar(CancellationToken cancellationToken)
+    {
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (sqlFeatures is null) return StatusCode(503, new { code = "sql_storage_required" });
+        var profile = SessionSnapshot.ReadProfile(User); if (profile is null) return Unauthorized();
+        var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/'); if (string.IsNullOrWhiteSpace(issuer)) return StatusCode(503, new { code = "keycloak_not_configured" });
+        var userId = await EnsureSqlAccountAsync(profile, issuer, cancellationToken);
+        await sqlFeatures.SetAvatarAsync(userId, null, cancellationToken);
+        Response.Headers.CacheControl = "no-store";
+        return Ok(profile with { AvatarUrl = null });
+    }
+
     private Task<long> EnsureSqlAccountAsync(UserProfile profile, string issuer, CancellationToken cancellationToken)
     {
         var role = User.FindAll("zarya_roles").Select(claim => claim.Value)
@@ -152,7 +242,21 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
 
         return await antiforgery.IsRequestValidAsync(HttpContext);
     }
+
+    private static string? DetectImage(ReadOnlySpan<byte> bytes)
+    {
+        if (bytes.Length >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff) return "image/jpeg";
+        if (bytes.Length >= 8 && bytes[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 })) return "image/png";
+        if (bytes.Length >= 12 && bytes[..4].SequenceEqual("RIFF"u8) && bytes.Slice(8, 4).SequenceEqual("WEBP"u8)) return "image/webp";
+        return null;
+    }
 }
 
 public sealed record DisplayNamePatch(
     [property: Required, StringLength(30, MinimumLength = 3)] string DisplayName);
+
+public sealed record RegisterRequest(
+    [property: Required, RegularExpression("^[a-zA-Z0-9_]{3,30}$")] string Username,
+    [property: Required, StringLength(30, MinimumLength = 3)] string DisplayName,
+    [property: Required, EmailAddress, StringLength(320)] string Email,
+    [property: Required, StringLength(128, MinimumLength = 8)] string Password);

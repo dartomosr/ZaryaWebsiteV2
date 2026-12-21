@@ -2,7 +2,9 @@ using ZaryaWebSite.Application.Interfaces;
 using ZaryaWebSite.Application.News.Get;
 using ZaryaWebSite.WebApi.Authentication;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
 using ZaryaWebSite.StorageProvider;
+using Microsoft.AspNetCore.DataProtection;
 
 namespace ZaryaWebSite.WebApi;
 
@@ -20,6 +22,14 @@ public class Program
         });
         builder.Services.AddOpenApi();
         builder.Services.AddWebsiteAuthentication(builder.Configuration, builder.Environment);
+        builder.Services.AddHttpClient(nameof(KeycloakAdminClient));
+        builder.Services.AddScoped<KeycloakAdminClient>();
+        builder.Services.AddDataProtection()
+            .SetApplicationName("ZaryaWebsite")
+            .PersistKeysToFileSystem(new DirectoryInfo(Path.GetFullPath(
+                builder.Configuration["DataProtection:KeysPath"] ?? Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ZaryaWebsite", "DataProtectionKeys"),
+                builder.Environment.ContentRootPath)));
 
         builder.Services.AddCors(options =>
         {
@@ -49,6 +59,9 @@ public class Program
                 options.UseSqlServer(connection, sql => sql.UseCompatibilityLevel(160)));
             builder.Services.AddScoped<SqlPublicationStore>();
             builder.Services.AddScoped<SqlWebsiteFeatures>();
+            builder.Services.AddScoped<AccountSecondFactorStore>();
+            builder.Services.AddScoped<AccountOperationStore>();
+            builder.Services.AddHostedService<ScheduledPublicationWorker>();
             builder.Services.AddScoped<IStorageProvider>(services => services.GetRequiredService<SqlPublicationStore>());
             builder.Services.AddScoped<ImageProvider.ImageProvider>();
             builder.Services.AddScoped<IImageProvider, SqlImageProvider>();
@@ -78,9 +91,36 @@ public class Program
         }
 
         app.UseAuthentication();
+        app.Use(async (context, next) =>
+        {
+            var profile = SessionSnapshot.ReadProfile(context.User);
+            var store = context.RequestServices.GetService<SqlWebsiteFeatures>();
+            var issuer = context.RequestServices.GetRequiredService<IConfiguration>()["Keycloak:Authority"]?.TrimEnd('/');
+            if (profile is not null && store is not null && !string.IsNullOrWhiteSpace(issuer))
+            {
+                var role = await store.GetAuthRoleAsync(issuer, profile.Id, context.RequestAborted);
+                if (role is not null && role.Status != "active")
+                {
+                    await context.SignOutAsync(WebsiteAuthentication.CookieScheme);
+                    await ApiErrors.WriteAsync(context, StatusCodes.Status401Unauthorized);
+                    return;
+                }
+                if (role is not null && context.User.Identity is System.Security.Claims.ClaimsIdentity identity)
+                {
+                    foreach (var oldRole in identity.FindAll("zarya_roles").ToArray()) identity.RemoveClaim(oldRole);
+                    if (role.Role != "user") identity.AddClaim(new System.Security.Claims.Claim("zarya_roles", role.Role));
+                }
+            }
+            await next();
+        });
         app.UseAuthorization();
         app.UseRateLimiter();
         app.MapControllers();
+        app.MapGet("/api/auth/callback", (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.Redirect("/login?error=keycloak");
+        }).WithName("completeKeycloakLogin").WithSummary("Complete login through Keycloak");
 
         app.Run();
     }

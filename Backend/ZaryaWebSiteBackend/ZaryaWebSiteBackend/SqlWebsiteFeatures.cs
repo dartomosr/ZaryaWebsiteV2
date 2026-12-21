@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
+using System.Text.Json;
 using ZaryaWebSite.StorageProvider;
 
 namespace ZaryaWebSite.WebApi;
@@ -59,6 +60,25 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
     public Task<string?> GetDisplayNameAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"SELECT DisplayName AS Value FROM [account].UserProfile WHERE UserId = {userId}")
             .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<string?> GetAvatarIdAsync(long userId, CancellationToken cancellationToken) => database.Database.SqlQuery<string?>($"""
+        SELECT asset.PublicId AS Value FROM [account].UserProfile profile LEFT JOIN media.Asset asset ON asset.AssetId = profile.AvatarMediaId
+        WHERE profile.UserId = {userId}
+        """).SingleOrDefaultAsync(cancellationToken);
+
+    public async Task SetAvatarAsync(long userId, string? mediaId, CancellationToken cancellationToken)
+    {
+        long? assetId = null;
+        if (mediaId is not null)
+        {
+            assetId = await database.Database.SqlQuery<long>($"SELECT AssetId AS Value FROM media.Asset WHERE PublicId = {mediaId} AND State = 'ready'").SingleOrDefaultAsync(cancellationToken);
+            if (assetId == 0) throw new FeatureStoreException(404, "media_not_found");
+        }
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE [account].UserProfile SET AvatarMediaId = {assetId}, UpdatedAtUtc = SYSUTCDATETIME() WHERE UserId = {userId};
+            IF @@ROWCOUNT = 0 INSERT [account].UserProfile (UserId, DisplayName, AvatarMediaId) VALUES ({userId}, N'Пользователь', {assetId});
+            """, cancellationToken);
+    }
 
     public async Task<FeatureMediaRecord?> GetMediaAsync(string publicId, CancellationToken cancellationToken)
     {
@@ -123,7 +143,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             .SingleOrDefaultAsync(cancellationToken);
         if (assetId == 0) return [];
         var rows = await database.Database.SqlQuery<MediaReferenceRow>($"""
-            SELECT 'news' AS Kind, material.PublicId AS ResourceId,
+            SELECT material.Kind AS Kind, material.PublicId AS ResourceId,
                    CASE source.Slot WHEN 'P' THEN 'published' ELSE 'draft' END AS Scope,
                    COALESCE(source.Title, N'') AS Title
             FROM content.MaterialContent AS source INNER JOIN content.Material AS material ON material.MaterialId = source.MaterialId
@@ -139,6 +159,20 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             INNER JOIN content.Revision AS revision ON revision.MaterialId = revisionAsset.MaterialId AND revision.RevisionNo = revisionAsset.RevisionNo
             LEFT JOIN content.MaterialContent AS source ON source.MaterialId = material.MaterialId AND source.Slot = 'P'
             WHERE revisionAsset.AssetId = {assetId}
+            UNION ALL
+            SELECT 'presskit', resource.ResourceKey, CASE media.Slot WHEN 'P' THEN 'published' ELSE 'draft' END, N'Press kit'
+            FROM site.PressKitMedia AS media INNER JOIN site.Resource AS resource ON resource.ResourceId = media.ResourceId
+            WHERE media.AssetId = {assetId}
+            UNION ALL
+            SELECT 'presskit', archive.PublicId, 'archive', N'Press kit archive'
+            FROM site.PressKitArchiveEntry AS entry INNER JOIN site.PressKitArchive AS archive ON archive.ArchiveId = entry.ArchiveId
+            WHERE entry.AssetId = {assetId}
+            UNION ALL
+            SELECT 'other', profile.UserId, 'published', N'User avatar'
+            FROM [account].UserProfile AS profile WHERE profile.AvatarMediaId = {assetId}
+            UNION ALL
+            SELECT 'other', N'main', 'published', N'Default news cover'
+            FROM media.PublicSettings AS settings WHERE settings.DefaultNewsCoverId = {assetId}
             """).ToArrayAsync(cancellationToken);
         return rows.Select(item => new FeatureMediaReference(item.Kind, item.ResourceId, item.Scope, item.Title)).ToArray();
     }
@@ -226,6 +260,11 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             INSERT content.Revision (MaterialId, RevisionNo, PublicId, CreatedByUserId)
             VALUES ({materialId}, {revisionNo}, CONVERT(nvarchar(36), NEWID()), {actorId});
             """, cancellationToken);
+        await SaveRevisionValuesAsync(materialId, revisionNo, new Dictionary<string, object?>
+        {
+            ["title"] = title, ["summary"] = summary, ["bodyMarkdown"] = bodyMarkdown,
+            ["coverMediaId"] = coverMediaId, ["coverAlt"] = coverAlt, ["coverCaption"] = coverCaption
+        }, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (id, version);
     }
@@ -309,6 +348,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE content.Material SET [Status] = 'published', FirstPublishedAtUtc = COALESCE(FirstPublishedAtUtc, SYSUTCDATETIME()),
                 EditVersion = {version} WHERE MaterialId = {materialId};
+            DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
             """, cancellationToken);
         var revisionNo = await database.Database.SqlQuery<int>($"SELECT ISNULL(MAX(RevisionNo), 0) + 1 AS Value FROM content.Revision WHERE MaterialId = {materialId}")
             .SingleAsync(cancellationToken);
@@ -320,6 +360,148 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return version;
+    }
+
+    private async Task SaveRevisionValuesAsync(long materialId, int revisionNo, IReadOnlyDictionary<string, object?> values,
+        CancellationToken cancellationToken)
+    {
+        foreach (var (path, value) in values)
+        {
+            var json = JsonSerializer.Serialize(value);
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT content.RevisionChange (MaterialId, RevisionNo, FieldPath, ChangeKind, BeforeValue, AfterValue)
+                VALUES ({materialId}, {revisionNo}, {path}, 'added', NULL, {json});
+                """, cancellationToken);
+        }
+    }
+
+    public async Task<object[]?> ListMaterialRevisionsAsync(string kind, string publicId, int page, int pageSize,
+        CancellationToken cancellationToken)
+    {
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) return null;
+        var rows = await database.Database.SqlQuery<RevisionSummaryRow>($"""
+            SELECT revision.PublicId AS Id, revision.RevisionNo, revision.CreatedAtUtc AS CreatedAt,
+                   COALESCE(actor.PublicId, N'') AS ChangedBy, CAST(CASE WHEN revision.RestoredFromNo IS NULL THEN 0 ELSE 1 END AS bit) AS IsRestore
+            FROM content.Revision AS revision LEFT JOIN [account].UserAccount AS actor ON actor.UserId = revision.CreatedByUserId
+            WHERE revision.MaterialId = {materialId}
+            ORDER BY revision.RevisionNo DESC
+            OFFSET {(page - 1L) * pageSize} ROWS FETCH NEXT {pageSize + 1} ROWS ONLY
+            """).ToArrayAsync(cancellationToken);
+        var result = new List<object>(rows.Length);
+        foreach (var row in rows)
+        {
+            var fields = await database.Database.SqlQuery<string>($"SELECT FieldPath AS Value FROM content.RevisionChange WHERE MaterialId = {materialId} AND RevisionNo = {row.RevisionNo} ORDER BY FieldPath").ToArrayAsync(cancellationToken);
+            result.Add(new { revision = new { row.Id, createdAt = new DateTimeOffset(DateTime.SpecifyKind(row.CreatedAt, DateTimeKind.Utc)), row.ChangedBy, changedFields = fields, row.IsRestore } });
+        }
+        return result.ToArray();
+    }
+
+    public async Task<object?> GetMaterialRevisionAsync(string kind, string publicId, string revisionId,
+        CancellationToken cancellationToken)
+    {
+        var revision = await database.Database.SqlQuery<RevisionSummaryRow>($"""
+            SELECT revision.PublicId AS Id, revision.RevisionNo, revision.CreatedAtUtc AS CreatedAt,
+                   COALESCE(actor.PublicId, N'') AS ChangedBy, CAST(CASE WHEN revision.RestoredFromNo IS NULL THEN 0 ELSE 1 END AS bit) AS IsRestore
+            FROM content.Revision AS revision INNER JOIN content.Material AS material ON material.MaterialId = revision.MaterialId
+            LEFT JOIN [account].UserAccount AS actor ON actor.UserId = revision.CreatedByUserId
+            WHERE material.Kind = {kind} AND material.PublicId = {publicId} AND revision.PublicId = {revisionId}
+            """).SingleOrDefaultAsync(cancellationToken);
+        if (revision is null) return null;
+        var values = await database.Database.SqlQuery<RevisionValueRow>($"SELECT FieldPath, AfterValue FROM content.RevisionChange WHERE RevisionNo = {revision.RevisionNo} AND MaterialId = (SELECT MaterialId FROM content.Material WHERE Kind = {kind} AND PublicId = {publicId})").ToArrayAsync(cancellationToken);
+        var strings = values.ToDictionary(value => value.FieldPath, value => value.AfterValue is null ? null : JsonSerializer.Deserialize<string?>(value.AfterValue));
+        object content = kind == "news"
+            ? new { title = Get("title"), summary = Get("summary"), bodyMarkdown = Get("bodyMarkdown"), coverMediaId = Get("coverMediaId"), coverAlt = Get("coverAlt"), coverCaption = Get("coverCaption") }
+            : new { title = Get("title"), summary = Get("summary"), version = Get("version"), releaseDate = Get("releaseDate"), coverMediaId = Get("coverMediaId"), sections = strings.Where(pair => pair.Key.StartsWith("sections.", StringComparison.Ordinal)).ToDictionary(pair => pair.Key[9..], pair => pair.Value) };
+        return new { revision = new { revision.Id, createdAt = new DateTimeOffset(DateTime.SpecifyKind(revision.CreatedAt, DateTimeKind.Utc)), revision.ChangedBy, changedFields = strings.Keys.ToArray(), revision.IsRestore }, content };
+        string? Get(string key) => strings.GetValueOrDefault(key);
+    }
+
+    public async Task<object?> CompareMaterialRevisionsAsync(string kind, string publicId, string fromRevisionId,
+        string toRevisionId, CancellationToken cancellationToken)
+    {
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WHERE Kind = {kind} AND PublicId = {publicId}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) return null;
+        var revisions = await database.Database.SqlQuery<RevisionPairRow>($"""
+            SELECT revision.PublicId AS Id, revision.RevisionNo
+            FROM content.Revision AS revision WHERE revision.MaterialId = {materialId}
+              AND revision.PublicId IN ({fromRevisionId}, {toRevisionId})
+            """).ToArrayAsync(cancellationToken);
+        var from = revisions.FirstOrDefault(item => item.Id == fromRevisionId);
+        var to = revisions.FirstOrDefault(item => item.Id == toRevisionId);
+        if (from is null || to is null) return null;
+        var fromValues = await ReadRevisionValues(materialId, from.RevisionNo, cancellationToken);
+        var toValues = await ReadRevisionValues(materialId, to.RevisionNo, cancellationToken);
+        var changes = fromValues.Keys.Union(toValues.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal)
+            .Select(path =>
+            {
+                var hasBefore = fromValues.TryGetValue(path, out var before);
+                var hasAfter = toValues.TryGetValue(path, out var after);
+                var kind = !hasBefore ? "added" : !hasAfter ? "removed" : before == after ? null : "modified";
+                return kind is null ? null : new { path, kind, before, after };
+            }).Where(change => change is not null).ToArray();
+        return new { resourceType = kind, resourceId = publicId, fromRevisionId, toRevisionId, changes };
+    }
+
+    private async Task<Dictionary<string, string?>> ReadRevisionValues(long materialId, int revisionNo,
+        CancellationToken cancellationToken)
+    {
+        var rows = await database.Database.SqlQuery<RevisionValueRow>($"SELECT FieldPath, AfterValue FROM content.RevisionChange WHERE MaterialId = {materialId} AND RevisionNo = {revisionNo}")
+            .ToArrayAsync(cancellationToken);
+        return rows.ToDictionary(row => row.FieldPath, row => row.AfterValue is null ? null : JsonSerializer.Deserialize<string?>(row.AfterValue), StringComparer.Ordinal);
+    }
+
+    public async Task<long> RestoreMaterialRevisionAsync(string kind, string publicId, string revisionId, long actorId,
+        long expectedVersion, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WITH (UPDLOCK, HOLDLOCK) WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) throw new FeatureStoreException(404, "material_not_found");
+        var material = await database.Database.SqlQuery<MaterialStateRow>($"SELECT [Status] AS Status, EditVersion FROM content.Material WHERE MaterialId = {materialId}").SingleAsync(cancellationToken);
+        if (material.EditVersion != expectedVersion) throw new FeatureStoreException(412, "edit_version_stale");
+        if (material.Status is "trashed" or "scheduled") throw new FeatureStoreException(409, "invalid_material_state");
+        var revisionNo = await database.Database.SqlQuery<int>($"SELECT RevisionNo AS Value FROM content.Revision WHERE MaterialId = {materialId} AND PublicId = {revisionId}").SingleOrDefaultAsync(cancellationToken);
+        if (revisionNo == 0) throw new FeatureStoreException(404, "revision_not_found");
+        var values = await database.Database.SqlQuery<RevisionValueRow>($"SELECT FieldPath, AfterValue FROM content.RevisionChange WHERE MaterialId = {materialId} AND RevisionNo = {revisionNo}").ToArrayAsync(cancellationToken);
+        var snapshot = values.ToDictionary(value => value.FieldPath, value => value.AfterValue is null ? null : JsonSerializer.Deserialize<string?>(value.AfterValue));
+        var coverId = snapshot.GetValueOrDefault("coverMediaId");
+        long? coverAssetId = coverId is null ? null : await database.Database.SqlQuery<long>($"SELECT AssetId AS Value FROM media.Asset WHERE PublicId = {coverId} AND State = 'ready'").SingleOrDefaultAsync(cancellationToken);
+        if (coverId is not null && coverAssetId is null) throw new FeatureStoreException(422, "cover_media_not_found");
+        var title = snapshot.GetValueOrDefault("title") ?? "";
+        var summary = snapshot.GetValueOrDefault("summary") ?? "";
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE content.MaterialContent SET Title = {title}, Summary = {summary}, CoverMediaId = {coverAssetId}, SavedAtUtc = SYSUTCDATETIME()
+              WHERE MaterialId = {materialId} AND Slot = 'D';
+            IF @@ROWCOUNT = 0 INSERT content.MaterialContent (MaterialId, Slot, Title, Summary, CoverMediaId) VALUES ({materialId}, 'D', {title}, {summary}, {coverAssetId});
+            """, cancellationToken);
+        if (kind == "news")
+        {
+            var body = snapshot.GetValueOrDefault("bodyMarkdown") ?? ""; var alt = snapshot.GetValueOrDefault("coverAlt"); var caption = snapshot.GetValueOrDefault("coverCaption");
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE content.NewsContent SET BodyMarkdown = {body}, CoverAlt = {alt}, CoverCaption = {caption} WHERE MaterialId = {materialId} AND Slot = 'D';
+                IF @@ROWCOUNT = 0 INSERT content.NewsContent (MaterialId, Slot, BodyMarkdown, CoverAlt, CoverCaption) VALUES ({materialId}, 'D', {body}, {alt}, {caption});
+                """, cancellationToken);
+        }
+        else
+        {
+            var versionLabel = snapshot.GetValueOrDefault("version");
+            var releaseDate = DateOnly.TryParse(snapshot.GetValueOrDefault("releaseDate"), out var date) ? date : (DateOnly?)null;
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                UPDATE content.UpdateContent SET VersionLabel = {versionLabel}, ReleaseDate = {releaseDate} WHERE MaterialId = {materialId} AND Slot = 'D';
+                IF @@ROWCOUNT = 0 INSERT content.UpdateContent (MaterialId, Slot, VersionLabel, ReleaseDate) VALUES ({materialId}, 'D', {versionLabel}, {releaseDate});
+                DELETE FROM content.UpdateSection WHERE MaterialId = {materialId} AND Slot = 'D';
+                """, cancellationToken);
+            foreach (var section in snapshot.Where(pair => pair.Key.StartsWith("sections.", StringComparison.Ordinal)))
+                await database.Database.ExecuteSqlInterpolatedAsync($"INSERT content.UpdateSection (MaterialId, Slot, SectionCode, BodyMarkdown) VALUES ({materialId}, 'D', {section.Key[9..]}, {section.Value})", cancellationToken);
+        }
+        var nextVersion = expectedVersion + 1;
+        await database.Database.ExecuteSqlInterpolatedAsync($"UPDATE content.Material SET EditVersion = {nextVersion} WHERE MaterialId = {materialId}", cancellationToken);
+        var nextRevision = await database.Database.SqlQuery<int>($"SELECT ISNULL(MAX(RevisionNo), 0) + 1 AS Value FROM content.Revision WHERE MaterialId = {materialId}").SingleAsync(cancellationToken);
+        await database.Database.ExecuteSqlInterpolatedAsync($"INSERT content.Revision (MaterialId, RevisionNo, PublicId, CreatedByUserId, RestoredFromNo) VALUES ({materialId}, {nextRevision}, CONVERT(nvarchar(36), NEWID()), {actorId}, {revisionNo})", cancellationToken);
+        await SaveRevisionValuesAsync(materialId, nextRevision, snapshot.ToDictionary(pair => pair.Key, pair => (object?)pair.Value), cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return nextVersion;
     }
 
     public async Task<(string Id, long EditVersion)> SaveUpdateDraftAsync(long actorId, string? publicId,
@@ -381,6 +563,13 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             INSERT content.Revision (MaterialId, RevisionNo, PublicId, CreatedByUserId)
             VALUES ({materialId}, {revisionNo}, CONVERT(nvarchar(36), NEWID()), {actorId});
             """, cancellationToken);
+        var revisionValues = new Dictionary<string, object?>
+        {
+            ["title"] = title, ["summary"] = summary, ["version"] = versionLabel,
+            ["releaseDate"] = releaseDate?.ToString("yyyy-MM-dd"), ["coverMediaId"] = coverMediaId
+        };
+        foreach (var section in sections) revisionValues[$"sections.{section.Key}"] = section.Value;
+        await SaveRevisionValuesAsync(materialId, revisionNo, revisionValues, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return (id, version);
     }
@@ -485,6 +674,7 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         await database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE content.Material SET [Status] = 'published', FirstPublishedAtUtc = COALESCE(FirstPublishedAtUtc, SYSUTCDATETIME()),
                 EditVersion = {version} WHERE MaterialId = {materialId};
+            DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
             """, cancellationToken);
         var revisionNo = await database.Database.SqlQuery<int>($"SELECT ISNULL(MAX(RevisionNo), 0) + 1 AS Value FROM content.Revision WHERE MaterialId = {materialId}")
             .SingleAsync(cancellationToken);
@@ -496,6 +686,153 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return version;
+    }
+
+    public async Task<long> ScheduleMaterialAsync(string kind, string publicId, long actorId, long expectedVersion,
+        DateTimeOffset scheduledAt, CancellationToken cancellationToken)
+    {
+        if (scheduledAt <= DateTimeOffset.UtcNow) throw new FeatureStoreException(422, "scheduled_at_must_be_future");
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WITH (UPDLOCK, HOLDLOCK) WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) throw new FeatureStoreException(404, "material_not_found");
+        var current = await database.Database.SqlQuery<MaterialStateRow>($"SELECT [Status] AS Status, EditVersion FROM content.Material WHERE MaterialId = {materialId}").SingleAsync(cancellationToken);
+        if (current.EditVersion != expectedVersion) throw new FeatureStoreException(412, "edit_version_stale");
+        if (current.Status is "trashed" or "scheduled") throw new FeatureStoreException(409, "invalid_material_state");
+        var complete = kind == "news"
+            ? await database.Database.SqlQuery<bool>($"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D' AND NULLIF(TRIM(Title), '') IS NOT NULL AND NULLIF(TRIM(Summary), '') IS NOT NULL) AND EXISTS (SELECT 1 FROM content.NewsContent WHERE MaterialId = {materialId} AND Slot = 'D' AND NULLIF(TRIM(BodyMarkdown), '') IS NOT NULL) THEN 1 ELSE 0 END AS bit) AS Value").SingleAsync(cancellationToken)
+            : await database.Database.SqlQuery<bool>($"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D' AND NULLIF(TRIM(Title), '') IS NOT NULL AND NULLIF(TRIM(Summary), '') IS NOT NULL) AND EXISTS (SELECT 1 FROM content.UpdateContent WHERE MaterialId = {materialId} AND Slot = 'D' AND NULLIF(TRIM(VersionLabel), '') IS NOT NULL) AND EXISTS (SELECT 1 FROM content.UpdateSection WHERE MaterialId = {materialId} AND Slot = 'D') THEN 1 ELSE 0 END AS bit) AS Value").SingleAsync(cancellationToken);
+        if (!complete) throw new FeatureStoreException(422, "draft_incomplete");
+        var next = expectedVersion + 1;
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE content.Material SET [Status] = 'scheduled', EditVersion = {next} WHERE MaterialId = {materialId};
+            DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
+            INSERT content.PublicationSchedule (MaterialId, RunAtUtc, ExpectedEditVersion, RequestedByUserId, NextAttemptAtUtc)
+              VALUES ({materialId}, {scheduledAt.UtcDateTime}, {next}, {actorId}, {scheduledAt.UtcDateTime});
+            """, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return next;
+    }
+
+    public async Task ProcessScheduledPublicationsAsync(CancellationToken cancellationToken)
+    {
+        var due = await database.Database.SqlQuery<ScheduledMaterialRow>($"""
+            SELECT TOP (20) material.Kind, material.PublicId, schedule.ExpectedEditVersion, schedule.RequestedByUserId
+            FROM content.PublicationSchedule AS schedule WITH (READPAST, ROWLOCK)
+            INNER JOIN content.Material AS material ON material.MaterialId = schedule.MaterialId
+            WHERE schedule.RunAtUtc <= SYSUTCDATETIME() AND schedule.NextAttemptAtUtc <= SYSUTCDATETIME()
+              AND material.[Status] = 'scheduled' AND material.EditVersion = schedule.ExpectedEditVersion
+            ORDER BY schedule.RunAtUtc
+            """).ToArrayAsync(cancellationToken);
+        foreach (var item in due)
+        {
+            try
+            {
+                if (item.Kind == "news") await PublishNewsAsync(item.PublicId, item.RequestedByUserId, item.ExpectedEditVersion, cancellationToken);
+                else await PublishUpdateAsync(item.PublicId, item.RequestedByUserId, item.ExpectedEditVersion, cancellationToken);
+            }
+            catch (FeatureStoreException error)
+            {
+                await database.Database.ExecuteSqlInterpolatedAsync($"UPDATE schedule SET Attempts = Attempts + 1, NextAttemptAtUtc = DATEADD(minute, 1, SYSUTCDATETIME()), LastErrorCode = {error.Message} FROM content.PublicationSchedule schedule INNER JOIN content.Material material ON material.MaterialId = schedule.MaterialId WHERE material.PublicId = {item.PublicId} AND material.Kind = {item.Kind}", cancellationToken);
+            }
+        }
+    }
+
+    public async Task<long> ChangeMaterialStateAsync(string kind, string publicId, long expectedVersion, string action,
+        CancellationToken cancellationToken)
+    {
+        if (kind is not ("news" or "update") || action is not ("trash" or "restore" or "unpublish" or "unschedule" or "discard"))
+            throw new ArgumentOutOfRangeException(nameof(action));
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WITH (UPDLOCK, HOLDLOCK) WHERE Kind = {kind} AND PublicId = {publicId}")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) throw new FeatureStoreException(404, "material_not_found");
+        var state = await database.Database.SqlQuery<MaterialStateRow>($"SELECT [Status] AS Status, EditVersion FROM content.Material WHERE MaterialId = {materialId}")
+            .SingleAsync(cancellationToken);
+        if (state.EditVersion != expectedVersion) throw new FeatureStoreException(412, "edit_version_stale");
+        var next = state.EditVersion + 1;
+        switch (action)
+        {
+            case "trash":
+                if (state.Status == "trashed") throw new FeatureStoreException(409, "already_trashed");
+                await database.Database.ExecuteSqlInterpolatedAsync($"UPDATE content.Material SET [Status] = 'trashed', EditVersion = {next} WHERE MaterialId = {materialId}", cancellationToken);
+                await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId}", cancellationToken);
+                break;
+            case "restore":
+                if (state.Status != "trashed") throw new FeatureStoreException(409, "not_trashed");
+                await database.Database.ExecuteSqlInterpolatedAsync($"UPDATE content.Material SET [Status] = CASE WHEN EXISTS (SELECT 1 FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'P') THEN 'unpublished' ELSE 'draft' END, EditVersion = {next} WHERE MaterialId = {materialId}", cancellationToken);
+                break;
+            case "unpublish":
+                if (state.Status != "published") throw new FeatureStoreException(409, "not_published");
+                await database.Database.ExecuteSqlInterpolatedAsync($"UPDATE content.Material SET [Status] = 'unpublished', EditVersion = {next} WHERE MaterialId = {materialId}", cancellationToken);
+                break;
+            case "unschedule":
+                if (state.Status != "scheduled") throw new FeatureStoreException(409, "not_scheduled");
+                await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId}; UPDATE content.Material SET [Status] = 'draft', EditVersion = {next} WHERE MaterialId = {materialId};", cancellationToken);
+                break;
+            case "discard":
+                if (state.Status is "published" or "scheduled" or "trashed") throw new FeatureStoreException(409, "draft_cannot_be_discarded");
+                if (kind == "news") await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.NewsContent WHERE MaterialId = {materialId} AND Slot = 'D'", cancellationToken);
+                else
+                {
+                    await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.UpdateSection WHERE MaterialId = {materialId} AND Slot = 'D'", cancellationToken);
+                    await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.UpdateContent WHERE MaterialId = {materialId} AND Slot = 'D'", cancellationToken);
+                }
+                await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.InlineMedia WHERE MaterialId = {materialId} AND Slot = 'D'", cancellationToken);
+                await database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM content.MaterialContent WHERE MaterialId = {materialId} AND Slot = 'D'; UPDATE content.Material SET EditVersion = {next} WHERE MaterialId = {materialId};", cancellationToken);
+                break;
+        }
+        await transaction.CommitAsync(cancellationToken);
+        return next;
+    }
+
+    public async Task<long> SetCommentsEnabledAsync(string kind, string publicId, long expectedVersion, bool enabled,
+        CancellationToken cancellationToken)
+    {
+        var result = await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE content.Material SET CommentsEnabled = {enabled}, EditVersion = EditVersion + 1
+            WHERE Kind = {kind} AND PublicId = {publicId} AND EditVersion = {expectedVersion} AND [Status] <> 'trashed';
+            """, cancellationToken);
+        if (result == 0)
+        {
+            var exists = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
+            if (exists == 0) throw new FeatureStoreException(404, "material_not_found");
+            throw new FeatureStoreException(412, "edit_version_stale");
+        }
+        return expectedVersion + 1;
+    }
+
+    public async Task PermanentlyDeleteMaterialAsync(string kind, string publicId, long expectedVersion, CancellationToken cancellationToken)
+    {
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WITH (UPDLOCK, HOLDLOCK) WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
+        if (materialId == 0) throw new FeatureStoreException(404, "material_not_found");
+        var row = await database.Database.SqlQuery<MaterialStateRow>($"SELECT [Status] AS Status, EditVersion FROM content.Material WHERE MaterialId = {materialId}").SingleAsync(cancellationToken);
+        if (row.EditVersion != expectedVersion) throw new FeatureStoreException(412, "edit_version_stale");
+        if (row.Status != "trashed") throw new FeatureStoreException(409, "material_must_be_trashed");
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            DELETE visibility FROM social.CommentVisibility AS visibility INNER JOIN social.Comment AS comment ON comment.CommentId = visibility.CommentId WHERE comment.MaterialId = {materialId};
+            WHILE EXISTS (SELECT 1 FROM social.Comment WHERE MaterialId = {materialId})
+            BEGIN
+                DELETE target FROM social.Comment AS target
+                WHERE target.MaterialId = {materialId}
+                  AND NOT EXISTS (SELECT 1 FROM social.Comment AS child WHERE child.RootId = target.CommentId OR child.ReplyToCommentId = target.CommentId);
+                IF @@ROWCOUNT = 0 THROW 51099, 'Comment thread references are inconsistent.', 1;
+            END;
+            DELETE FROM social.NewsReaction WHERE NewsId = {materialId};
+            DELETE FROM content.PublicationSchedule WHERE MaterialId = {materialId};
+            DELETE FROM content.DraftRestoreSource WHERE MaterialId = {materialId};
+            DELETE FROM content.RevisionMedia WHERE MaterialId = {materialId};
+            DELETE FROM content.RevisionChange WHERE MaterialId = {materialId};
+            DELETE FROM content.Revision WHERE MaterialId = {materialId};
+            DELETE FROM content.InlineMedia WHERE MaterialId = {materialId};
+            DELETE FROM content.UpdateSection WHERE MaterialId = {materialId};
+            DELETE FROM content.NewsContent WHERE MaterialId = {materialId};
+            DELETE FROM content.UpdateContent WHERE MaterialId = {materialId};
+            DELETE FROM content.MaterialContent WHERE MaterialId = {materialId};
+            DELETE FROM content.News WHERE MaterialId = {materialId};
+            DELETE FROM content.Material WHERE MaterialId = {materialId};
+            """, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<FeatureComment[]> GetCommentsAsync(string materialKind, string materialPublicId,
@@ -780,6 +1117,82 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return true;
     }
 
+    public async Task<FeatureCommentBan[]> ListCommentBansAsync(int page, int pageSize, CancellationToken cancellationToken)
+    {
+        return await database.Database.SqlQuery<FeatureCommentBan>($"""
+            SELECT accountRow.PublicId AS UserId, COALESCE(profile.DisplayName, N'') AS DisplayName,
+                   restriction.RestrictedAtUtc AS RestrictedAt, restriction.ExpiresAtUtc AS ExpiresAt,
+                   restriction.Reason, moderator.PublicId AS RestrictedBy
+            FROM social.CommentRestriction AS restriction
+            INNER JOIN [account].UserAccount AS accountRow ON accountRow.UserId = restriction.UserId
+            LEFT JOIN [account].UserProfile AS profile ON profile.UserId = accountRow.UserId
+            INNER JOIN [account].UserAccount AS moderator ON moderator.UserId = restriction.RestrictedById
+            WHERE restriction.ExpiresAtUtc IS NULL OR restriction.ExpiresAtUtc > SYSUTCDATETIME()
+            ORDER BY restriction.RestrictedAtUtc DESC, restriction.UserId DESC
+            OFFSET {(page - 1L) * pageSize} ROWS FETCH NEXT {pageSize + 1} ROWS ONLY
+            """).ToArrayAsync(cancellationToken);
+    }
+
+    public async Task<bool> SetCommentBanAsync(string targetPublicId, long moderatorId, DateTimeOffset? expiresAt,
+        string? reason, CancellationToken cancellationToken)
+    {
+        var targetId = await database.Database.SqlQuery<long>($"SELECT UserId AS Value FROM [account].UserAccount WHERE PublicId = {targetPublicId} AND [Status] = 'active'")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (targetId == 0) return false;
+        if (targetId == moderatorId) throw new FeatureStoreException(409, "cannot_ban_self");
+        await database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE social.CommentRestriction SET RestrictedById = {moderatorId}, RestrictedAtUtc = SYSUTCDATETIME(),
+                ExpiresAtUtc = {expiresAt}, Reason = {reason}
+            WHERE UserId = {targetId};
+            IF @@ROWCOUNT = 0 INSERT social.CommentRestriction (UserId, RestrictedById, ExpiresAtUtc, Reason)
+                VALUES ({targetId}, {moderatorId}, {expiresAt}, {reason});
+            """, cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> RemoveCommentBanAsync(string targetPublicId, CancellationToken cancellationToken)
+    {
+        return await database.Database.ExecuteSqlInterpolatedAsync($"""
+            DELETE restriction FROM social.CommentRestriction AS restriction
+            INNER JOIN [account].UserAccount AS accountRow ON accountRow.UserId = restriction.UserId
+            WHERE accountRow.PublicId = {targetPublicId};
+            """, cancellationToken) > 0;
+    }
+
+    public async Task<(string Restriction, DateTimeOffset? EndsAt)> GetCommentRestrictionAsync(string publicId,
+        CancellationToken cancellationToken)
+    {
+        var row = await database.Database.SqlQuery<CommentRestrictionRow>($"""
+            SELECT CASE WHEN restriction.ExpiresAtUtc IS NULL THEN 'permanent' ELSE 'temporary' END AS Restriction,
+                   restriction.ExpiresAtUtc AS EndsAt
+            FROM social.CommentRestriction AS restriction INNER JOIN [account].UserAccount AS accountRow ON accountRow.UserId = restriction.UserId
+            WHERE accountRow.PublicId = {publicId} AND (restriction.ExpiresAtUtc IS NULL OR restriction.ExpiresAtUtc > SYSUTCDATETIME())
+            """).SingleOrDefaultAsync(cancellationToken);
+        return row is null ? ("none", null) : (row.Restriction, row.EndsAt is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.EndsAt.Value, DateTimeKind.Utc)));
+    }
+
+    public Task SyncRoleIfPresentAsync(string issuer, string subject, string role, CancellationToken cancellationToken) =>
+        database.Database.ExecuteSqlInterpolatedAsync($"""
+            UPDATE target SET RoleCode = {role}
+            FROM [account].UserAccount AS target INNER JOIN [account].IdentityProvider AS provider ON provider.ProviderId = target.ProviderId
+            WHERE provider.Issuer = {issuer} AND target.Subject = {subject} AND target.[Status] = 'active';
+            """, cancellationToken);
+
+    public async Task<FeatureAuthRole?> GetAuthRoleAsync(string issuer, string subject, CancellationToken cancellationToken) =>
+        await database.Database.SqlQuery<FeatureAuthRole>($"""
+            SELECT accountRow.RoleCode AS Role, accountRow.[Status] AS Status FROM [account].UserAccount AS accountRow
+            INNER JOIN [account].IdentityProvider AS provider ON provider.ProviderId = accountRow.ProviderId
+            WHERE provider.Issuer = {issuer} AND accountRow.Subject = {subject}
+            """).SingleOrDefaultAsync(cancellationToken);
+
+    public Task<string?> GetAccountDisplayNameAsync(string issuer, string subject, CancellationToken cancellationToken) =>
+        database.Database.SqlQuery<string?>($"""
+            SELECT profile.DisplayName AS Value FROM [account].UserAccount AS accountRow
+            INNER JOIN [account].IdentityProvider AS provider ON provider.ProviderId = accountRow.ProviderId
+            LEFT JOIN [account].UserProfile AS profile ON profile.UserId = accountRow.UserId
+            WHERE provider.Issuer = {issuer} AND accountRow.Subject = {subject}
+            """).SingleOrDefaultAsync(cancellationToken);
+
     private static FeatureComment ToFeatureComment(CommentRow row) => new(row.Id, row.MaterialType, row.MaterialId,
         row.RootId, row.ReplyToCommentId, new FeatureCommentAuthor(row.AuthorId,
             row.AuthorId is null ? "Удалённый пользователь" : row.AuthorName,
@@ -801,6 +1214,11 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
     private sealed record CommentMaterialRow(string Kind, string PublicId);
     private sealed record ReactionTypeRow(string Id, string Label, string IconKey);
     private sealed record MaterialStateRow(string Status, long EditVersion);
+    private sealed record ScheduledMaterialRow(string Kind, string PublicId, long ExpectedEditVersion, long RequestedByUserId);
+    private sealed record RevisionSummaryRow(string Id, int RevisionNo, DateTime CreatedAt, string ChangedBy, bool IsRestore);
+    private sealed record RevisionValueRow(string FieldPath, string? AfterValue);
+    private sealed record RevisionPairRow(string Id, int RevisionNo);
+    private sealed record CommentRestrictionRow(string Restriction, DateTime? EndsAt);
     private sealed record CmsNewsRow(string Id, string Status, long EditVersion, bool CommentsEnabled, DateTime? ScheduledAt,
         string? DraftTitle, string? DraftSummary, string? DraftCoverId, string? DraftBody, string? DraftCoverAlt, string? DraftCoverCaption,
         string? PublishedTitle, string? PublishedSummary, string? PublishedCoverId, string? PublishedBody,
@@ -826,6 +1244,9 @@ public sealed record FeatureMedia(string Id, string OriginalFileName, string Mim
 public sealed record FeatureMediaRecord(string Id, string FileName, string MimeType, int SizeBytes, DateTime CreatedAt,
     long UsageCount, string StorageKey);
 public sealed record FeatureMediaReference(string Kind, string ResourceId, string Scope, string Title);
+public sealed record FeatureCommentBan(string UserId, string DisplayName, DateTime RestrictedAt,
+    DateTimeOffset? ExpiresAt, string? Reason, string RestrictedBy);
+public sealed record FeatureAuthRole(string Role, string Status);
 public sealed record FeatureCmsNews(string Id, string Status, long EditVersion, bool CommentsEnabled, DateTimeOffset? ScheduledAt,
     string? DraftTitle, string? DraftSummary, string? DraftBody, string? DraftCoverId, string? DraftCoverAlt, string? DraftCoverCaption,
     string? PublishedTitle, string? PublishedSummary, string? PublishedBody, string? PublishedCoverId, string? PublishedCoverAlt,

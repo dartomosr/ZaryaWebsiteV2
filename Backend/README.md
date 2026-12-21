@@ -49,7 +49,7 @@ Remove-Item Env:NewsStorage__Path, Env:UpdatesStorage__Path, Env:ImageStorage__P
 
 ## Вход через Keycloak
 
-Для регистрации через hosted-форму Keycloak включите **Realm settings → Login → User registration**. Включите подтверждение email и настройте OTP для ролей с повышенными правами. Сайт не принимает и не хранит пароль пользователя: `/api/auth/login` перенаправляет в Keycloak, а локальная SQL-запись создаётся при первом запросе защищённой операции после успешной аутентификации.
+Включите подтверждение email и настройте OTP для ролей с повышенными правами. Регистрация backend создаёт обычного пользователя через Keycloak Admin API и отправляет одноразовый токен подтверждения через настроенный SMTP. Сайт не использует пароль для входа: `/api/auth/login` перенаправляет в Keycloak, а успешный OIDC callback создаёт или обновляет локальную SQL-запись.
 
 Создайте в Keycloak realm и клиент OpenID Connect с включёнными **Client authentication** и **Standard flow**. Отключите **Direct access grants**, укажите PKCE **S256** и точный **Valid redirect URI** `http://127.0.0.1:5173/api/auth/callback` для локального Vite. Для развёртывания используйте URL сайта с HTTPS и обратный прокси, который сохраняет публичный host и передаёт схему HTTPS в ASP.NET через доверенную конфигурацию. Разрешите вход по email в realm, если он нужен наряду с username. Пользователь вводит логин и пароль на странице Keycloak.
 
@@ -61,6 +61,10 @@ $env:Keycloak__ClientId = 'zarya-web'
 $secret = Read-Host 'Keycloak client secret' -AsSecureString
 $env:Keycloak__ClientSecret = [pscredential]::new('keycloak', $secret).GetNetworkCredential().Password
 ```
+
+Для операций регистрации и управления аккаунтами включите у confidential-клиента service accounts и назначьте его service account client роли realm `manage-users`, `view-users` и `query-users`. Секрет клиента остаётся только в окружении backend. Одноразовые письма аккаунта отправляет backend через `Mail__Smtp__Host`, `Mail__Smtp__Port`, `Mail__Smtp__Username`, `Mail__Smtp__Password`, `Mail__Smtp__EnableSsl` и `Mail__From`; ключи realm SMTP не используются для этих писем.
+
+Операции, которым по контракту нужно повторно проверить текущий пароль, используют отдельный confidential client с Direct Access Grants и переменные `Keycloak__PasswordVerifier__ClientId` / `Keycloak__PasswordVerifier__ClientSecret`. Не включайте этот grant у браузерного клиента. Задайте `DataProtection__KeysPath` на постоянный каталог с ограниченным доступом; он хранит ключи шифрования TOTP-секретов и должен сохраняться между перезапусками backend.
 
 Секрет используется только на backend. При запуске из IDE задайте те же переменные в окружении backend. Локальный HTTP для Keycloak разрешён для loopback в Development. Для локальной проверки создайте пользователя с username, подтверждённым email и паролем в Keycloak, затем запустите backend и web и откройте `/login` на frontend.
 
@@ -75,7 +79,7 @@ $env:Keycloak__ClientSecret = [pscredential]::new('keycloak', $secret).GetNetwor
 3. После входа Keycloak возвращает браузер на `/api/auth/callback`. Маршрут обрабатывает [OIDC middleware](ZaryaWebSiteBackend/ZaryaWebSiteBackend/Authentication/WebsiteAuthentication.cs) при подключённом Keycloak. Затем браузер переходит на `/login`.
 4. Клиент повторно получает состояние через `GET /api/auth/session`. Для `GET /api/me` нужно состояние `active`. За новым CSRF-токеном [клиент](../Frontend/apps/web/src/pages/login/api/session.js) обращается перед следующим защищённым POST-запросом.
 
-`zarya_session` ссылается на сессию в памяти процесса. Срок ограничен 30 минутами без продления и может быть короче в зависимости от токена. Выход отзывает сессию сайта, следующий вход повторно запрашивает пароль в Keycloak. Перезапуск backend очищает сессии. Для нескольких экземпляров потребуется совместимое общее хранилище сессий и ключей защиты данных. Регистрация, управление аккаунтами и восстановление доступа остаются отдельными операциями проекта контракта.
+`zarya_session` ссылается на сессию в памяти процесса. Срок ограничен 30 минутами без продления и может быть короче в зависимости от токена. Выход отзывает сессию сайта, следующий вход повторно запрашивает пароль в Keycloak. Перезапуск backend очищает сессии. Для нескольких экземпляров задайте общее хранилище сессий и общий постоянный каталог ключей Data Protection.
 
 ## Код и данные
 

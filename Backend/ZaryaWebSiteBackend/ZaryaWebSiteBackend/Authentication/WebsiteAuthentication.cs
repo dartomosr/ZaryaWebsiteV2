@@ -33,7 +33,8 @@ internal static class WebsiteAuthentication
         });
 
         services.AddMemoryCache();
-        services.AddSingleton<ITicketStore, SessionTicketStore>();
+        services.AddSingleton<SessionTicketStore>();
+        services.AddSingleton<ITicketStore>(provider => provider.GetRequiredService<SessionTicketStore>());
         services.AddOptions<CookieAuthenticationOptions>(CookieScheme)
             .Configure<ITicketStore>((options, store) => options.SessionStore = store);
 
@@ -114,6 +115,26 @@ internal static class WebsiteAuthentication
                         context.HandleResponse();
                         context.Response.Redirect(LoginPage);
                         return;
+                    }
+
+                    if (context.Principal?.Identity is ClaimsIdentity identity && SessionSnapshot.ReadProfile(context.Principal) is { } profile)
+                    {
+                        identity.AddClaim(new Claim("zarya_session_binding", Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32))));
+                        var featureStore = context.HttpContext.RequestServices.GetService<SqlWebsiteFeatures>();
+                        var factorStore = context.HttpContext.RequestServices.GetService<AccountSecondFactorStore>();
+                        var configuredIssuer = context.HttpContext.RequestServices.GetRequiredService<IConfiguration>()["Keycloak:Authority"]?.TrimEnd('/');
+                        if (featureStore is not null && factorStore is not null && !string.IsNullOrWhiteSpace(configuredIssuer))
+                        {
+                            var role = identity.FindAll("zarya_roles").Select(claim => claim.Value)
+                                .FirstOrDefault(value => value is "owner" or "admin" or "moderator") ?? "user";
+                            await featureStore.EnsureAccountAsync(configuredIssuer, profile.Id, role, profile.DisplayName, context.HttpContext.RequestAborted);
+                            var accountId = await factorStore.GetUserIdAsync(configuredIssuer, profile.Id, context.HttpContext.RequestAborted);
+                            if (accountId > 0 && await factorStore.IsEnabledAsync(accountId, context.HttpContext.RequestAborted))
+                            {
+                                identity.AddClaim(new Claim("zarya_2fa_enabled", "true"));
+                                identity.AddClaim(new Claim("zarya_2fa_pending", "true"));
+                            }
+                        }
                     }
 
                     context.Response.Cookies.Delete(CsrfCookie, new CookieOptions { Path = "/" });

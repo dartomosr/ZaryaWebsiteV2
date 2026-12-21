@@ -58,7 +58,7 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
         catch (SqlException error) { return MapSqlError(error); }
     }
 
-    [HttpPatch("api/cms/news/{newsId}/draft")]
+    [HttpPut("api/cms/news/{newsId}/draft")]
     public async Task<IActionResult> SaveDraft(string newsId, [FromBody] NewsDraft request, CancellationToken cancellationToken)
     {
         if (!CanEdit()) return Forbid();
@@ -79,17 +79,113 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
         catch (SqlException error) { return MapSqlError(error); }
     }
 
+    [HttpDelete("api/cms/news/{newsId}")]
+    public Task<IActionResult> Trash(string newsId, CancellationToken cancellationToken) => ChangeState(newsId, "trash", cancellationToken);
+    [HttpDelete("api/cms/news/{newsId}/draft")]
+    public Task<IActionResult> DiscardDraft(string newsId, CancellationToken cancellationToken) => ChangeState(newsId, "discard", cancellationToken);
+    [HttpPost("api/cms/news/{newsId}/restore")]
+    public Task<IActionResult> Restore(string newsId, CancellationToken cancellationToken) => ChangeState(newsId, "restore", cancellationToken);
+    [HttpPost("api/cms/news/{newsId}/unpublish")]
+    public Task<IActionResult> Unpublish(string newsId, CancellationToken cancellationToken) => ChangeState(newsId, "unpublish", cancellationToken);
+    [HttpPost("api/cms/news/{newsId}/unschedule")]
+    public Task<IActionResult> Unschedule(string newsId, CancellationToken cancellationToken) => ChangeState(newsId, "unschedule", cancellationToken);
+    [HttpPost("api/cms/news/{newsId}/permanent-delete")]
+    public Task<IActionResult> PermanentlyDelete(string newsId, CancellationToken cancellationToken) => PermanentlyDeleteCore(newsId, cancellationToken);
+    [HttpGet("api/cms/news/{newsId}/revisions")]
+    public async Task<IActionResult> ListRevisions(string newsId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (!CanEdit()) return Forbid(); if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (page < 1 || pageSize is < 1 or > 50) return BadRequest(new { code = "invalid_pagination" });
+        var rows = await store.ListMaterialRevisionsAsync("news", newsId, page, pageSize, cancellationToken); if (rows is null) return NotFound();
+        Response.Headers.CacheControl = "no-store"; return Ok(new { items = rows.Take(pageSize), page, pageSize, nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
+    }
+    [HttpGet("api/cms/news/{newsId}/revisions/{revisionId}")]
+    public async Task<IActionResult> GetRevision(string newsId, string revisionId, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid(); if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        var revision = await store.GetMaterialRevisionAsync("news", newsId, revisionId, cancellationToken);
+        if (revision is null) return NotFound(); Response.Headers.CacheControl = "no-store"; return Ok(revision);
+    }
+    [HttpGet("api/cms/news/{newsId}/revision-diff")]
+    public async Task<IActionResult> CompareRevisions(string newsId, [FromQuery] string fromRevisionId,
+        [FromQuery] string toRevisionId, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid();
+        if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (string.IsNullOrWhiteSpace(fromRevisionId) || string.IsNullOrWhiteSpace(toRevisionId)) return BadRequest(new { code = "invalid_revision_ids" });
+        var result = await store.CompareMaterialRevisionsAsync("news", newsId, fromRevisionId, toRevisionId, cancellationToken);
+        if (result is null) return NotFound();
+        Response.Headers.CacheControl = "no-store";
+        return Ok(result);
+    }
+    [HttpPost("api/cms/news/{newsId}/revisions/{revisionId}/restore")]
+    public async Task<IActionResult> RestoreRevision(string newsId, string revisionId, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid(); if (!await IsValidRequestAsync()) return Forbid(); if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (!TryExpectedVersion(Request.Headers.IfMatch, out var expected, out var status)) return StatusCode(status, new { code = "invalid_if_match" });
+        try { var version = await store.RestoreMaterialRevisionAsync("news", newsId, revisionId, await GetUserIdAsync(cancellationToken), expected, cancellationToken); var row = await store.GetCmsNewsAsync(newsId, cancellationToken); Response.Headers.ETag = $"\"{version}\""; return Ok(row is null ? null : ToRecord(row)); }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    [HttpPatch("api/cms/news/{newsId}/comments-settings")]
+    public async Task<IActionResult> SetCommentsEnabled(string newsId, [FromBody] CommentsSettingsRequest request, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid();
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (!TryExpectedVersion(Request.Headers.IfMatch, out var expected, out var status)) return StatusCode(status, new { code = "invalid_if_match" });
+        try
+        {
+            var version = await store.SetCommentsEnabledAsync("news", newsId, expected, request.Enabled, cancellationToken);
+            var row = await store.GetCmsNewsAsync(newsId, cancellationToken);
+            Response.Headers.ETag = $"\"{version}\""; Response.Headers.CacheControl = "no-store";
+            return Ok(row is null ? null : ToRecord(row));
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    private async Task<IActionResult> ChangeState(string id, string action, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid();
+        if (!await IsValidRequestAsync()) return Forbid();
+        if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (!TryExpectedVersion(Request.Headers.IfMatch, out var expected, out var status)) return StatusCode(status, new { code = "invalid_if_match" });
+        try
+        {
+            var version = await store.ChangeMaterialStateAsync("news", id, expected, action, cancellationToken);
+            Response.Headers.ETag = $"\"{version}\""; Response.Headers.CacheControl = "no-store";
+            return Ok(new { id, editVersion = version });
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    private async Task<IActionResult> PermanentlyDeleteCore(string id, CancellationToken cancellationToken)
+    {
+        if (!CanEdit()) return Forbid(); if (!await IsValidRequestAsync()) return Forbid();
+        if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
+        if (!TryExpectedVersion(Request.Headers.IfMatch, out var expected, out var status)) return StatusCode(status, new { code = "invalid_if_match" });
+        try { await store.PermanentlyDeleteMaterialAsync("news", id, expected, cancellationToken); return NoContent(); }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
     [HttpPost("api/cms/news/{newsId}/publish")]
     public async Task<IActionResult> Publish(string newsId, [FromBody] PublishRequest request, CancellationToken cancellationToken)
     {
         if (!CanEdit()) return Forbid();
         if (!await IsValidRequestAsync()) return Forbid();
         if (store is null) return StatusCode(503, new { code = "sql_storage_required" });
-        if (request.Mode != "now" || request.ScheduledAt is not null)
-            return UnprocessableEntity(new { code = "scheduled_publication_not_supported" });
         if (!TryExpectedVersion(Request.Headers.IfMatch, out var expected, out var status)) return StatusCode(status, new { code = "invalid_if_match" });
         try
         {
+            if (request.Mode == "schedule")
+            {
+                if (request.ScheduledAt is null) return UnprocessableEntity(new { code = "scheduled_at_required" });
+                var scheduledVersion = await store.ScheduleMaterialAsync("news", newsId, await GetUserIdAsync(cancellationToken), expected, request.ScheduledAt.Value, cancellationToken);
+                var scheduled = await store.GetCmsNewsAsync(newsId, cancellationToken);
+                Response.Headers.ETag = $"\"{scheduledVersion}\""; Response.Headers.CacheControl = "no-store";
+                return Ok(scheduled is null ? null : ToRecord(scheduled));
+            }
+            if (request.Mode != "now" || request.ScheduledAt is not null) return UnprocessableEntity(new { code = "invalid_publish_mode" });
             var version = await store.PublishNewsAsync(newsId, await GetUserIdAsync(cancellationToken), expected, cancellationToken);
             Response.Headers.ETag = $"\"{version}\"";
             Response.Headers.CacheControl = "no-store";
@@ -175,4 +271,5 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
         [property: StringLength(1000)] string? Summary, [property: StringLength(100000)] string? BodyMarkdown,
         [property: StringLength(128)] string? CoverMediaId, string? CoverAlt, string? CoverCaption);
     public sealed record PublishRequest([property: Required] string Mode, DateTimeOffset? ScheduledAt);
+    public sealed record CommentsSettingsRequest(bool Enabled);
 }
