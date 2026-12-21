@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="15" failures="0" errors="0" time="0.138467">
+    <testsuite name="src/entities/news/tests/news.test.js" timestamp="2026-12-20T13:25:26.905Z" hostname="comp1" tests="15" failures="0" errors="0" skipped="0" time="0.138467">
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-01 параметры по умолчанию и заголовок Accept" time="0.0402611">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-02 границы размера и передача номера страницы" time="0.0086344">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-03 некорректные параметры отклоняются до запроса" time="0.0025828">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-04 адреса обложек, старые даты и смещения в одной ленте" time="0.0109517">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-05 структура списка, поля карточки и лимит ответа проверяются" time="0.0315743">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-06 ошибки HTTP, формата и сети обрабатываются" time="0.0107634">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UL-07 отмена запроса сохраняет причину прерывания" time="0.0010785">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-01 некорректный идентификатор возвращает null до запроса" time="0.0005465">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-02 идентификатор кодируется, статья без обложки принимается" time="0.0022571">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-03 описания переносятся только для существующей обложки" time="0.0051807">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-04 прежний формат статьи преобразуется в карточку" time="0.0018042">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-05 статус 404 преобразуется в null" time="0.0016962">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-06 чужой ID, пустой текст и ошибочные поля отклоняются" time="0.0101061">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-07 сбои HTTP, формата и сети различаются по типу ошибки" time="0.0052752">
+        </testcase>
+        <testcase classname="src/entities/news/tests/news.test.js" name="UD-08 отмена чтения статьи сохраняет AbortError" time="0.0003682">
+        </testcase>
+    </testsuite>
+</testsuites>

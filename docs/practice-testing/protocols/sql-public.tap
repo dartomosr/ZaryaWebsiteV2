@@ -1,0 +1,47 @@
+TAP version 13
+# Subtest: public HTTP API on SQL Server 2022
+    # Subtest: SQ-01 news list matches JSON order and pagination with the configured fallback cover
+    ok 1 - SQ-01 news list matches JSON order and pagination with the configured fallback cover
+      ---
+      duration_ms: 1471.5302
+      type: 'test'
+      ...
+    # Subtest: SQ-02 all news details retain public ID, content, metadata and original cover semantics
+    ok 2 - SQ-02 all news details retain public ID, content, metadata and original cover semantics
+      ---
+      duration_ms: 425.0367
+      type: 'test'
+      ...
+    # Subtest: SQ-03 updates retain pagination, release dates, sections and metadata
+    ok 3 - SQ-03 updates retain pagination, release dates, sections and metadata
+      ---
+      duration_ms: 155.995
+      type: 'test'
+      ...
+    # Subtest: SQ-04 all 42 public images retain bytes and content type
+    ok 4 - SQ-04 all 42 public images retain bytes and content type
+      ---
+      duration_ms: 326.5058
+      type: 'test'
+      ...
+    # Subtest: SQ-05 invalid parameters and missing resources retain the error contract
+    ok 5 - SQ-05 invalid parameters and missing resources retain the error contract
+      ---
+      duration_ms: 42.8857
+      type: 'test'
+      ...
+    1..5
+ok 1 - public HTTP API on SQL Server 2022
+  ---
+  duration_ms: 2798.4688
+  type: 'suite'
+  ...
+1..1
+# tests 5
+# suites 1
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2876.1282

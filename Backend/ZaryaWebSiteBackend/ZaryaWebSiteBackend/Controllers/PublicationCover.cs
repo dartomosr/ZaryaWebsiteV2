@@ -1,4 +1,3 @@
-using System.Globalization;
 using MediatR;
 using ZaryaWebSite.Application.Images.Get;
 
@@ -7,13 +6,8 @@ namespace ZaryaWebSite.WebApi.Controllers;
 internal static class PublicationCover
 {
     internal static async Task<string?> FindImageIdAsync(
-        ISender sender, string? coverImageId, string publicationId, CancellationToken cancellationToken)
+        ISender sender, string? coverImageId, CancellationToken cancellationToken)
     {
-        if (coverImageId is null && int.TryParse(publicationId, CultureInfo.InvariantCulture, out _))
-        {
-            coverImageId = publicationId;
-        }
-
         if (coverImageId is null)
         {
             return null;

@@ -29,6 +29,18 @@ public class ImageProvider : IImageProvider
         return Task.FromResult(path);
     }
 
+    public string? GetStoredImagePath(string key)
+    {
+        if (key.Length == 0 || key.IndexOfAny(['/', '\\', ':']) >= 0 ||
+            Path.GetExtension(key).ToLowerInvariant() is not (".jpg" or ".jpeg" or ".png" or ".webp"))
+        {
+            return null;
+        }
+
+        var path = Path.Combine(_storagePath, key);
+        return File.Exists(path) ? path : null;
+    }
+
     public async Task SaveImage(int id, Stream image, string extension)
     {
         ArgumentNullException.ThrowIfNull(image);

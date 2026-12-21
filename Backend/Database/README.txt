@@ -12,10 +12,41 @@ ZaryaWebsite — SQL Server 2022
 04_CreateProcedures.sql создаёт четыре хранимые процедуры.
 05_SeedCatalogs.sql  заполняет справочники и добавляет системные ключи.
 06_GrantRoles.sql   создаёт четыре роли базы и выдаёт прикладные права.
+07_PublicRead.sql   добавляет дату редакции публичного снимка, журнал исходного
+                    импорта и представления для пяти HTTP-маршрутов.
 
 01 и 02 — начальные миграции, выполняются один раз. В 01 под одной транзакцией
 создаётся вся схема. Скрипт откажется работать поверх существующих схем проекта.
-00 и 03–06 можно выполнить повторно. Скрипты не переключают backend с JSON на SQL.
+00 и 03–07 можно выполнить повторно. API выбирает SQL, когда задана строка
+ConnectionStrings__ZaryaWebsite. Пустая строка включает файловый режим.
+
+Локальное окружение Windows
+
+Из корня репозитория при запущенном Docker Desktop:
+    & Backend/Database/LocalDatabase.ps1 -Action Setup
+    & Backend/Database/LocalDatabase.ps1 -Action Verify
+    & Backend/Database/LocalDatabase.ps1 -Action Run
+
+Setup создаёт или запускает SQL Server 2022, устанавливает схему и выполняет
+контролируемый импорт. Повтор того же ввода оставляет материалы и редакции
+без изменений. Изменённый ввод или конфликт с записью в БД прерывает всю
+транзакцию. Verify сравнивает файловый и SQL API на данных Storage.
+
+Отдельный сервер SQL
+
+Передайте строку администратора или оператора развёртывания приложению
+DatabaseTool через секрет окружения ZARYA_DATABASE_ADMIN_CONNECTION.
+Из корня репозитория:
+    $tool = 'Backend/ZaryaWebSiteBackend/ZaryaWebSite.DatabaseTool/ZaryaWebSite.DatabaseTool.csproj'
+    dotnet run --project $tool -- schema (Get-Location).Path
+    dotnet run --project $tool -- import (Get-Location).Path
+
+Схема и импорт — отдельные операции. Публичному API назначьте отдельного
+пользователя с zarya_runtime и задайте его строку в ConnectionStrings__ZaryaWebsite.
+Команда local-runtime предназначена для локального Docker-экземпляра.
+ImportLegacy.sql запускается через DatabaseTool с параметром @Payload.
+При импорте исходный набор Storage должен быть неизменным. Ключи файлов
+в SQL соответствуют именам в каталоге Images, байты проверяются по формату и SHA-256.
 
 Каталог реакций
 

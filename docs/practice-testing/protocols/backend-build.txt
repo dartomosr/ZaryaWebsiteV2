@@ -1,0 +1,10 @@
+﻿  Определение проектов для восстановления...
+C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSiteBackend\ZaryaWebSite.WebApi.csproj : warning NU1903: У пакета "Microsoft.Bcl.Cryptography" 10.0.2 есть известная уязвимость https://github.com/advisories/GHSA-jhxf-6qff-p2jg (уровень серьезности: высокий) [C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSiteBackend.slnx]
+  Все проекты обновлены для восстановления.
+C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSiteBackend\ZaryaWebSite.WebApi.csproj : warning NU1903: У пакета "Microsoft.Bcl.Cryptography" 10.0.2 есть известная уязвимость https://github.com/advisories/GHSA-jhxf-6qff-p2jg (уровень серьезности: высокий)
+  ZaryaWebSite.Domain -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSite.Domain\bin\Release\net10.0\ZaryaWebSite.Domain.dll
+  ZaryaWebSite.Application -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSite.Application\bin\Release\net10.0\ZaryaWebSite.Application.dll
+  ZaryaWebSite.ImageProvider -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSite.ImageProvider\bin\Release\net10.0\ZaryaWebSite.ImageProvider.dll
+  ZaryaWebSite.StorageProvider -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSite.StorageProvider\bin\Release\net10.0\ZaryaWebSite.StorageProvider.dll
+  ZaryaWebSite.DatabaseTool -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSite.DatabaseTool\bin\Release\net10.0\ZaryaWebSite.DatabaseTool.dll
+  ZaryaWebSite.WebApi -> C:\Projects\ZaryaWebsiteV2\Backend\ZaryaWebSiteBackend\ZaryaWebSiteBackend\bin\Release\net10.0\ZaryaWebSite.WebApi.dll

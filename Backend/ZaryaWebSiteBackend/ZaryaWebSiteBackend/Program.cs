@@ -1,6 +1,8 @@
 using ZaryaWebSite.Application.Interfaces;
 using ZaryaWebSite.Application.News.Get;
 using ZaryaWebSite.WebApi.Authentication;
+using Microsoft.EntityFrameworkCore;
+using ZaryaWebSite.StorageProvider;
 
 namespace ZaryaWebSite.WebApi;
 
@@ -29,14 +31,27 @@ public class Program
             });
         });
 
-        builder.Services.AddScoped<IStorageProvider>(services =>
+        var connection = builder.Configuration.GetConnectionString("ZaryaWebsite");
+        if (string.IsNullOrWhiteSpace(connection))
         {
-            var configuration = services.GetRequiredService<IConfiguration>();
-            var newsFilePath = Path.GetFullPath(configuration["NewsStorage:Path"]!, AppContext.BaseDirectory);
-            var updatesFilePath = Path.GetFullPath(configuration["UpdatesStorage:Path"]!, AppContext.BaseDirectory);
-            return new StorageProvider.JsonProvider(newsFilePath, updatesFilePath);
-        });
-        builder.Services.AddScoped<IImageProvider, ImageProvider.ImageProvider>();
+            builder.Services.AddScoped<IStorageProvider>(services =>
+            {
+                var configuration = services.GetRequiredService<IConfiguration>();
+                var newsFilePath = Path.GetFullPath(configuration["NewsStorage:Path"]!, AppContext.BaseDirectory);
+                var updatesFilePath = Path.GetFullPath(configuration["UpdatesStorage:Path"]!, AppContext.BaseDirectory);
+                return new JsonProvider(newsFilePath, updatesFilePath);
+            });
+            builder.Services.AddScoped<IImageProvider, ImageProvider.ImageProvider>();
+        }
+        else
+        {
+            builder.Services.AddDbContext<PublicationDbContext>(options =>
+                options.UseSqlServer(connection, sql => sql.UseCompatibilityLevel(160)));
+            builder.Services.AddScoped<SqlPublicationStore>();
+            builder.Services.AddScoped<IStorageProvider>(services => services.GetRequiredService<SqlPublicationStore>());
+            builder.Services.AddScoped<ImageProvider.ImageProvider>();
+            builder.Services.AddScoped<IImageProvider, SqlImageProvider>();
+        }
         builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(GetNewsHandler).Assembly));
 
         var app = builder.Build();

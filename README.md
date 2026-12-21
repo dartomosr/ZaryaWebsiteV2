@@ -16,16 +16,16 @@ npm.cmd run dev:web:mock
 
 ## Запуск с данными проекта
 
-Кроме Node.js и npm нужен **.NET SDK 10.x**. Здесь сайт обращается к локальному backend, который читает публикации и изображения из `Storage`, без MSW и базы данных.
+Кроме Node.js и npm нужны **.NET SDK 10.x** и запущенный **Docker Desktop** в режиме Linux-контейнеров. В этом режиме локальный API читает новости, обновления и метаданные изображений из SQL Server 2022. Сами изображения выдаются из `Storage/Images`.
 
 В первом терминале PowerShell из корня репозитория запустите API:
 
 ```powershell
-$env:NewsStorage__Path = (Resolve-Path Storage/news.json).Path
-$env:UpdatesStorage__Path = (Resolve-Path Storage/updates.json).Path
-$env:ImageStorage__Path = (Resolve-Path Storage/Images).Path
-dotnet run --project Backend/ZaryaWebSiteBackend/ZaryaWebSiteBackend/ZaryaWebSite.WebApi.csproj --launch-profile http
+& Backend/Database/LocalDatabase.ps1 -Action Setup
+& Backend/Database/LocalDatabase.ps1 -Action Run
 ```
+
+`Setup` нужен при первом запуске. Он загружает образ SQL Server, применяет схему и импортирует публикации. На уже настроенном компьютере достаточно `Run`. Для запуска без БД доступен [файловый режим](Backend/README.md#файловый-режим).
 
 Во втором терминале из корня репозитория запустите сайт:
 
@@ -52,8 +52,8 @@ npm.cmd run dev:web
 | Часть | Что в ней | С чего начать |
 | --- | --- | --- |
 | Frontend | Публичный сайт с главной, новостями, обновлениями, материалами и профилем. CMS и модерация пока представлены отдельными оболочками без рабочих экранов. | [Режимы запуска и проверки](Frontend/README.md) |
-| Backend | ASP.NET Core выдаёт публикации и изображения из JSON и файлов; вход и профиль используют настроенный Keycloak. SQL-скрипты не подключены к текущему API. | [Запуск сервера и настройка входа](Backend/README.md) |
-| Storage | Данные для файлового backend: [новости](Storage/news.json), [обновления](Storage/updates.json) и каталог изображений. Это не фикстуры MSW. | [Подключение данных](Backend/README.md#запуск) |
+| Backend | ASP.NET Core читает публикации через EF Core и SQL Server или через файловый провайдер. Вход и профиль используют настроенный Keycloak. | [Запуск сервера и настройка входа](Backend/README.md) |
+| Storage | Исходные [новости](Storage/news.json) и [обновления](Storage/updates.json) для SQL-импорта и файлового режима. Изображения хранятся здесь в обоих режимах. | [Подключение данных](Backend/README.md#запуск) |
 | ApiContracts | Проект OpenAPI для публичного сайта и служебных интерфейсов. Операция в спецификации не обязательно реализована на сервере. | [Навигация по контракту](ApiContracts/README.md) |
 
 Если вы уже запустили frontend и ищете, где менять экран или запрос, начните с [карты клиентского кода](Frontend/docs/ARCHITECTURE.md).

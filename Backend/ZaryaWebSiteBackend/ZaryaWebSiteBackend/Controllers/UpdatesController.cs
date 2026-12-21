@@ -55,7 +55,7 @@ public class UpdatesController(ISender sender) : ControllerBase
 
     private async Task<string?> GetCoverUrlAsync(Update update, CancellationToken cancellationToken)
     {
-        var imageId = await PublicationCover.FindImageIdAsync(sender, update.CoverImageId, update.Id, cancellationToken);
+        var imageId = await PublicationCover.FindImageIdAsync(sender, update.CoverImageId, cancellationToken);
         return imageId is null ? null : Url.Link(ImagesController.PublicImageRoute, new { id = imageId });
     }
 
