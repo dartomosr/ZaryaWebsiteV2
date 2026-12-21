@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -229,14 +229,14 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         await antiforgery.IsRequestValidAsync(HttpContext);
     private static bool ValidNewPassword(string password) => password.Length is >= 8 and <= 128 && password.Any(char.IsLetter) && password.Any(char.IsDigit);
 
-    public sealed record TokenRequest([property: Required, StringLength(256, MinimumLength = 1)] string Token);
-    public sealed record UnverifiedAddressRequest([property: Required, EmailAddress, StringLength(320)] string Email, [property: Required] string Password);
-    public sealed record EmailChangeRequest([property: Required, EmailAddress, StringLength(320)] string NewEmail,
-        [property: Required] string Password);
-    public sealed record FactorProof([property: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
-        [property: Required, StringLength(128, MinimumLength = 1)] string Code);
-    public sealed record ChangePasswordRequest([property: Required] string CurrentPassword,
-        [property: Required, StringLength(128, MinimumLength = 8)] string NewPassword, FactorProof? Proof);
-    public sealed record DeleteAccountRequest([property: Required] string Password,
-        [property: Required, RegularExpression("^(keep_anonymized|erase_text)$")] string Comments, FactorProof? Proof);
+    public sealed record TokenRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token);
+    public sealed record UnverifiedAddressRequest([param: Required, EmailAddress, StringLength(320)] string Email, [param: Required] string Password);
+    public sealed record EmailChangeRequest([param: Required, EmailAddress, StringLength(320)] string NewEmail,
+        [param: Required] string Password);
+    public sealed record FactorProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
+        [param: Required, StringLength(128, MinimumLength = 1)] string Code);
+    public sealed record ChangePasswordRequest([param: Required] string CurrentPassword,
+        [param: Required, StringLength(128, MinimumLength = 8)] string NewPassword, FactorProof? Proof);
+    public sealed record DeleteAccountRequest([param: Required] string Password,
+        [param: Required, RegularExpression("^(keep_anonymized|erase_text)$")] string Comments, FactorProof? Proof);
 }

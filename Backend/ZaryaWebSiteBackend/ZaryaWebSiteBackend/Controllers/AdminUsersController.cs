@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -165,9 +165,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
     private static string Role(IEnumerable<string> roles) => new[] { "owner", "admin", "moderator" }.FirstOrDefault(role => roles.Contains(role, StringComparer.Ordinal)) ?? "user";
     private async Task<bool> IsValidRequestAsync() => (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) && await antiforgery.IsRequestValidAsync(HttpContext);
-    public sealed record RoleRequest([property: Required, RegularExpression("^(user|moderator|admin)$")] string Role);
+    public sealed record RoleRequest([param: Required, RegularExpression("^(user|moderator|admin)$")] string Role);
     public sealed record PasswordRecoveryRequest(bool? UserEmailOwnershipVerified);
     public sealed record TwoFactorRecoveryRequest(bool? UserEmailOwnershipVerified, RecoveryProof? Proof);
-    public sealed record RecoveryProof([property: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
-        [property: Required, StringLength(128, MinimumLength = 1)] string Code);
+    public sealed record RecoveryProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
+        [param: Required, StringLength(128, MinimumLength = 1)] string Code);
 }

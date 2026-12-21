@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -267,9 +267,9 @@ public sealed class CmsNewsController(IAntiforgery antiforgery, IServiceProvider
             row.EditVersion, row.CommentsEnabled };
     }
 
-    public sealed record NewsDraft([property: StringLength(200)] string? Title,
-        [property: StringLength(1000)] string? Summary, [property: StringLength(100000)] string? BodyMarkdown,
-        [property: StringLength(128)] string? CoverMediaId, string? CoverAlt, string? CoverCaption);
-    public sealed record PublishRequest([property: Required] string Mode, DateTimeOffset? ScheduledAt);
+    public sealed record NewsDraft([param: StringLength(200)] string? Title,
+        [param: StringLength(1000)] string? Summary, [param: StringLength(100000)] string? BodyMarkdown,
+        [param: StringLength(128)] string? CoverMediaId, string? CoverAlt, string? CoverCaption);
+    public sealed record PublishRequest([param: Required] string Mode, DateTimeOffset? ScheduledAt);
     public sealed record CommentsSettingsRequest(bool Enabled);
 }

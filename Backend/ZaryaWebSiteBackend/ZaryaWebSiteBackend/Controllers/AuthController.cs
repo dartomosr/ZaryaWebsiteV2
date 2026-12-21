@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Antiforgery;
+﻿using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
@@ -253,10 +253,10 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
 }
 
 public sealed record DisplayNamePatch(
-    [property: Required, StringLength(30, MinimumLength = 3)] string DisplayName);
+    [param: Required, StringLength(30, MinimumLength = 3)] string DisplayName);
 
 public sealed record RegisterRequest(
-    [property: Required, RegularExpression("^[a-zA-Z0-9_]{3,30}$")] string Username,
-    [property: Required, StringLength(30, MinimumLength = 3)] string DisplayName,
-    [property: Required, EmailAddress, StringLength(320)] string Email,
-    [property: Required, StringLength(128, MinimumLength = 8)] string Password);
+    [param: Required, RegularExpression("^[a-zA-Z0-9_]{3,30}$")] string Username,
+    [param: Required, StringLength(30, MinimumLength = 3)] string DisplayName,
+    [param: Required, EmailAddress, StringLength(320)] string Email,
+    [param: Required, StringLength(128, MinimumLength = 8)] string Password);

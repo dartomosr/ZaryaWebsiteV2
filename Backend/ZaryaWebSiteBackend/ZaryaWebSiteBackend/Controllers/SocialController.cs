@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -249,9 +249,9 @@ public sealed class SocialController(IAntiforgery antiforgery, IServiceProvider 
         return StatusCode(StatusCodes.Status503ServiceUnavailable, new { code = "sql_storage_required" });
     }
 
-    public sealed record NewComment([property: Required, StringLength(1000, MinimumLength = 1)] string? Text,
+    public sealed record NewComment([param: Required, StringLength(1000, MinimumLength = 1)] string? Text,
         string? RootId, string? ReplyToCommentId);
-    public sealed record EditCommentRequest([property: Required, StringLength(1000, MinimumLength = 1)] string? Text);
-    public sealed record ReactionRequest([property: Required, StringLength(128, MinimumLength = 1)] string TypeId);
-    public sealed record CommentBanRequest(DateTimeOffset? ExpiresAt, [property: StringLength(1000)] string? Reason);
+    public sealed record EditCommentRequest([param: Required, StringLength(1000, MinimumLength = 1)] string? Text);
+    public sealed record ReactionRequest([param: Required, StringLength(128, MinimumLength = 1)] string TypeId);
+    public sealed record CommentBanRequest(DateTimeOffset? ExpiresAt, [param: StringLength(1000)] string? Reason);
 }
