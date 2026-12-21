@@ -1,4 +1,9 @@
-import { getUpdate, listUpdates, saveUpdate } from '../pages/updates/api.js';
+import {
+  publishUpdate,
+  getUpdate,
+  listUpdates,
+  saveUpdate,
+} from '../pages/updates/api.js';
 import { fields, hasEdits } from '../pages/updates/model.js';
 import { listReferences } from '../shared/media/api/media.js';
 import { server } from '../../../../mocks/staff-server.js';
@@ -228,4 +233,64 @@ test('MSW проверяет права, CSRF, дату, лимиты и дос�
   await expect(getUpdate('mock-update-1')).rejects.toMatchObject({
     status: 403,
   });
+});
+
+test('публикация проверяет права, разделы, ссылки и версию черновика', async () => {
+  const form = { version: '2.0', title: 'Выпуск', summary: 'Описание' };
+  const incomplete = await saveUpdate({ ...form, sections: { fixes: '   ' } });
+  await expect(publishUpdate(incomplete)).rejects.toMatchObject({
+    status: 422,
+  });
+  const external = await saveUpdate(
+    { ...form, sections: { fixes: '![Фото](https://example.com/image.jpg)' } },
+    incomplete,
+  );
+  await expect(publishUpdate(external)).rejects.toMatchObject({ status: 422 });
+  const saved = await saveUpdate(
+    { ...form, sections: { fixes: 'Текст', balance: '  ' } },
+    external,
+  );
+  const published = await publishUpdate(saved);
+  expect(published.item.published?.sections).toEqual({ fixes: 'Текст' });
+  expect(published.item.draft).toBeNull();
+  expect(published.item.editVersion).toBe(saved.item.editVersion + 1);
+  await expect(publishUpdate(saved)).rejects.toMatchObject({ status: 412 });
+  await expect(publishUpdate(published)).rejects.toMatchObject({ status: 409 });
+  startMockLogin('moderator');
+  passChallenge();
+  await expect(publishUpdate(published)).rejects.toMatchObject({ status: 403 });
+});
+test('новая редакция сохраняет дату, запрет комментариев и ссылки на файлы', async () => {
+  const initial = await getUpdate('mock-update-2');
+  const form = {
+    ...fields(initial.item),
+    title: 'Исправленная версия',
+    coverMediaId: 'map',
+    sections: { balance: '![Фото](/api/images/eos)' },
+  };
+  const saved = await saveUpdate(form, initial);
+  const result = await publishUpdate(saved);
+  expect(result.item.published).toMatchObject({
+    publishedAt: initial.item.published?.publishedAt,
+    commentsEnabled: false,
+    title: form.title,
+    sections: form.sections,
+  });
+  const publicResponse = await fetch(
+    'http://localhost:3000/api/updates/mock-update-2',
+  );
+  expect(await publicResponse.json()).toEqual(result.item.published);
+  await saveUpdate(
+    { ...form, coverMediaId: null, sections: { fixes: 'Замена' } },
+    result,
+  );
+  for (const id of ['map', 'eos']) {
+    expect(await listReferences(id, signal)).toContainEqual(
+      expect.objectContaining({
+        resourceId: initial.item.id,
+        scope: 'published',
+        kind: 'update',
+      }),
+    );
+  }
 });

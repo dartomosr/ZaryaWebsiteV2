@@ -4,7 +4,10 @@ import { discussions } from './discussion-fixtures.js';
 import { http, HttpResponse } from 'msw/http';
 import { snapshot, csrf, accounts } from './login-session.js';
 
-import { publicArticles as newsArticles } from './publication-sync.js';
+import {
+  publicUpdates,
+  publicArticles as newsArticles,
+} from './publication-sync.js';
 
 const headers = { 'Cache-Control': 'no-store' };
 
@@ -149,10 +152,18 @@ export function discussionHandlers(baseUrl) {
       materialType === 'news' ? 'news/:id/comments' : 'updates/:id/comments',
       baseUrl,
     ).href;
-    const materials = materialType === 'news' ? newsArticles : updates;
+    /** @param {unknown} id */
+    function available(id) {
+      if (materialType === 'news') {
+        return exists(id);
+      }
+      return (
+        publicUpdates.has(String(id)) || updates.some((item) => item.id === id)
+      );
+    }
     return [
       http.get(endpoint, ({ request, params }) =>
-        materials.some((item) => item.id === params.id)
+        available(params.id)
           ? page(
               request,
               publicComments(
@@ -172,7 +183,7 @@ export function discussionHandlers(baseUrl) {
           return error;
         }
         const body = await request.json().catch(() => null);
-        if (!materials.some((item) => item.id === params.id)) {
+        if (!available(params.id)) {
           return failure(404);
         }
         if (materialType === 'update' && !commentsEnabled(String(params.id))) {

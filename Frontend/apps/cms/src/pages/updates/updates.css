@@ -93,10 +93,6 @@
   .update-fields {
     grid-template-columns: minmax(0, 1fr);
   }
-  .update-editor .md-sidebar {
-    max-height: none;
-    grid-template-rows: auto;
-  }
   .update-section summary {
     gap: 8px;
   }

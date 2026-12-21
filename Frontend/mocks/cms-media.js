@@ -117,24 +117,33 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
   const access = createCmsStore();
   /** @param {import('./cms-store.js').State} state */
   function entries(state) {
-    const replaced = new Set(state.revisions.map((row) => row.article.id));
+    const revisions = [...state.revisions, ...state.updateRevisions];
+    const replaced = new Set(
+      revisions.map((row) =>
+        'update' in row ? 'update:' + row.update.id : 'news:' + row.article.id,
+      ),
+    );
     const items = [...state.uploads, ...original].map((item) => ({
       ...item,
       references: item.references.map((ref) =>
-        ref.kind === 'news' && replaced.has(ref.resourceId)
+        replaced.has(ref.kind + ':' + ref.resourceId)
           ? { ...ref, scope: 'revision' }
           : ref,
       ),
     }));
     const seen = new Set();
-    for (const { article, images } of state.revisions) {
-      const scope = seen.has(article.id) ? 'revision' : 'published';
-      seen.add(article.id);
+    for (const row of revisions) {
+      const { images } = row;
+      const kind = 'update' in row ? 'update' : 'news';
+      const article = 'update' in row ? row.update : row.article;
+      const key = kind + ':' + article.id;
+      const scope = seen.has(key) ? 'revision' : 'published';
+      seen.add(key);
       for (const id of images) {
         items
           .find((file) => file.id === id)
           ?.references.push({
-            kind: 'news',
+            kind,
             scope,
             resourceId: article.id,
             title: article.title,

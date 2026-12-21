@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { images, catalogQuery } from './cms-content.js';
 import { fail, ok } from './account-handlers.js';
-import { deliverNews } from './publication-sync.js';
+import { deliverPublications } from './publication-sync.js';
 import { newsArticles } from './news-fixtures.js';
 
 /** @typedef {{title?:string,summary?:string,bodyMarkdown?:string,coverMediaId?:string|null,coverAlt?:string,coverCaption?:string}} Draft */
@@ -178,7 +178,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       return detail(record(state, key), id ? 200 : 201);
     }, true);
     if (publish && response.ok) {
-      await deliverNews(access, id);
+      await deliverPublications(access, 'news:' + id);
     }
     return response;
   }

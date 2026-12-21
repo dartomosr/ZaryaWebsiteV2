@@ -81,12 +81,6 @@
   justify-content: center;
   padding: 10px 4px;
 }
-@container (max-width:660px) {
-  .md-news .md-sidebar {
-    max-height: none;
-    grid-template-rows: auto;
-  }
-}
 @media (max-width: 600px) {
   .news-row {
     grid-template-columns: 52px minmax(0, 1fr);

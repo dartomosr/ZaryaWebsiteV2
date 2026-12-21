@@ -1,6 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { formatArticleText } from '@zarya/ui/article';
+import {
+  ArticleGallery,
+  ArticlePhoto,
+  formatArticleText,
+} from '@zarya/ui/article';
 import {
   Deny,
   PreviewMarkdown,
@@ -29,10 +33,9 @@ function Cover({ id, deny }) {
     return <span role="status">Загрузка обложки…</span>;
   }
   return (
-    <img
-      className="publication-page__cover"
+    <ArticlePhoto
+      cover
       src={data}
-      alt=""
     />
   );
 }
@@ -89,23 +92,27 @@ export function UpdatePreview({ form, deny, close }) {
                 </p>
               )}
             </header>
-            {form.coverMediaId && (
-              <Cover
-                id={form.coverMediaId}
-                deny={deny}
-              />
-            )}
-            <Deny.Provider value={deny}>
-              {filled(form).map(({ key, title }) => (
-                <section
-                  key={key}
-                  className="publication-page__section"
-                >
-                  <h2>{title}</h2>
-                  <PreviewMarkdown>{form.sections[key]}</PreviewMarkdown>
-                </section>
-              ))}
-            </Deny.Provider>
+            <ArticleGallery>
+              {form.coverMediaId && (
+                <Cover
+                  id={form.coverMediaId}
+                  deny={deny}
+                />
+              )}
+              <Deny.Provider value={deny}>
+                {filled(form).map(({ key, title }) => (
+                  <section
+                    key={key}
+                    className="publication-page__section"
+                  >
+                    <h2>{title}</h2>
+                    <PreviewMarkdown articlePhotos>
+                      {form.sections[key]}
+                    </PreviewMarkdown>
+                  </section>
+                ))}
+              </Deny.Provider>
+            </ArticleGallery>
           </article>
         </div>
       </div>

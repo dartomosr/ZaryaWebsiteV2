@@ -22,11 +22,11 @@ if (import.meta.env.DEV && import.meta.env.VITE_ENABLE_MOCKS === 'true') {
   });
   const { watchPublications } =
     await import('../../../mocks/publication-sync.js');
-  await watchPublications(() => {
+  await watchPublications((kind) => {
     // Даже самый первый запрос мог начаться до смены снимка.
-    void queryClient.cancelQueries({ queryKey: ['news'] }).then(() =>
+    void queryClient.cancelQueries({ queryKey: [kind] }).then(() =>
       queryClient.invalidateQueries({
-        queryKey: ['news'],
+        queryKey: [kind],
         refetchType: 'all',
       }),
     );

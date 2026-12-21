@@ -15,7 +15,9 @@ import { UpdatePreview } from './UpdatePreview.jsx';
 import './updates.css';
 
 import { useDraft } from '../../shared/useDraft.js';
-import { getUpdate, saveUpdate, statuses } from './api.js';
+import { PublishButton } from '../../shared/PublishButton.jsx';
+import { usePublication } from '../../shared/usePublication.js';
+import { publishUpdate, getUpdate, saveUpdate, statuses } from './api.js';
 import { UpdatesList } from './UpdatesList.jsx';
 import { useDirectory } from '../../shared/useDirectory.js';
 /** @typedef {import('../../shared/useDraft.js').Controls} Controls */
@@ -74,10 +76,36 @@ function Existing({ id, ...controls }) {
 /** @param {Controls & {initial?:Awaited<ReturnType<typeof getUpdate>>}} props */
 function UpdateEditor(props) {
   const { deny } = props;
-  const { form, change, save, canSave, notice, error, item } = useDraft(props, {
+  const site =
+    import.meta.env.VITE_WEB_URL ||
+    (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');
+  const publication = usePublication(
+    getUpdate,
+    publishUpdate,
+    (latest, previous) => {
+      const draft = fields(previous);
+      // В публичной версии разделы из одних пробелов отсутствуют.
+      const sections = Object.fromEntries(
+        filled(draft).map(({ key }) => [key, draft.sections[key]]),
+      );
+      return equal(fields(latest), { ...draft, sections });
+    },
+  );
+  const {
+    publish,
+    canPublish,
+    form,
+    change,
+    save,
+    canSave,
+    notice,
+    error,
+    item,
+  } = useDraft(props, {
     fields,
     equal,
     save: saveUpdate,
+    publication: { ...publication, ready: (form) => !issues(form).length },
     conflict:
       'Обновление изменено в другой вкладке. Скопируйте свои правки и откройте выпуск заново.',
     valid: (form) =>
@@ -109,6 +137,19 @@ function UpdateEditor(props) {
           {item && hasEdits(item) ? ' · Есть правки' : ''}
         </span>
         <span role="status">{notice}</span>
+        {item?.published && (
+          <a
+            href={
+              site.replace(/\/?$/, '/') +
+              'updates/' +
+              encodeURIComponent(item.id)
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Открыть на сайте ↗
+          </a>
+        )}
       </div>
       {error && <p role="alert">{error}</p>}
       <MarkdownEditor
@@ -203,6 +244,15 @@ function UpdateEditor(props) {
             >
               Сохранить черновик
             </button>
+            <PublishButton
+              kind="update"
+              title={form.version + ' · ' + form.title}
+              published={Boolean(item?.published)}
+              coverId={form.coverMediaId}
+              deny={props.deny}
+              canPublish={canPublish}
+              publish={publish}
+            />
             <strong>Заполнено разделов {count} из 4</strong>
             {errors.map((error) => (
               <p key={error}>{error}</p>
@@ -246,7 +296,10 @@ function UpdateEditor(props) {
           label="Обложка обновления"
           deny={deny}
           close={() => setPicker(false)}
-          choose={({ id }) => change({ coverMediaId: id })}
+          choose={({ id }) => {
+            change({ coverMediaId: id });
+            setPicker(false);
+          }}
         />
       )}
       {preview && (

@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import { newsArticles } from '../mocks/news-fixtures.js';
-/** @typedef {import('../mocks/cms-store.js').Revision} Revision */
+/** @typedef {import('../mocks/cms-store.js').Publication} Revision */
 /** @type {Map<string,{row:Revision,files:Map<string,File>}>} */
 const snapshots = new Map();
 /** @type {Set<import('vite').ViteDevServer>} */
@@ -19,7 +19,8 @@ async function publish(req) {
   const row = /** @type {Revision} */ (
     JSON.parse(String(form.get('snapshot')))
   );
-  const key = row.article.id;
+  const key =
+    'update' in row ? 'update:' + row.update.id : 'news:' + row.article.id;
   const files = new Map();
   for (const id of row.images) {
     if (/^(news-photo-\d+|map|mission|eos)$/.test(id)) {
@@ -58,7 +59,7 @@ async function image(id) {
     const visible =
       newsArticles.some(
         (article) =>
-          !snapshots.has(article.id) &&
+          !snapshots.has('news:' + article.id) &&
           (article.coverId === id ||
             article.bodyMarkdown
               .match(/(?<=\/api\/images\/)news-photo-\d+/g)

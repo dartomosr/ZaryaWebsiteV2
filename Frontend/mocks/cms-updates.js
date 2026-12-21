@@ -1,7 +1,8 @@
 import { http, HttpResponse } from 'msw/http';
 import { fail } from './account-handlers.js';
 import { images, catalogQuery } from './cms-content.js';
-import { updateSamples, publishedUpdate } from './updates.js';
+import { deliverPublications } from './publication-sync.js';
+import { publicUpdate, updateSamples, publishedUpdate } from './updates.js';
 
 /** @typedef {{version?:string,title?:string,summary?:string,releaseDate?:string|null,coverMediaId?:string|null,sections?:Record<string,string>}} Draft */
 /** @typedef {{id:string,draft:Draft,images:string[],editVersion:number}} Saved */
@@ -59,7 +60,10 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
   /** @param {State} state @param {string} id */
   function record(state, id) {
     const saved = state.updateDrafts.find((row) => row.id === id);
-    const source = published.get(id) ?? null;
+    const revision = state.updateRevisions.find((row) => row.update.id === id);
+    const source = revision
+      ? publicUpdate(revision.update, baseUrl)
+      : (published.get(id) ?? null);
     if (!saved && !source) {
       return null;
     }
@@ -69,7 +73,7 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       draft: saved?.draft ?? null,
       published: source,
       scheduledAt: null,
-      editVersion: saved?.editVersion ?? 1,
+      editVersion: saved?.editVersion ?? revision?.editVersion ?? 1,
       commentsEnabled: source?.commentsEnabled ?? true,
     };
   }
@@ -87,7 +91,7 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     });
   }
   /** @param {Request} request @param {string} [id] */
-  async function save(request, id) {
+  async function save(request, id, publish = false) {
     const error = denied(request);
     if (error) {
       return error;
@@ -99,17 +103,16 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     if (id && !/^"[1-9]\d*"$/.test(tag ?? '')) {
       return fail(400, 'Некорректная версия.');
     }
-    const draft = /** @type {Draft} */ (await request.json().catch(() => null));
-    if (!valid(draft)) {
-      return fail(422, 'Проверьте поля обновления.');
+    const body = await request.json().catch(() => null);
+    if (
+      publish &&
+      (body?.mode !== 'now' ||
+        body.scheduledAt !== null ||
+        Object.keys(body).length !== 2)
+    ) {
+      return fail(400, 'Ожидается немедленная публикация.');
     }
-    const ids = new Set(draft.coverMediaId ? [draft.coverMediaId] : []);
-    for (const bodyMarkdown of Object.values(draft.sections ?? {})) {
-      for (const image of images({ bodyMarkdown }, baseUrl) ?? []) {
-        ids.add(image);
-      }
-    }
-    return access((state) => {
+    const response = await access((state) => {
       const current = id ? record(state, id) : null;
       if (id && !current) {
         return fail(404, 'Обновление не найдено.');
@@ -117,12 +120,68 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия записи изменилась.');
       }
+      /** @type {Draft|null|undefined} */
+      const draft = publish ? current?.draft : body;
+      if (publish && !draft) {
+        return fail(409, 'Нет черновика для публикации.');
+      }
+      if (!draft || !valid(draft)) {
+        return fail(422, 'Проверьте поля обновления.');
+      }
+      const ids = new Set(draft.coverMediaId ? [draft.coverMediaId] : []);
+      for (const bodyMarkdown of Object.values(draft.sections ?? {})) {
+        const refs = images({ bodyMarkdown }, baseUrl, publish);
+        if (!refs) {
+          return fail(422, 'Используйте изображения из медиатеки.');
+        }
+        for (const ref of refs) {
+          ids.add(ref);
+        }
+      }
       for (const key of ids) {
         if (!media.has(key) && !state.uploads.some((file) => file.id === key)) {
           return fail(422, 'Изображение отсутствует в медиатеке.');
         }
       }
       const key = id ?? crypto.randomUUID();
+      if (publish && current) {
+        const { version, title, summary, releaseDate, coverMediaId } = draft;
+        const sections = Object.fromEntries(
+          Object.entries(draft.sections ?? {}).filter(([, text]) =>
+            text.trim(),
+          ),
+        );
+        if (
+          !version?.trim() ||
+          !title?.trim() ||
+          !summary?.trim() ||
+          !Object.keys(sections).length
+        ) {
+          return fail(
+            422,
+            'Укажите версию, название, описание и заполните хотя бы один раздел.',
+          );
+        }
+        const now = new Date().toISOString();
+        state.updateRevisions.unshift({
+          update: {
+            id: key,
+            version,
+            title,
+            summary,
+            sections,
+            releaseDate: releaseDate ?? null,
+            coverId: coverMediaId ?? null,
+            publishedAt: current.published?.publishedAt ?? now,
+            editedAt: current.published ? now : null,
+            commentsEnabled: current.commentsEnabled,
+          },
+          images: [...ids],
+          editVersion: current.editVersion + 1,
+        });
+        state.updateDrafts = state.updateDrafts.filter((row) => row.id !== key);
+        return detail(record(state, key));
+      }
       state.updateDrafts = state.updateDrafts.filter((row) => row.id !== key);
       state.updateDrafts.unshift({
         id: key,
@@ -132,6 +191,10 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       });
       return detail(record(state, key), id ? 200 : 201);
     }, true);
+    if (publish && response.ok) {
+      await deliverPublications(access, 'update:' + id);
+    }
+    return response;
   }
   return [
     http.get(root, ({ request }) => {
@@ -147,6 +210,7 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       return access((state) => {
         const keys = new Set([
           ...state.updateDrafts.map((row) => row.id),
+          ...state.updateRevisions.map((row) => row.update.id),
           ...published.keys(),
         ]);
         const rows = [...keys]
@@ -154,10 +218,10 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
           .filter((item) => status === 'all' || item?.status === status);
         const end = page * pageSize;
         const items = rows.slice(end - pageSize, end);
-        const version = state.updateDrafts.reduce(
-          (sum, row) => sum + row.editVersion,
-          1,
-        );
+        const version = [
+          ...state.updateDrafts,
+          ...state.updateRevisions,
+        ].reduce((sum, row) => sum + row.editVersion, 1);
         return HttpResponse.json(
           {
             items,
@@ -179,6 +243,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       ({ request, params }) =>
         denied(request) ??
         access((state) => detail(record(state, String(params.id)))),
+    ),
+    http.post(target + '/publish', ({ request, params }) =>
+      save(request, String(params.id), true),
     ),
     http.post(root, ({ request }) => save(request)),
     http.put(target + '/draft', ({ request, params }) =>

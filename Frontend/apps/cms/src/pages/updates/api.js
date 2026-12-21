@@ -10,6 +10,7 @@ export const statuses = {
 /** @typedef {{id:string,status:keyof typeof statuses,draft:Partial<Draft>|null,published:(Omit<Draft,'coverMediaId'> & {id:string,coverUrl:string|null,publishedAt:string,commentsEnabled:boolean})|null,editVersion:number,scheduledAt:string|null,commentsEnabled:boolean}} RecordItem */
 /** @param {RecordItem} item */
 function validate(item) {
+  path(item.id);
   const { draft, published, status, editVersion } = item;
   const invalid = 'Некорректные данные обновления.';
   if (
@@ -85,6 +86,8 @@ export const {
   list: listUpdates,
   get: getUpdate,
   save: saveUpdate,
+  publish: publishUpdate,
+  path,
 } = contentApi(
   'cms/updates',
   validate,

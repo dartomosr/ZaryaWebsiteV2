@@ -1,11 +1,20 @@
 /** @typedef {{id:string, editVersion:number, draft:import('./cms-news.js').Draft, images:string[]}} Saved */
 /** @typedef {{id:string,title:string,summary:string,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
 /** @typedef {{article:Article, images:string[],editVersion:number}} Revision */
-/** @typedef {{updateDrafts:import("./cms-updates.js").Saved[],drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
+/** @typedef {{id:string,title:string,summary:string,version:string,releaseDate:string|null,sections:Record<string,string>,commentsEnabled:boolean,coverId:string|null,publishedAt:string,editedAt:string|null}} Update */
+/** @typedef {{update:Update,images:string[],editVersion:number}} UpdateRevision */
+/** @typedef {Revision|UpdateRevision} Publication */
+/** @typedef {{updateRevisions:UpdateRevision[],updateDrafts:import("./cms-updates.js").Saved[],drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
 
 export function createCmsStore() {
   /** @type {State} */
-  const memory = { updateDrafts: [], drafts: [], revisions: [], uploads: [] };
+  const memory = {
+    updateRevisions: [],
+    updateDrafts: [],
+    drafts: [],
+    revisions: [],
+    uploads: [],
+  };
   /** @type {Promise<IDBDatabase>|undefined} */
   let database;
   function open() {
@@ -44,6 +53,7 @@ export function createCmsStore() {
           };
           state.revisions ??= [];
           state.updateDrafts ??= [];
+          state.updateRevisions ??= [];
           result = action(state);
           if (write) {
             store.put(state, 'state');
