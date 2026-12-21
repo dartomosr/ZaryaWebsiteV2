@@ -82,13 +82,83 @@ test('ответ текущего сервера отображается без
   expect(updates.queryByText('Версия')).not.toBeInTheDocument();
 });
 
+test('после сетевой ошибки FAQ загружается повторно без смены страницы', async () => {
+  server.use(
+    http.get(base + 'faq', () => HttpResponse.error(), { once: true }),
+  );
+  renderWithProviders(<HomePage />);
+  const retry = await screen.findByRole('button', {
+    name: 'Повторить загрузку ответов',
+  });
+  fireEvent.click(retry);
+  expect(
+    await screen.findByText('На какой платформе планируется выпуск?'),
+  ).toBeVisible();
+  expect(
+    screen.queryByText('Не удалось загрузить ответы на вопросы.'),
+  ).not.toBeInTheDocument();
+});
+
+test('веер показывает по одной карточке на категорию без смены файлов при наведении', async () => {
+  renderWithProviders(<HomePage />);
+  const fan = within(
+    screen.getByRole('group', { name: 'Предпросмотр материалов' }),
+  );
+  const art = await fan.findByRole('button', { name: 'Концепт-арт' });
+  expect(art).toHaveAttribute('aria-pressed', 'true');
+  const shot = fan.getByRole('button', { name: 'Кадр прототипа 1' });
+  const logo = fan.getByRole('button', { name: 'Логотип «ЗАРЯ»' });
+  expect(fan.getAllByRole('button')).toHaveLength(3);
+  const sources = () =>
+    fan.getAllByRole('img').map((img) => img.getAttribute('src'));
+  const initial = sources();
+  const materials = within(screen.getByRole('region', { name: 'Материалы' }));
+  expect(materials.getByRole('button', { name: 'Арты 2' })).toBeVisible();
+  const screenshots = materials.getByRole('button', { name: 'Скриншоты 2' });
+  fireEvent.mouseEnter(screenshots);
+  expect(shot).toHaveAttribute('aria-pressed', 'true');
+  expect(art).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.mouseEnter(logo);
+  expect(materials.getByRole('button', { name: 'Логотипы 1' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  fireEvent.click(screenshots);
+  expect(sources()).toEqual(initial);
+  fireEvent.error(within(shot).getByRole('img'));
+  expect(fan.getByRole('button', { name: 'Кадр прототипа 2' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(screenshots).toHaveAccessibleName('Скриншоты 1');
+});
+
+test('при 404 материалов остаются встроенные изображения и ссылка', async () => {
+  server.use(
+    http.get(base + 'presskit', () => new HttpResponse(null, { status: 404 })),
+  );
+  renderWithProviders(<HomePage />);
+  await screen.findByText('Развязка годовой разработки');
+  const materials = within(screen.getByRole('region', { name: 'Материалы' }));
+  expect(
+    materials.queryByRole('button', { name: /Скриншоты/ }),
+  ).not.toBeInTheDocument();
+  expect(materials.getByRole('button', { name: 'Арт с флагом' })).toBeVisible();
+  expect(
+    materials.getByRole('button', { name: 'Логотип «ЗАРЯ»' }),
+  ).toBeVisible();
+  expect(
+    materials.getByRole('link', { name: 'Открыть материалы' }),
+  ).toHaveAttribute('href', '/materials');
+});
+
 test('FAQ скрыт без опубликованных ответов', async () => {
   server.use(http.get(base + 'faq', () => HttpResponse.json({ items: [] })));
 
   renderWithProviders(<HomePage />);
   await screen.findByText('Развязка годовой разработки');
   expect(
-    screen.queryByRole('heading', { name: 'FAQ' }),
+    screen.queryByRole('heading', { name: 'Частые вопросы' }),
   ).not.toBeInTheDocument();
 });
 
@@ -114,7 +184,9 @@ test('FAQ выводит ответы Markdown в порядке публика�
     ),
   );
   renderWithProviders(<HomePage />);
-  const faq = within(await screen.findByRole('region', { name: 'FAQ' }));
+  const faq = within(
+    await screen.findByRole('region', { name: 'Частые вопросы' }),
+  );
   const firstQuestion = faq.getByText('Первый вопрос');
   expect(firstQuestion.closest('details')).not.toHaveAttribute('open');
   expect(faq.getAllByText(/вопрос/, { selector: 'summary' })).toEqual([

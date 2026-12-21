@@ -11,7 +11,9 @@ export function useLatestNews() {
   const query = useQuery({
     ...publicationQueryOptions,
     queryKey: ['news', 'latest', PREVIEW_SIZE],
-    queryFn: ({ signal }) => getNews({ pageSize: PREVIEW_SIZE, signal }),
+    queryFn: ({ signal }) => {
+      return getNews({ pageSize: PREVIEW_SIZE, signal });
+    },
     select: uniquePublications,
   });
 
@@ -19,7 +21,9 @@ export function useLatestNews() {
     items: query.data ?? [],
     loading: query.isFetching,
     error: query.isError && !query.isFetching,
-    retry: () => void query.refetch({ cancelRefetch: false }),
+    retry: () => {
+      void query.refetch({ cancelRefetch: false });
+    },
   };
 }
 

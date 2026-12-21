@@ -3,15 +3,22 @@ import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx
 import { getFaq } from '../api/faq.js';
 
 export default function HomeFaq() {
-  const { data: items } = useQuery({
+  const {
+    data: items,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
     queryKey: ['faq'],
-    queryFn: ({ signal }) => getFaq(signal),
+    queryFn: ({ signal }) => {
+      return getFaq(signal);
+    },
     staleTime: 60_000,
     retry: false,
     refetchOnWindowFocus: false,
     networkMode: 'always',
   });
-  if (!items?.length) {
+  if (!items?.length && !isError) {
     return null;
   }
 
@@ -25,16 +32,38 @@ export default function HomeFaq() {
           className="home-section-heading"
           id="faq-title"
         >
-          FAQ
+          Частые вопросы
         </h2>
       </div>
+      {isError && (
+        <div className="state-message state-message--error">
+          <p role="alert">Не удалось загрузить ответы на вопросы.</p>
+          <button
+            type="button"
+            className="button button--outline"
+            disabled={isFetching}
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            Повторить загрузку ответов
+          </button>
+        </div>
+      )}
       <div className="home-faq">
-        {items.map(({ id, question, answerMarkdown }) => (
-          <details key={id}>
-            <summary>{question}</summary>
-            <MarkdownContent>{answerMarkdown}</MarkdownContent>
-          </details>
-        ))}
+        {items?.map(({ id, question, answerMarkdown }, index) => {
+          return (
+            <details key={id}>
+              <summary>
+                <span aria-hidden="true">{index + 1}</span>
+                {question}
+              </summary>
+              <div className="home-faq__answer">
+                <MarkdownContent>{answerMarkdown}</MarkdownContent>
+              </div>
+            </details>
+          );
+        })}
       </div>
     </section>
   );

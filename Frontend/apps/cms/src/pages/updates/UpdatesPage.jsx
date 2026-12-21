@@ -1,0 +1,261 @@
+import { useState } from 'react';
+import { MarkdownEditor } from '../../shared/markdown/index.js';
+import { PickerDialog, Preview } from '../../shared/media/index.js';
+import {
+  fields,
+  equal,
+  hasEdits,
+  issues,
+  sections,
+  titles,
+  limit,
+  filled,
+} from './model.js';
+import { UpdatePreview } from './UpdatePreview.jsx';
+import './updates.css';
+
+import { useDraft } from '../../shared/useDraft.js';
+import { getUpdate, saveUpdate, statuses } from './api.js';
+import { UpdatesList } from './UpdatesList.jsx';
+import { useDirectory } from '../../shared/useDirectory.js';
+/** @typedef {import('../../shared/useDraft.js').Controls} Controls */
+/** @param {Controls & {route:string}} props */
+export default function UpdatesPage({ route, ...controls }) {
+  if (route === 'updates') {
+    return <UpdatesList deny={controls.deny} />;
+  }
+  if (route === 'updates/new') {
+    return <UpdateEditor {...controls} />;
+  }
+  let id;
+  try {
+    id = decodeURIComponent(route.slice('updates/'.length));
+  } catch {
+    return <p role="alert">Некорректный адрес обновления.</p>;
+  }
+  return (
+    <Existing
+      id={id}
+      {...controls}
+    />
+  );
+}
+/** @param {Controls & {id:string}} props */
+function Existing({ id, ...controls }) {
+  const { data, error, retry } = useDirectory(getUpdate, id, controls.deny);
+  if (data) {
+    return (
+      <UpdateEditor
+        {...controls}
+        initial={data}
+      />
+    );
+  }
+  return (
+    <>
+      <a href="#updates">← Все обновления</a>
+      {error ? (
+        <p role="alert">
+          {error}{' '}
+          <button
+            type="button"
+            className="plain"
+            onClick={retry}
+          >
+            Повторить
+          </button>
+        </p>
+      ) : (
+        <p role="status">Загрузка обновления…</p>
+      )}
+    </>
+  );
+}
+/** @param {Controls & {initial?:Awaited<ReturnType<typeof getUpdate>>}} props */
+function UpdateEditor(props) {
+  const { deny } = props;
+  const { form, change, save, canSave, notice, error, item } = useDraft(props, {
+    fields,
+    equal,
+    save: saveUpdate,
+    conflict:
+      'Обновление изменено в другой вкладке. Скопируйте свои правки и откройте выпуск заново.',
+    valid: (form) =>
+      sections.every(({ key }) => (form.sections[key]?.length ?? 0) <= limit),
+    hasContent: (form) =>
+      Boolean(
+        form.version.trim() ||
+        form.title.trim() ||
+        form.summary.trim() ||
+        form.releaseDate ||
+        form.coverMediaId ||
+        filled(form).length,
+      ),
+  });
+  const [initialText] = useState(() =>
+    sections.map(({ key }) => form.sections[key] ?? ''),
+  );
+  const [picker, setPicker] = useState(false);
+  const [preview, setPreview] = useState(false);
+  const errors = issues(form);
+  const count = filled(form).length;
+  return (
+    <section className="md-news update-editor">
+      <div className="title">
+        <a href="#updates">← Все обновления</a>
+        <h1>{item ? 'Редактирование обновления' : 'Новое обновление'}</h1>
+        <span>
+          {statuses[item?.status ?? 'draft']}
+          {item && hasEdits(item) ? ' · Есть правки' : ''}
+        </span>
+        <span role="status">{notice}</span>
+      </div>
+      {error && <p role="alert">{error}</p>}
+      <MarkdownEditor
+        initialText={initialText}
+        deny={deny}
+        sections={titles}
+        onChange={(text, index) => {
+          const { key } = sections[index];
+          change((current) => ({
+            sections: { ...current.sections, [key]: text },
+          }));
+        }}
+        renderSection={(index, field) => {
+          const { key, title } = sections[index];
+          const text = form.sections[key] ?? '';
+          return (
+            <details
+              key={key}
+              open
+              className="update-section"
+            >
+              <summary>
+                <span>{title}</span>
+                <small className={text.length > limit ? 'over-limit' : ''}>
+                  {text.trim()
+                    ? text.length.toLocaleString('ru-RU') + ' / 30 000'
+                    : 'Пусто'}
+                </small>
+              </summary>
+              {field}
+            </details>
+          );
+        }}
+        preview={
+          <button
+            type="button"
+            onClick={() => setPreview(true)}
+          >
+            Предпросмотр
+          </button>
+        }
+        properties={
+          <div className="news-properties">
+            <strong>Обложка</strong>
+            <button
+              type="button"
+              className="news-cover"
+              onClick={() => setPicker(true)}
+            >
+              {form.coverMediaId && (
+                <Preview
+                  id={form.coverMediaId}
+                  deny={deny}
+                />
+              )}
+              {form.coverMediaId ? (
+                'Заменить фото'
+              ) : (
+                <span className="media-add">Выбрать фото</span>
+              )}
+            </button>
+            {form.coverMediaId && (
+              <button
+                type="button"
+                onClick={() => change({ coverMediaId: null })}
+              >
+                Снять обложку
+              </button>
+            )}
+            <label>
+              Дата выхода
+              <input
+                type="date"
+                value={form.releaseDate}
+                onChange={(event) =>
+                  change({ releaseDate: event.target.value })
+                }
+              />
+            </label>
+          </div>
+        }
+        hint={
+          <div
+            className="update-status"
+            role="status"
+          >
+            <button
+              type="button"
+              className="news-save"
+              disabled={!canSave}
+              onClick={save}
+            >
+              Сохранить черновик
+            </button>
+            <strong>Заполнено разделов {count} из 4</strong>
+            {errors.map((error) => (
+              <p key={error}>{error}</p>
+            ))}
+          </div>
+        }
+      >
+        <div className="update-fields">
+          <label className="md-title">
+            Версия
+            <input
+              required
+              maxLength={80}
+              value={form.version}
+              onChange={(event) => change({ version: event.target.value })}
+            />
+          </label>
+          <label className="md-title">
+            Название обновления
+            <input
+              required
+              maxLength={200}
+              value={form.title}
+              onChange={(event) => change({ title: event.target.value })}
+            />
+          </label>
+          <label>
+            Краткое описание
+            <textarea
+              required
+              rows={2}
+              maxLength={1000}
+              value={form.summary}
+              onChange={(event) => change({ summary: event.target.value })}
+            />
+          </label>
+        </div>
+      </MarkdownEditor>
+      {picker && (
+        <PickerDialog
+          label="Обложка обновления"
+          deny={deny}
+          close={() => setPicker(false)}
+          choose={({ id }) => change({ coverMediaId: id })}
+        />
+      )}
+      {preview && (
+        <UpdatePreview
+          form={form}
+          deny={deny}
+          close={() => setPreview(false)}
+        />
+      )}
+    </section>
+  );
+}

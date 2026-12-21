@@ -1,35 +1,47 @@
 import { network } from 'virtual:msw';
 import { mockHandlers } from './handlers.js';
 import { scenarios, unhandledApi } from './scenarios.js';
-import { apiBaseUrl } from '../apps/web/src/shared/config/index.js';
+import { loadAsset } from './browser-assets.js';
 
-const assets = import.meta.glob('./assets/*', {
-  eager: true,
-  query: '?url',
-  import: 'default',
-});
+// MSW 3.0.3 удерживает message.waitUntil до ответа в MessagePort.
+// REQUEST обрабатывает сам MSW. Здесь подтверждаем только служебные сообщения.
+const controlMessages = new Set([
+  'INTEGRITY_CHECK_RESPONSE',
+  'MOCKING_ENABLED',
+  'KEEPALIVE_RESPONSE',
+  'CLIENT_CLOSED',
+]);
 
-/** @param {string} name */
-async function loadAsset(name) {
-  const url = assets['./assets/' + name];
-  if (typeof url !== 'string') {
-    return undefined;
+/** @param {MessageEvent} event */
+function acknowledgeWorker({ source, data, ports }) {
+  if (
+    !(source instanceof ServiceWorker) ||
+    new URL(source.scriptURL).pathname !== '/mockServiceWorker.js' ||
+    !controlMessages.has(data?.type)
+  ) {
+    return;
   }
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error('Ресурс демонстрации недоступен: ' + name);
+  ports[0]?.postMessage(null);
+  // После перезапуска воркер отвечает на keepalive, но уже не помнит вкладку.
+  if (data.type === 'KEEPALIVE_RESPONSE') {
+    source.postMessage('MOCK_ACTIVATE');
   }
-  return response.arrayBuffer();
 }
 
-export async function enableMocking() {
+/** @param {string} baseUrl */
+export async function enableMocking(baseUrl) {
   const scenario = import.meta.env.VITE_MOCK_SCENARIO || 'default';
   if (!scenarios.includes(scenario)) {
     throw new Error(`Неизвестный MSW-сценарий: ${scenario}`);
   }
   network.configure({
-    handlers: mockHandlers(apiBaseUrl(), loadAsset, scenario),
-    onUnhandledFrame: unhandledApi(apiBaseUrl()),
+    handlers: mockHandlers(baseUrl, loadAsset, scenario),
+    onUnhandledFrame: unhandledApi(baseUrl),
+  });
+  const workers = navigator.serviceWorker;
+  workers?.addEventListener('message', acknowledgeWorker);
+  import.meta.hot?.dispose(() => {
+    workers?.removeEventListener('message', acknowledgeWorker);
   });
   await network.enable();
 }

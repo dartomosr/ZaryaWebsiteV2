@@ -1,61 +1,70 @@
 .media-gallery {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: clamp(0.75rem, 2vw, 1.3rem);
-  margin: 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1rem, 2vw, 1.5rem);
   padding: 0;
+  margin: 0;
   list-style: none;
 }
-
+@media (max-width: 60rem) {
+  .media-gallery {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 38rem) {
+  .media-gallery {
+    grid-template-columns: 1fr;
+  }
+}
 .media-gallery li {
-  min-inline-size: 0;
-}
-
-.media-gallery a {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  block-size: 100%;
-  border: 1px solid var(--zarya-line);
   background: #211a28;
+  border: 1px solid var(--zarya-line);
 }
-
-.media-gallery a:is(:hover, :focus-visible) {
+.media-gallery li:is(:hover, :has(:focus-visible)) {
   border-color: var(--zarya-amber);
 }
-
-.media-gallery__preview {
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border-block-end: 1px solid var(--zarya-line);
-  background:
-    repeating-linear-gradient(135deg, #33263a 0 1px, transparent 1px 12px),
-    #201723;
+.media-gallery .article-photo,
+.media-gallery .article-photo__trigger {
+  inline-size: 100%;
 }
-
-.media-gallery img:not([hidden]) {
-  display: block;
+.media-gallery .article-photo__frame {
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border: 0;
+  box-shadow: none;
+}
+.media-gallery .article-photo__frame img {
   inline-size: 100%;
   block-size: 100%;
+  max-block-size: none;
   object-fit: cover;
 }
-
-.media-gallery__preview--logo {
+.media-gallery [data-logo] img {
   background: #d9cbdc;
-}
-
-.media-gallery__preview--logo img:not([hidden]) {
-  padding: clamp(0.7rem, 3vw, 1.8rem);
+  padding: 1rem;
   object-fit: contain;
+}
+.media-gallery .article-photo__unavailable {
+  aspect-ratio: 16/9;
+  display: grid;
+  place-items: center;
 }
 .media-gallery__caption {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 0.85rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
-
-.media-gallery__caption > span {
+.media-gallery__caption a {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
   color: var(--zarya-amber);
+}
+.media-gallery__caption a:is(:hover, :focus-visible) {
+  background: var(--zarya-amber);
+  color: #18131b;
 }

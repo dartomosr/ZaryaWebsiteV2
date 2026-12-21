@@ -12,6 +12,9 @@
     "npm": ">=11"
   },
   "scripts": {
+    "dev:all:mock": "node scripts/dev-stack.js mock",
+    "dev:all": "node scripts/dev-stack.js api",
+    "dev:discussion:mock": "node scripts/dev-stack.js discussion",
     "dev:web": "npm run dev --workspace @zarya/web",
     "dev:cms": "npm run dev --workspace @zarya/cms",
     "dev:moderation": "npm run dev --workspace @zarya/moderation",
@@ -22,8 +25,11 @@
     "test:unit": "npm run test:unit --workspace apps",
     "build": "npm run build --workspace apps",
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:unit && npm run build",
+    "test:discussion": "playwright test --config playwright.discussion.config.js",
     "test:e2e": "playwright test",
-    "dev:web:mock": "npm run dev:mock --workspace @zarya/web"
+    "dev:web:mock": "npm run dev:mock --workspace @zarya/web",
+    "dev:cms:mock": "npm run dev:mock --workspace @zarya/cms",
+    "dev:moderation:mock": "npm run dev:mock --workspace @zarya/moderation"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
@@ -43,7 +49,7 @@
     "msw": "3.0.3",
     "prettier": "3.10.1",
     "typescript": "7.0.2",
-    "vite": "8.3.5",
+    "vite": "8.3.7",
     "vitest": "5.0.5"
   }
 }

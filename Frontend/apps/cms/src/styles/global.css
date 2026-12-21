@@ -1,22 +1,112 @@
-@import '@zarya/ui/typography.css';
+main {
+  scroll-margin-top: 16px;
+}
+.search,
+.sort,
+.filters,
+.footer,
+.footer .page {
+  display: flex;
+  align-items: center;
+}
+.title .count {
+  color: var(--zarya-amber);
+  font: 900 28px var(--zarya-font-display);
+  margin-left: 17px;
+}
+.filters {
+  gap: 16px;
+  margin-bottom: 20px;
+  justify-content: space-between;
+}
+.search {
+  width: min(360px, 42%);
+  background: #171615;
+  border: 1px solid #655648;
+  color: var(--zarya-muted);
+  gap: 10px;
+  padding: 11px 14px;
+}
+.search input {
+  min-width: 0;
+  width: 100%;
+  color: #fffaf2;
+}
+.search input::placeholder {
+  color: var(--zarya-muted);
+}
+.sort {
+  gap: 20px;
+  color: var(--zarya-muted);
+  font-weight: 600;
+}
+.sort button {
+  padding: 11px 0;
+  border-bottom: 2px solid transparent;
+}
+.sort [aria-pressed='true'] {
+  color: var(--zarya-amber);
+  border-color: var(--zarya-amber);
+}
 
-* {
-  box-sizing: border-box;
+.footer {
+  justify-content: space-between;
+  color: var(--zarya-muted);
+  font-size: 15px;
+  margin-top: 18px;
 }
-:root {
-  color: #f5f2ed;
-  background: #121118;
-  color-scheme: dark;
-  line-height: 1.6;
+.footer .page {
+  display: flex;
+  align-items: center;
+  gap: 16px;
 }
-body {
-  margin: 0;
-  min-width: 320px;
+.page b {
+  color: var(--zarya-amber);
 }
-a {
-  color: #ffc267;
+
+.feedback {
+  margin: 0 0 16px;
 }
-:focus-visible {
-  outline: 2px solid #ffc267;
-  outline-offset: 4px;
+dialog {
+  background: #28231f;
+  color: #fffaf2;
+  border: 1px solid #655648;
+  border-top: 3px solid var(--zarya-amber);
+  max-width: min(500px, 94vw);
+  padding: 30px;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #000a;
+}
+dialog h2 {
+  margin-bottom: 10px;
+  font: 900 30px/1.1 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+dialog form > p {
+  margin-bottom: 22px;
+  color: var(--zarya-muted);
+}
+@media (max-width: 1190px) {
+  .sort {
+    gap: 13px;
+  }
+  .search {
+    width: 43%;
+  }
+}
+@media (max-width: 800px) {
+  .filters,
+  .footer {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .search {
+    width: 100%;
+  }
+  .title .count {
+    font-size: 20px;
+    margin-left: 6px;
+  }
 }

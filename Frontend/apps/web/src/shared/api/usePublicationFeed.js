@@ -27,17 +27,20 @@ export function usePublicationFeed(
   const feedKey = [collection, 'feed', FEED_PAGE_SIZE];
   /** @type {import('@tanstack/react-query').InfiniteData<{ items: T[], nextPage: number | null }, number> | undefined} */
   const cachedFeed = isolated ? queryClient.getQueryData(feedKey) : undefined;
+  function feedUpdatedAt() {
+    return queryClient.getQueryState(feedKey)?.dataUpdatedAt;
+  }
+
   const query = useInfiniteQuery({
     ...publicationQueryOptions,
     queryKey: isolated ? [...feedKey, 'continuation'] : feedKey,
     gcTime,
     initialData: cachedFeed,
-    initialDataUpdatedAt: isolated
-      ? () => queryClient.getQueryState(feedKey)?.dataUpdatedAt
-      : undefined,
+    initialDataUpdatedAt: isolated ? feedUpdatedAt : undefined,
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      loadPage(pageParam, FEED_PAGE_SIZE, signal),
+    queryFn: ({ pageParam, signal }) => {
+      return loadPage(pageParam, FEED_PAGE_SIZE, signal);
+    },
     getNextPageParam: ({ nextPage }) => nextPage ?? undefined,
   });
 

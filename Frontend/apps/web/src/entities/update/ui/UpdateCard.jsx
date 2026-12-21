@@ -17,10 +17,16 @@ const narrowVersionGlyphs = new Map([
  *     publishedAt: string,
  *   },
  *   headingLevel?: 2 | 3,
+ *   onOpen?: (id:string) => void,
  *   variant?: 'default' | 'accented',
  * }} props
  */
-export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
+export function UpdateCard({
+  item,
+  headingLevel = 3,
+  onOpen,
+  variant = 'default',
+}) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const className =
     variant === 'default'
@@ -29,13 +35,28 @@ export function UpdateCard({ item, headingLevel = 3, variant = 'default' }) {
   // Estimate the width in ems using the Zarya Poster digit and separator widths.
   const versionWidth = [...(item.version ?? '')].reduce((width, character) => {
     const glyphWidth = narrowVersionGlyphs.get(character);
-    return width + (glyphWidth ?? (/[0-9]/.test(character) ? 0.64 : 1.15));
+    if (glyphWidth != null) {
+      return width + glyphWidth;
+    }
+    if (/[0-9]/.test(character)) {
+      return width + 0.64;
+    }
+    return width + 1.15;
   }, 0);
+
+  let handleOpen;
+  if (onOpen) {
+    handleOpen = () => {
+      return onOpen(item.id);
+    };
+  }
 
   return (
     <Link
       className={className}
       to={'/updates/' + encodeURIComponent(item.id)}
+      state={onOpen ? { fromUpdates: true } : undefined}
+      onClick={handleOpen}
       aria-label={item.title}
       aria-description={item.version ? `Версия ${item.version}` : undefined}
     >

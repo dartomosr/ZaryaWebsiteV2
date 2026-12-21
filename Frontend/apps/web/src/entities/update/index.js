@@ -1,7 +1,8 @@
-export { getUpdatePublication } from './api/updates.js';
+export { getUpdatePublication, sectionTitles } from './api/updates.js';
 /** @typedef {import('./api/updates.js').UpdateListItem} UpdateListItem */
 export {
   useLatestUpdates,
+  useUpdateDetails,
   useUpdatesFeed,
   useUpdateTopics,
 } from './model/useUpdateQueries.js';

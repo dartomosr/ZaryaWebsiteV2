@@ -1,0 +1,133 @@
+.update-editor .title span,
+.update-fields label,
+.update-section small {
+  color: var(--zarya-muted);
+}
+.update-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.update-fields label {
+  min-width: 0;
+}
+.update-fields label:last-child,
+.update-status {
+  grid-column: 1/-1;
+}
+.update-fields textarea {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 12px 16px;
+  resize: vertical;
+  background: #171615;
+  color: #fffaf2;
+  border: 1px solid var(--zarya-line);
+  font: inherit;
+}
+.update-section {
+  background: #171615;
+  border-top: 1px solid var(--zarya-line);
+}
+.update-section summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  cursor: pointer;
+  padding: 18px clamp(12px, 2vw, 28px);
+  color: var(--zarya-amber);
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 700;
+}
+.update-section summary::before {
+  content: '';
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  width: 8px;
+  height: 8px;
+  transform: rotate(-45deg);
+}
+.update-section[open] summary::before {
+  transform: rotate(45deg);
+}
+.update-section summary:hover,
+.update-section:focus-within summary {
+  background: #29231d;
+}
+.update-section small {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.update-section .over-limit {
+  color: #ffa792;
+}
+.update-editor .update-section :is(.md-live, .md-source) {
+  margin: 0;
+  border: 0;
+}
+.update-section .cm-scroller {
+  min-height: 84px;
+  max-height: none;
+  overflow: visible;
+}
+.update-section .cm-content {
+  padding: 10px clamp(12px, 2vw, 28px) 24px;
+}
+.update-section .cm-editor.cm-focused {
+  outline-offset: -1px;
+}
+.update-status {
+  font-size: 15px;
+  display: grid;
+  gap: 6px;
+}
+.update-status p {
+  margin: 0;
+}
+@container (max-width:660px) {
+  .update-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .update-editor .md-sidebar {
+    max-height: none;
+    grid-template-rows: auto;
+  }
+  .update-section summary {
+    gap: 8px;
+  }
+  .update-section small {
+    font-size: 12px;
+  }
+}
+
+.update-version,
+.update-open {
+  color: var(--zarya-amber);
+}
+.update-version {
+  margin-right: 8px;
+}
+.update-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 8px;
+  color: var(--zarya-paper, #fffaf2);
+}
+.md-sidebar .update-status .news-save {
+  justify-content: center;
+  padding: 10px 4px;
+  border: 1px solid var(--zarya-amber);
+  color: var(--zarya-amber);
+}
+@media (max-width: 600px) {
+  .update-open {
+    grid-column: 2;
+  }
+}

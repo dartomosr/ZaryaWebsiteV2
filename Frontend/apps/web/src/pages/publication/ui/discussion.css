@@ -1,0 +1,321 @@
+.discussion {
+  --quiet: #b6acb8;
+  --rule: #423844;
+  max-inline-size: 47.5rem;
+  margin: clamp(1.5rem, 4vw, 2.25rem) auto 0;
+  color: var(--zarya-paper);
+}
+.discussion__sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.discussion button:not(.button) {
+  padding: 0;
+  background: none;
+  color: var(--quiet);
+  border: 0;
+  cursor: pointer;
+}
+.discussion button:disabled {
+  cursor: default;
+}
+.discussion button:not(.button):enabled:hover,
+.discussion a {
+  color: var(--zarya-amber);
+}
+.discussion a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.discussion a:hover {
+  color: var(--zarya-paper);
+}
+.discussion__rail,
+.discussion__votes,
+.discussion__actions,
+.discussion header,
+.discussion h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+}
+.discussion__rail {
+  justify-content: space-between;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+.discussion__rail::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -0.5rem;
+  margin: auto;
+  inline-size: 1rem;
+  block-size: 1rem;
+  background: var(--zarya-amber);
+  clip-path: var(--zarya-star-shape);
+}
+.discussion__login {
+  color: var(--quiet);
+  font-size: 0.96rem;
+}
+.discussion__votes {
+  gap: 0.65rem;
+}
+.discussion__votes button[data-vote] {
+  --tint: var(--zarya-amber);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-block-size: 2.875rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--tint) 42%, transparent);
+  background: color-mix(in srgb, var(--tint) 8%, transparent);
+  color: var(--zarya-paper);
+  font-weight: 600;
+  line-height: 1.2;
+  border-radius: 0.45rem;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+.discussion__votes button[data-vote='dislike'] {
+  --tint: var(--zarya-violet);
+}
+.discussion__votes :is(svg, b) {
+  color: var(--tint);
+  flex: none;
+}
+.discussion__votes b {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.discussion__votes button[data-vote]:enabled:hover {
+  background: color-mix(in srgb, var(--tint) 17%, transparent);
+  border-color: var(--tint);
+  color: var(--zarya-paper);
+}
+.discussion__votes button[data-vote][aria-pressed='true'],
+.discussion__votes button[data-vote][aria-pressed='true']:hover {
+  background: var(--tint);
+  color: var(--zarya-ink);
+}
+.discussion__votes [aria-pressed='true'] :is(svg, b) {
+  color: inherit;
+}
+.discussion h2 {
+  gap: 0.75rem;
+  margin: 2rem 0 1.3rem;
+  font: 900 clamp(1.55rem, 4vw, 2.1rem)/1.1 var(--zarya-font-display);
+  text-transform: uppercase;
+}
+.discussion h2 span {
+  color: var(--zarya-amber);
+  font-size: 0.75em;
+}
+.discussion__entry {
+  --avatar-size: 2.85rem;
+  --indent: calc(var(--avatar-size) + 1rem);
+  position: relative;
+  padding-inline-start: var(--indent);
+  padding-block: 1.2rem;
+}
+.discussion__entry + .discussion__entry {
+  border-top: 1px solid var(--rule);
+}
+.discussion__avatar {
+  position: absolute;
+  inset-inline-start: 0;
+}
+.discussion header {
+  gap: 0.25rem 0.75rem;
+  line-height: 1.4;
+}
+.discussion header strong {
+  font-size: 1.075rem;
+  font-weight: 750;
+}
+.discussion time,
+.discussion small,
+.discussion__deleted {
+  color: var(--quiet);
+  font-size: 0.875rem;
+}
+.discussion__target {
+  color: var(--zarya-violet);
+  font-size: 0.92rem;
+}
+.discussion__text {
+  margin-block: 0.3rem 0.1rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: #eee7e2;
+  white-space: pre-wrap;
+}
+.discussion__actions {
+  gap: 0.25rem 1.2rem;
+}
+.discussion__actions button:not(.button),
+.discussion button.discussion__toggle {
+  font-size: 0.94rem;
+  font-weight: 600;
+  min-block-size: 2.35rem;
+}
+.discussion button.discussion__danger:hover {
+  color: #ff9797;
+}
+.discussion button.discussion__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--zarya-amber);
+}
+.discussion__toggle::before {
+  content: '';
+  width: 0.44rem;
+  height: 0.44rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+.discussion__toggle[aria-expanded='true']::before {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+.discussion__replies {
+  margin-inline-start: calc(-1 * var(--indent) + var(--avatar-size) / 2);
+  padding-inline-start: calc(var(--indent) - var(--avatar-size) / 2);
+  border-left: 1px solid #625061;
+}
+.discussion__replies .discussion__entry {
+  --avatar-size: 2.25rem;
+  --indent: calc(var(--avatar-size) + 0.8rem);
+  padding-block: 0.8rem;
+  border: 0;
+}
+.discussion__replies .discussion__entry:last-child {
+  padding-block-end: 0;
+}
+.discussion__replies .discussion__entry::before {
+  content: '';
+  position: absolute;
+  inset-inline-end: calc(100% + 0.4rem);
+  inset-block-start: 1.9rem;
+  inline-size: 1.9rem;
+  border-top: 1px solid #625061;
+}
+.discussion form {
+  margin: 1rem 0;
+  background: #231e27;
+  border: 1px solid #594d59;
+  border-radius: 0.6rem;
+  padding: 0.9rem 1rem;
+}
+.discussion form:has(textarea:focus) {
+  border-color: #bd9262;
+}
+.discussion label {
+  color: var(--zarya-amber);
+}
+.discussion textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  min-height: 3.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--zarya-paper);
+  font: inherit;
+  padding: 0;
+}
+.discussion textarea:focus {
+  outline: none;
+}
+.discussion textarea::placeholder {
+  color: var(--quiet);
+}
+.discussion form .discussion__actions {
+  border-top: 1px solid var(--rule);
+  padding-top: 0.8rem;
+  gap: 0.5rem 1rem;
+}
+.discussion form .button {
+  border-radius: 0.35rem;
+  order: 1;
+}
+.discussion small {
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+.discussion [role='alert'] {
+  color: #ffad98;
+}
+@media (max-width: 36rem) {
+  .discussion__rail {
+    justify-content: center;
+    row-gap: 1rem;
+    padding-bottom: 1.25rem;
+  }
+  .discussion__votes {
+    gap: 0.45rem;
+    width: 100%;
+  }
+  .discussion__votes button[data-vote] {
+    flex: auto;
+    font-size: 0.95rem;
+    gap: 0.35rem;
+    padding-inline: 0.4rem;
+  }
+  .discussion__votes svg {
+    width: 1.15rem;
+  }
+  .discussion__entry,
+  .discussion__replies .discussion__entry {
+    --avatar-size: 2.35rem;
+    --indent: calc(var(--avatar-size) + 0.7rem);
+    padding-inline-start: 0;
+  }
+  .discussion header {
+    padding-inline-start: var(--indent);
+    min-height: var(--avatar-size);
+    gap: 0 0.5rem;
+  }
+  .discussion time {
+    flex-basis: 100%;
+    font-size: 0.8rem;
+  }
+  .discussion__text {
+    margin-top: 0.65rem;
+    font-size: 1rem;
+  }
+  .discussion__replies {
+    margin-inline-start: 0.35rem;
+    padding-inline-start: 1rem;
+  }
+  .discussion__replies .discussion__entry::before {
+    inline-size: 0.6rem;
+  }
+  .discussion__actions {
+    gap: 0 1rem;
+  }
+  .discussion form {
+    padding: 0.75rem;
+  }
+  .discussion form .button {
+    padding-inline: 0.8rem;
+  }
+}
+@media (max-width: 23rem) {
+  .discussion__votes button[data-vote] {
+    font-size: 0.86rem;
+  }
+  .discussion__votes svg {
+    width: 1rem;
+  }
+}

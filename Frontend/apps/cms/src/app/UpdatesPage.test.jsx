@@ -1,0 +1,231 @@
+import { getUpdate, listUpdates, saveUpdate } from '../pages/updates/api.js';
+import { fields, hasEdits } from '../pages/updates/model.js';
+import { listReferences } from '../shared/media/api/media.js';
+import { server } from '../../../../mocks/staff-server.js';
+import { http, HttpResponse } from 'msw/http';
+import {
+  cleanup,
+  act,
+  render,
+  screen,
+  fireEvent,
+  within,
+} from '@testing-library/react';
+import { test, expect, afterEach, beforeEach } from 'vitest';
+import { EditorView } from '@codemirror/view';
+import {
+  startMockLogin,
+  passChallenge,
+} from '../../../../mocks/login-session.js';
+import App from './App.jsx';
+import { emptyUpdate, issues } from '../pages/updates/model.js';
+
+test('выпуск требует непустой раздел и допускает произвольную версию', () => {
+  const form = {
+    ...emptyUpdate,
+    version: 'beta 1',
+    title: 'Тест',
+    summary: 'Описание',
+  };
+  expect(issues({ ...form, sections: { balance: '  \n' } })).toEqual([
+    'Заполните хотя бы один раздел.',
+  ]);
+  expect(issues({ ...form, sections: { fixes: 'а'.repeat(30000) } })).toEqual(
+    [],
+  );
+  expect(
+    issues({ ...form, sections: { changes: 'а'.repeat(30001) } })[0],
+  ).toContain('Изменения');
+});
+beforeEach(() => {
+  // jsdom не реализует измерение текста CodeMirror и модальные окна.
+  Object.assign(Range.prototype, {
+    getClientRects: () => [],
+    getBoundingClientRect: () => new DOMRect(),
+  });
+  Object.assign(HTMLDialogElement.prototype, {
+    /** @this {HTMLDialogElement} */
+    showModal() {
+      this.open = true;
+    },
+    /** @this {HTMLDialogElement} */
+    close() {
+      this.open = false;
+    },
+  });
+  startMockLogin('admin');
+  passChallenge();
+  window.history.replaceState({}, '', '/#updates/new');
+});
+test('свёрнутый текст остаётся в выпуске, отмена действует только в выбранном разделе', async () => {
+  render(<App />);
+  await screen.findByLabelText('Версия', {}, { timeout: 5000 });
+  const features = EditorView.findFromDOM(
+    screen.getByLabelText('Нововведения'),
+  );
+  const fixes = EditorView.findFromDOM(screen.getByLabelText('Исправления'));
+  if (!features || !fixes) {
+    throw new Error('Нет редакторов');
+  }
+  act(() => {
+    fixes.focus();
+    fixes.dispatch({ changes: { from: 0, insert: 'Правка' } });
+    features.focus();
+    features.dispatch({ changes: { from: 0, insert: '**Функция**' } });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Отменить' }));
+  expect(features.state.doc.length).toBe(0);
+  expect(fixes.state.doc.toString()).toBe('Правка');
+  fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+  fireEvent.click(screen.getByText('Нововведения'));
+  fireEvent.click(screen.getByText('Исходник'));
+  expect(features.dom.closest('details')?.open).toBe(false);
+  expect(screen.getByText('Заполнено разделов 2 из 4')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Предпросмотр'));
+  const preview = within(
+    screen.getByRole('dialog', { name: 'Предпросмотр обновления' }),
+  );
+  expect(
+    preview.getAllByRole('heading', { level: 2 }).map((el) => el.textContent),
+  ).toEqual(['Нововведения', 'Исправления']);
+  expect((await preview.findByText('Функция')).tagName).toBe('STRONG');
+  fireEvent.click(preview.getByText('← К редактору'));
+  expect(features.state.doc.toString()).toBe('**Функция**');
+  expect(features.dom.closest('details')?.open).toBe(false);
+});
+
+afterEach(() => {
+  cleanup();
+  Reflect.deleteProperty(Range.prototype, 'getClientRects');
+  Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
+  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close');
+});
+
+const signal = new AbortController().signal;
+const root = 'http://localhost:3000/api/cms/updates';
+test('каталог показывает страницы архива и пустой фильтр снятых выпусков', async () => {
+  window.history.replaceState({}, '', '/#updates');
+  render(<App />);
+  fireEvent.click(await screen.findByText('Далее →'));
+  await screen.findByText('Страница 2');
+  fireEvent.click(screen.getByText('Снятые'));
+  await screen.findByText('В этом разделе пока нет обновлений.');
+  expect(
+    (await listUpdates('page=1&pageSize=50&status=published', signal)).items,
+  ).toHaveLength(36);
+});
+test('первое сохранение не сбрасывает новый ввод, повторный Ctrl+S обновляет тот же выпуск', async () => {
+  render(<App />);
+  const input = await screen.findByLabelText('Версия');
+  const save = screen.getByText('Сохранить черновик');
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: '   ' } });
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: '1.2' } });
+  const shortcut = () =>
+    fireEvent.keyDown(window, { ctrlKey: true, code: 'KeyS' });
+  shortcut();
+  shortcut();
+  expect(save).toBeDisabled();
+  fireEvent.change(input, { target: { value: '1.2.3' } });
+  await screen.findByText('Редактирование обновления');
+  expect(input).toHaveValue('1.2.3');
+  expect(screen.getByText('Несохранённые изменения')).toBeInTheDocument();
+  const id = window.location.hash.slice('#updates/'.length);
+  expect((await getUpdate(id)).item.draft).toMatchObject({
+    version: '1.2',
+    releaseDate: null,
+  });
+  shortcut();
+  await screen.findByText('Черновик сохранён');
+  expect((await getUpdate(id)).item.editVersion).toBe(2);
+  expect(
+    (await listUpdates('page=1&status=draft', signal)).items.filter((row) =>
+      row.draft?.version?.startsWith('1.2'),
+    ),
+  ).toHaveLength(1);
+});
+test('сохранение правок не меняет публичный выпуск, обложку и ссылки опубликованной версии', async () => {
+  const initial = await getUpdate('mock-update-1');
+  const form = fields(initial.item);
+  expect(form.coverMediaId).toBe('map');
+  const saved = await saveUpdate({ ...form, title: 'Правки' }, initial);
+  expect(hasEdits(saved.item)).toBe(true);
+  expect(saved.item.published).toEqual(initial.item.published);
+  expect(fields((await getUpdate(initial.item.id)).item).coverMediaId).toBe(
+    'map',
+  );
+  expect(
+    await (
+      await fetch('http://localhost:3000/api/updates/mock-update-1')
+    ).json(),
+  ).toEqual(initial.item.published);
+  const removed = await saveUpdate({ ...form, coverMediaId: null }, saved);
+  expect(fields(removed.item).coverMediaId).toBeNull();
+  const refs = (await listReferences('map', signal)).filter(
+    (ref) => ref.resourceId === initial.item.id,
+  );
+  expect(refs.map((ref) => ref.scope)).toEqual(['published']);
+  expect(hasEdits((await saveUpdate(form, removed)).item)).toBe(false);
+});
+test('восстанавливаются все разделы, очистка одного сохраняется', async () => {
+  const sections = { newFeatures: 'А', changes: 'Б', fixes: 'В', balance: 'Г' };
+  const initial = await saveUpdate({ sections });
+  window.history.replaceState({}, '', '/#updates/' + initial.item.id);
+  render(<App />);
+  await screen.findByLabelText('Версия');
+  const editors = ['Нововведения', 'Изменения', 'Исправления', 'Баланс'].map(
+    (name) => EditorView.findFromDOM(screen.getByLabelText(name)),
+  );
+  expect(editors.map((editor) => editor?.state.doc.toString())).toEqual(
+    Object.values(sections),
+  );
+  act(() => editors[2]?.dispatch({ changes: { from: 0, to: 1, insert: '' } }));
+  fireEvent.click(screen.getByText('Сохранить черновик'));
+  await screen.findByText('Черновик сохранён');
+  expect((await getUpdate(initial.item.id)).item.draft?.sections).toEqual({
+    ...sections,
+    fixes: '',
+  });
+});
+test('ошибка сети и конфликт оставляют локальные изменения, чужой текст не затирается', async () => {
+  const initial = await saveUpdate({ title: 'Начало' });
+  window.history.replaceState({}, '', '/#updates/' + initial.item.id);
+  render(<App />);
+  const title = await screen.findByLabelText('Название обновления');
+  fireEvent.change(title, { target: { value: 'Локально' } });
+  const leave = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(leave);
+  expect(leave.defaultPrevented).toBe(true);
+  server.use(
+    http.put(root + '/:id/draft', () => HttpResponse.error(), { once: true }),
+  );
+  fireEvent.click(screen.getByText('Сохранить черновик'));
+  await screen.findByText(/Не удалось сохранить/);
+  await saveUpdate({ title: 'Другая вкладка' }, initial);
+  fireEvent.click(screen.getByText('Сохранить черновик'));
+  await screen.findByText(/изменено в другой вкладке/);
+  expect(title).toHaveValue('Локально');
+  expect((await getUpdate(initial.item.id)).item.draft?.title).toBe(
+    'Другая вкладка',
+  );
+});
+test('MSW проверяет права, CSRF, дату, лимиты и доступность фото', async () => {
+  expect((await fetch(root, { method: 'POST' })).status).toBe(403);
+  /** @type {Partial<import('../pages/updates/api.js').Draft>[]} */
+  const invalid = [
+    { version: '1'.repeat(81) },
+    { sections: { fixes: 'x'.repeat(30001) } },
+    { releaseDate: '2026-02-31' },
+    { sections: { balance: '![](/api/images/missing)' } },
+  ];
+  for (const draft of invalid) {
+    await expect(saveUpdate(draft)).rejects.toMatchObject({ status: 422 });
+  }
+  startMockLogin('moderator');
+  passChallenge();
+  await expect(getUpdate('mock-update-1')).rejects.toMatchObject({
+    status: 403,
+  });
+});

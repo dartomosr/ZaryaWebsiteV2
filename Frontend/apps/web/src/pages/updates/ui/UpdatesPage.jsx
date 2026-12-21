@@ -1,62 +1,27 @@
-import { useEffect, useState } from 'react';
-import {
-  useUpdatesFeed,
-  useUpdateTopics,
-} from '../../../entities/update/index.js';
-import { versionInfo } from '../model/version-info.js';
-import { UpdateTopicSelect } from './UpdateTopicSelect.jsx';
-import { UpdatesTimeline } from './UpdatesTimeline.jsx';
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
+import { useUpdateFilters } from '../model/useUpdateFilters.js';
+import { useUpdateView } from '../model/useUpdateView.js';
+import { useUpdatesArchive } from '../model/useUpdatesArchive.js';
+import { UpdateControls } from './controls/UpdateControls.jsx';
+import { UpdatesTimeline } from './timeline/UpdatesTimeline.jsx';
 import './updates-page.css';
-
-const scales = [
-  ['all', 'Все'],
-  ['release', 'Релизы'],
-  ['patch', 'Патчи'],
-];
-
-export default function UpdatesPage() {
-  const { items, loading, error, hasMore, loadMore } = useUpdatesFeed();
-  const [scale, setScale] = useState('all');
-  const [topic, setTopic] = useState('');
-  const [search, setSearch] = useState('');
-  const words = search
-    .toLocaleLowerCase('ru')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-  const candidates = items.filter((item) => {
-    if (scale !== 'all' && versionInfo(item.version).type !== scale) {
-      return false;
-    }
-    if (!words.length) {
-      return true;
-    }
-    const searchable = [item.version, item.title, item.summary]
-      .join(' ')
-      .toLocaleLowerCase('ru');
-    return words.every((word) => searchable.includes(word));
-  });
-  const topics = useUpdateTopics(
-    topic ? candidates.map(({ id }) => id) : [],
-    topic,
+import './controls/update-controls.css';
+import './timeline/timeline.css';
+import './timeline/version-rail.css';
+/** @param {{restoreId?: string, onOpenUpdate?: (id: string) => void}} props */
+export default function UpdatesPage({ restoreId, onOpenUpdate }) {
+  usePageMetadata(
+    'Обновления',
+    'История версий и список изменений игры «ЗАРЯ: Марш Революции».',
   );
-  const visible = topic
-    ? candidates.filter(({ id }) => topics.matches.has(id))
-    : candidates;
-
-  useEffect(() => {
-    if (hasMore && !loading && !error) {
-      loadMore();
-    }
-  }, [hasMore, loading, error, loadMore]);
-
-  const busy = loading || topics.loading;
-  const filtered = Boolean(words.length || topic || scale !== 'all');
-
+  const filters = useUpdateFilters();
+  const view = useUpdateView();
+  const { busy, error, loadMore, topics, visible } = useUpdatesArchive(filters);
   return (
     <main
       id="content"
       className="updates-page"
+      data-detailed={view.detailed}
       tabIndex={-1}
     >
       <div className="container">
@@ -66,85 +31,10 @@ export default function UpdatesPage() {
               <h1>Обновления</h1>
               <p>Хроника разработки «ЗАРЯ: Марш Революции»</p>
             </header>
-            <div
-              className="updates-controls"
-              aria-label="Фильтры обновлений"
-              role="group"
-            >
-              <div
-                className="updates-controls__scale"
-                role="group"
-                aria-label="Масштаб"
-              >
-                {scales.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={scale === value}
-                    onClick={() => setScale(value)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <UpdateTopicSelect
-                titles={topics.titles}
-                value={topic}
-                onChange={setTopic}
-              />
-              <label className="updates-controls__search">
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="20"
-                  height="20"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.25"
-                >
-                  <circle
-                    cx="10"
-                    cy="10"
-                    r="6.5"
-                  />
-                  <path d="m15 15 6 6" />
-                </svg>
-                <input
-                  type="search"
-                  aria-label="Поиск обновлений"
-                  placeholder="Версия или текст"
-                  title="Поиск по версии, заголовку или тексту"
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                />
-              </label>
-              <button
-                className="updates-controls__reset"
-                aria-label="Сбросить"
-                type="button"
-                disabled={!filtered}
-                title="Сбросить фильтры и поиск"
-                onClick={() => {
-                  setScale('all');
-                  setTopic('');
-                  setSearch('');
-                }}
-              >
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M4 4v6h6M4 10a8 8 0 1 1 1 7" />
-                </svg>
-                <span>Сбросить</span>
-              </button>
-            </div>
-
+            <UpdateControls
+              filters={filters}
+              view={view}
+            />
             {busy && (
               <p
                 className="updates-status"
@@ -188,13 +78,20 @@ export default function UpdatesPage() {
                 className="updates-status"
                 role="status"
               >
-                {filtered
+                {filters.filtered
                   ? 'По этим условиям ничего не найдено.'
                   : 'Опубликованных обновлений пока нет.'}
               </p>
             )}
           </div>
-          {visible.length > 0 && <UpdatesTimeline items={visible} />}
+          {visible.length > 0 && (
+            <UpdatesTimeline
+              restoreId={restoreId}
+              onOpenUpdate={onOpenUpdate}
+              items={visible}
+              detailed={view.detailed}
+            />
+          )}
         </div>
       </div>
     </main>

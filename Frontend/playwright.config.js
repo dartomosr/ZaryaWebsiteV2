@@ -2,7 +2,11 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
-  use: { browserName: 'chromium', trace: 'retain-on-failure' },
+  use: {
+    browserName: 'chromium',
+    channel: process.env.PLAYWRIGHT_CHANNEL,
+    trace: 'retain-on-failure',
+  },
   webServer: [
     {
       command: 'npm run dev:web',

@@ -1,8 +1,11 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';
+import { mockApiGuard } from '../../mocks/mock-api-guard.js';
+import { pressKitDownload } from '../../mocks/presskit-download.js';
 export default defineConfig({
-  plugins: [react(), msw()],
+  publicDir: '../../packages/ui/public',
+  plugins: [react(), msw(), pressKitDownload(), mockApiGuard()],
   optimizeDeps: {
     include: ['react-markdown'],
   },

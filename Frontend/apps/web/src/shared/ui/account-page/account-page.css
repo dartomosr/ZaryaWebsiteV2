@@ -1,0 +1,172 @@
+.account-page {
+  --accent: var(--zarya-amber);
+  --account-muted: #bfb8ad;
+  --account-line: #474039;
+  --account-padding: clamp(1rem, 1.6vw, 1.375rem);
+  padding-block: clamp(2rem, 4vw, 3.8rem) 3.25rem;
+  background: var(--zarya-publication-top-glow) #171615;
+  color: var(--zarya-paper);
+  overflow-wrap: anywhere;
+}
+.account-page > .container {
+  --container-max-width: 55rem;
+}
+.account-page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 1.375rem;
+  margin-bottom: 1.375rem;
+  border-bottom: 1px solid #695541;
+}
+.account-page h1 {
+  font: 900 clamp(2rem, min(9.4vw, 6vw + 0.875rem), 5.25rem)/1
+    var(--zarya-font-display);
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.account-page h2 {
+  font-size: clamp(1.375rem, 1.8vw, 1.75rem);
+}
+.account-page__highlight {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.85rem, 2vw, 1.25rem);
+  padding: var(--account-padding);
+  border: 1px solid var(--account-line);
+  border-inline-start: 3px solid var(--accent);
+  background: #29231c;
+}
+.account-page [role='alert'] {
+  color: #ffc99e;
+  margin-block: 0.6rem;
+}
+
+.account-form {
+  padding: var(--account-padding);
+  background: #211f1c;
+  border: 1px solid var(--account-line);
+  display: grid;
+  gap: 1rem;
+}
+.account-form fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+.account-form .account-form {
+  border: none;
+  padding: 0;
+}
+.account-form label,
+.scenario {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--account-muted);
+  max-width: 32rem;
+}
+.account-form input:not([type='checkbox']),
+.account-page select {
+  padding: 0.72rem 0.85rem;
+  background: #171615;
+  color: var(--zarya-paper);
+  border: 1px solid #736555;
+  font: 600 1rem/1.35 var(--zarya-font-text);
+  width: 100%;
+  min-width: 0;
+}
+.account-form input:focus-visible,
+.account-page select:focus-visible,
+.upload:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.account-form small,
+.account-note {
+  display: block;
+  color: var(--account-muted);
+  font-size: 1rem;
+}
+.account-form label + small {
+  margin-top: -0.6rem;
+}
+.account-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  flex-wrap: wrap;
+}
+.account-link,
+.account-form .upload {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+.account-link:hover,
+.account-form .upload:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.account-link:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.account-note {
+  margin-block: 0.8rem;
+}
+.account-page [role='status'] {
+  color: var(--accent);
+}
+.account-qr {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.account-qr > div {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.account-qr code {
+  display: block;
+  margin-block: 0.6rem;
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.account-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+}
+.account-codes code {
+  color: var(--zarya-paper);
+  user-select: all;
+}
+.account-form .account-danger {
+  background: #ffc99e;
+  border-color: #ffc99e;
+}
+.account-form .account-confirm {
+  display: flex;
+  align-items: center;
+}
+.account-confirm input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+.account-page .account-form .account-actions {
+  border-top: 1px solid var(--account-line);
+  padding-top: 1rem;
+}
+.account-form :is(label, fieldset, div) {
+  min-width: 0;
+}

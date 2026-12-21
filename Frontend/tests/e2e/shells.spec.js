@@ -15,10 +15,18 @@ for (const width of [320, 768, 1024, 1440]) {
 }
 for (const port of [5174, 5175]) {
   test('Закрытая оболочка ' + port, async ({ page }) => {
-    await page.goto('http://127.0.0.1:' + port);
+    await page.route('**/api/auth/session', (route) =>
+      route.fulfill({ status: 403 }),
+    );
+    await page.goto(
+      'http://127.0.0.1:' + port + (port === 5174 ? '/users' : '/comments'),
+    );
     await expect(
-      page.getByRole('heading', { name: 'Доступ пока недоступен' }),
+      page.getByRole('heading', { name: 'Доступ не подтверждён' }),
     ).toBeVisible();
-    await expect(page.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('navigation')).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: 'Проверить снова' }),
+    ).toBeVisible();
   });
 }

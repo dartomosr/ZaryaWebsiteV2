@@ -11,6 +11,7 @@
 /** @typedef {NewsSummaryDto & {
  *   coverAlt?: string,
  *   coverCaption?: string,
+ *   commentsEnabled?: boolean,
  *   bodyMarkdown?: string,
  * }} NewsPublication */
 

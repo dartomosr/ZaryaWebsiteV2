@@ -1,0 +1,110 @@
+/* Keep the visible release in place when earlier sections finish loading. */
+.updates-page[data-detailed='true'] {
+  overflow-anchor: auto;
+}
+.updates-page[data-detailed='true'] .updates-timeline > li {
+  scroll-margin-block-start: 1rem;
+}
+.detailed-update {
+  container-type: inline-size;
+  padding: 1.1rem clamp(0.875rem, 1.6vw, 1.375rem) 1.5rem;
+  background: var(--updates-surface);
+  border: 1px solid var(--zarya-line);
+  overflow-wrap: anywhere;
+}
+[data-scale='release'] .detailed-update {
+  background: #29231c;
+  border-inline-start: 3px solid var(--accent);
+}
+.detailed-update > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6rem, 20%);
+  gap: 1rem;
+}
+.detailed-update h2 {
+  font-size: clamp(1.375rem, 1.8vw, 1.75rem);
+}
+.detailed-update h2 a:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.detailed-update__meta {
+  text-align: end;
+}
+.detailed-update__meta strong {
+  display: block;
+  font: 900 clamp(1.375rem, 1.75vw, 1.75rem) / 1 var(--zarya-font-display);
+  margin-bottom: 0.25rem;
+}
+[data-scale='release'] .detailed-update__meta strong {
+  color: var(--accent);
+}
+.detailed-update time {
+  color: var(--zarya-muted);
+  font-size: 0.875rem;
+}
+.detailed-update__summary {
+  margin-top: 0.5rem;
+  color: var(--zarya-muted);
+  max-inline-size: 73ch;
+}
+.detailed-update__sections {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--zarya-line);
+  color: #e3ddd4;
+  min-block-size: 5rem;
+}
+.detailed-update__sections section + section {
+  margin-top: 1.25rem;
+}
+.detailed-update__sections section > h3 {
+  margin-bottom: 0.5rem;
+  font: 900 1.0625rem/1.15 var(--zarya-font-display);
+  text-transform: uppercase;
+  color: var(--zarya-paper);
+}
+.detailed-update .markdown-content {
+  max-inline-size: 78ch;
+}
+.detailed-update .markdown-content > ul {
+  margin-block: 0;
+  list-style: none;
+  padding: 0;
+}
+.detailed-update .markdown-content > ul > li + li {
+  margin-top: 0.25rem;
+}
+.detailed-update .markdown-content > ul > li,
+.detailed-update .markdown-content > p:only-child {
+  padding-inline-start: 1.1rem;
+  position: relative;
+}
+.detailed-update .markdown-content > ul > li::before,
+.detailed-update .markdown-content > p:only-child::before {
+  content: '';
+  position: absolute;
+  inset: 0.63em auto auto 0.1rem;
+  width: 0.375rem;
+  height: 0.375rem;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+@media (width < 768px) {
+  .updates-page[data-detailed='true'] .updates-timeline > li {
+    scroll-margin-block-start: 3.5rem;
+  }
+}
+@container (width < 30rem) {
+  .detailed-update > header {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
+  .detailed-update__meta {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+}

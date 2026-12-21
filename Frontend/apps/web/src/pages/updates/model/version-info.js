@@ -1,11 +1,19 @@
+// A query can name a whole branch. Only three-part versions define a release or patch.
+const versionPattern = /^v?(\d+\.\d+)(?:\.(\d+)(?:[-+].+)?)?$/i;
+
 /** @param {string | null} version */
 export function versionInfo(version) {
   const label = version?.trim();
-  const match = label?.match(/^v?(\d+\.\d+)\.(\d+)(?:[-+].+)?$/i);
+  const match = label?.match(versionPattern);
   if (!match) {
-    return { branch: label || 'Без версии', type: 'other' };
+    return { branch: label || 'Без версии', type: 'other', number: null };
+  }
+  const number = match[0].toLowerCase().replace(/^v/, '');
+  if (match[2] === undefined) {
+    return { branch: match[1], type: 'other', number };
   }
   return {
+    number,
     branch: match[1],
     type: Number(match[2]) === 0 ? 'release' : 'patch',
   };
@@ -27,10 +35,12 @@ export function buildVersionScale(items) {
       branches.set(branch, index);
     }
   }
-  const marks = versions.map(({ branch, type }, index) => ({
-    branch,
-    type,
-    isBranchMark: branches.get(branch) === index,
-  }));
+  const marks = versions.map(({ branch, type }, index) => {
+    return {
+      branch,
+      type,
+      isBranchMark: branches.get(branch) === index,
+    };
+  });
   return { branches, marks, indexById };
 }

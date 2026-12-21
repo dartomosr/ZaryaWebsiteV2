@@ -9,7 +9,9 @@ import {
 } from 'react-router';
 import { usePressKit } from '../entities/presskit/index.js';
 import { HomePage } from '../pages/home/index.js';
-import { LoginPage, ProfilePage, sessionQuery } from '../pages/login/index.js';
+import { sessionQuery } from '../entities/session/index.js';
+import { LoginPage } from '../pages/login/index.js';
+import { ProfilePage } from '../pages/profile/index.js';
 import { NewsPage } from '../pages/news/index.js';
 import { NotFoundPage } from '../pages/not-found/index.js';
 import { PressKitPage } from '../pages/presskit/index.js';
@@ -21,13 +23,16 @@ import { useScrollbarWidth } from './useScrollbarWidth.js';
 /** @param {import('react').ComponentProps<typeof LoginPage>} props */
 export default function App({ mockAuth }) {
   useScrollbarWidth();
-  const pressKit = usePressKit();
+  const { data: pressKit } = usePressKit();
   const session = useQuery(sessionQuery);
   const { key, pathname, hash } = useLocation();
   const navigationType = useNavigationType();
   const previousLocation = useRef({ pathname, hash });
   const [newsScrollPositions, setNewsScrollPositions] = useState(
     /** @type {Record<string, number>} */ ({}),
+  );
+  const [updatePositions, setUpdatePositions] = useState(
+    /** @type {Record<string, string>} */ ({}),
   );
   const newsScrollPosition =
     navigationType === 'POP' ? newsScrollPositions[key] : undefined;
@@ -54,7 +59,12 @@ export default function App({ mockAuth }) {
       return;
     }
 
-    document.getElementById('content')?.focus({ preventScroll: true });
+    if (
+      navigationType !== 'POP' ||
+      !document.activeElement?.matches('[data-update-id]')
+    ) {
+      document.getElementById('content')?.focus({ preventScroll: true });
+    }
     if (navigationType !== 'POP') {
       window.scrollTo(0, 0);
     }
@@ -91,7 +101,16 @@ export default function App({ mockAuth }) {
           />
           <Route
             path="/updates"
-            element={<UpdatesPage />}
+            element={
+              <UpdatesPage
+                restoreId={
+                  navigationType === 'POP' ? updatePositions[key] : undefined
+                }
+                onOpenUpdate={(id) => {
+                  setUpdatePositions((prev) => ({ ...prev, [key]: id }));
+                }}
+              />
+            }
           />
           <Route
             path="/updates/:id"
@@ -116,7 +135,12 @@ export default function App({ mockAuth }) {
           />
           <Route
             path="/profile"
-            element={<ProfilePage signOut={mockAuth?.logout} />}
+            element={
+              <ProfilePage
+                signOut={mockAuth?.logout}
+                hint={mockAuth?.factorHint}
+              />
+            }
           />
           <Route
             path="*"

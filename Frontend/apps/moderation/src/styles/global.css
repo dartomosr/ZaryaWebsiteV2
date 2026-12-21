@@ -1,22 +1,15 @@
-@import '@zarya/ui/typography.css';
-
-* {
-  box-sizing: border-box;
+.moderation-sections h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 20px;
 }
-:root {
-  color: #f5f2ed;
-  background: #121118;
-  color-scheme: dark;
-  line-height: 1.6;
+.moderation-sections p {
+  color: var(--zarya-muted);
+  margin: 10px 0;
 }
-body {
-  margin: 0;
-  min-width: 320px;
-}
-a {
-  color: #ffc267;
-}
-:focus-visible {
-  outline: 2px solid #ffc267;
-  outline-offset: 4px;
+.moderation-sections h3:not(:first-of-type) {
+  border-top: 1px solid var(--zarya-line);
+  padding-top: 20px;
+  margin-top: 20px;
 }

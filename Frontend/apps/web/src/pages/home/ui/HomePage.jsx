@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import {
   LOAD_ERROR,
   NewsCard,
@@ -12,10 +12,12 @@ import {
 import HomeFaq from './HomeFaq.jsx';
 import { StarAction } from '../../../shared/ui/star-action/index.js';
 import HomeUpdates from './HomeUpdates.jsx';
+import HomePressKit from './HomePressKit.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
 
 export default function HomePage() {
+  usePageMetadata('', gameDescription);
   const { items, loading, error, retry } = useLatestNews();
   const { flag } = projectMedia;
 
@@ -63,12 +65,14 @@ export default function HomePage() {
             Новости
           </h2>
           <div className="news-grid">
-            {items.map((item) => (
-              <NewsCard
-                key={item.id}
-                item={item}
-              />
-            ))}
+            {items.map((item) => {
+              return (
+                <NewsCard
+                  key={item.id}
+                  item={item}
+                />
+              );
+            })}
           </div>
           {loading && (
             <p
@@ -97,30 +101,7 @@ export default function HomePage() {
 
         <HomeUpdates />
         <HomeFaq />
-        <section
-          className="container home-extra home-presskit"
-          aria-labelledby="presskit-title"
-        >
-          <div className="home-presskit__panel">
-            <div>
-              <h2
-                className="home-section-heading"
-                id="presskit-title"
-              >
-                Материалы
-              </h2>
-              <p>
-                Описание игры, логотип и иллюстрации для публикаций о проекте.
-              </p>
-            </div>
-            <Link
-              className="button zarya-button"
-              to="/materials"
-            >
-              Открыть материалы
-            </Link>
-          </div>
-        </section>
+        <HomePressKit />
       </div>
     </main>
   );
