@@ -5,7 +5,10 @@ SET XACT_ABORT ON;
 
 -- Supply an approved catalogue as a JSON array with id, label, iconKey and sortOrder.
 -- The current contract delegates the actual values to the project content team.
-DECLARE @ReactionCatalog nvarchar(max) = N'[]';
+DECLARE @ReactionCatalog nvarchar(max) = N'[
+  {"id":"like","label":"Нравится","iconKey":"like","sortOrder":1},
+  {"id":"dislike","label":"Не нравится","iconKey":"dislike","sortOrder":2}
+]';
 
 IF ISJSON(@ReactionCatalog, ARRAY) <> 1
     THROW 51040, 'The reaction catalogue must be a JSON array.', 1;

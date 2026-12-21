@@ -4,13 +4,17 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
 [ApiController]
-public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvider schemes) : ControllerBase
+public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvider schemes,
+    IServiceProvider services, IConfiguration configuration) : ControllerBase
 {
+    private readonly SqlWebsiteFeatures? sqlFeatures = services.GetService<SqlWebsiteFeatures>();
     [HttpGet("api/auth/csrf")]
     public IActionResult GetCsrf()
     {
@@ -77,10 +81,65 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
 
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/me")]
-    public IActionResult GetMe()
+    public async Task<IActionResult> GetMe(CancellationToken cancellationToken)
     {
         Response.Headers.CacheControl = "no-store";
-        return Ok(SessionSnapshot.ReadProfile(User));
+        var profile = SessionSnapshot.ReadProfile(User);
+        if (profile is null || sqlFeatures is null) return Ok(profile);
+        var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(issuer)) return Ok(profile);
+        try
+        {
+            var userId = await EnsureSqlAccountAsync(profile, issuer, cancellationToken);
+            var displayName = await sqlFeatures.GetDisplayNameAsync(userId, cancellationToken);
+            return Ok(profile with { DisplayName = string.IsNullOrWhiteSpace(displayName) ? profile.DisplayName : displayName });
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
+    [HttpPatch("api/me")]
+    public async Task<IActionResult> UpdateMe([FromBody] DisplayNamePatch request, CancellationToken cancellationToken)
+    {
+        if (!await IsValidRequestAsync())
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        var profile = SessionSnapshot.ReadProfile(User);
+        if (profile is null)
+        {
+            return Unauthorized();
+        }
+        if (sqlFeatures is null)
+        {
+            await ApiErrors.WriteAsync(HttpContext, StatusCodes.Status503ServiceUnavailable);
+            return new EmptyResult();
+        }
+
+        var displayName = request.DisplayName.Trim();
+        var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(issuer))
+        {
+            await ApiErrors.WriteAsync(HttpContext, StatusCodes.Status503ServiceUnavailable);
+            return new EmptyResult();
+        }
+
+        try
+        {
+            var userId = await EnsureSqlAccountAsync(profile, issuer, cancellationToken);
+            await sqlFeatures.SetDisplayNameAsync(userId, displayName, cancellationToken);
+            Response.Headers.CacheControl = "no-store";
+            return Ok(profile with { DisplayName = displayName });
+        }
+        catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
+    }
+
+    private Task<long> EnsureSqlAccountAsync(UserProfile profile, string issuer, CancellationToken cancellationToken)
+    {
+        var role = User.FindAll("zarya_roles").Select(claim => claim.Value)
+            .FirstOrDefault(value => value is "owner" or "admin" or "moderator") ?? "user";
+        return sqlFeatures!.EnsureAccountAsync(issuer, profile.Id, role, profile.DisplayName, cancellationToken);
     }
 
     private async Task<bool> IsValidRequestAsync()
@@ -94,3 +153,6 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return await antiforgery.IsRequestValidAsync(HttpContext);
     }
 }
+
+public sealed record DisplayNamePatch(
+    [property: Required, StringLength(30, MinimumLength = 3)] string DisplayName);

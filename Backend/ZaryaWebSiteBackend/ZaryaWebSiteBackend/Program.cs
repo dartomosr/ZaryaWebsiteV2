@@ -48,6 +48,7 @@ public class Program
             builder.Services.AddDbContext<PublicationDbContext>(options =>
                 options.UseSqlServer(connection, sql => sql.UseCompatibilityLevel(160)));
             builder.Services.AddScoped<SqlPublicationStore>();
+            builder.Services.AddScoped<SqlWebsiteFeatures>();
             builder.Services.AddScoped<IStorageProvider>(services => services.GetRequiredService<SqlPublicationStore>());
             builder.Services.AddScoped<ImageProvider.ImageProvider>();
             builder.Services.AddScoped<IImageProvider, SqlImageProvider>();
