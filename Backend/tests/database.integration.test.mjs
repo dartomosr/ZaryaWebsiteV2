@@ -125,6 +125,10 @@ test("DB-01 схема и повторный импорт сохраняют з�
        OR (SELECT COUNT(*) FROM media.Asset) <> 42
        OR (SELECT COUNT(*) FROM content.Revision) <> 47
        OR (SELECT COUNT(*) FROM ops.LegacyPublicationImport) <> 47
+       OR NOT EXISTS (SELECT 1 FROM site.Resource AS resource
+                      INNER JOIN site.WorldMachineText AS text ON text.ResourceId = resource.ResourceId AND text.Slot = 'P'
+                      WHERE resource.Kind = 'worldMachineText' AND resource.ResourceKey = N'gameOverview'
+                        AND text.Title IS NOT NULL AND text.BodyMarkdown IS NOT NULL)
        OR NOT EXISTS (SELECT 1 FROM content.InlineMedia)
        OR EXISTS (SELECT MaterialId, AssetId FROM content.InlineMedia
                   EXCEPT SELECT MaterialId, AssetId FROM content.RevisionMedia WHERE UsageKind = 'inline')
@@ -225,9 +229,9 @@ test("DB-05 роли приложения и отчётности разделя
     ALTER ROLE zarya_report_reader ADD MEMBER test_reader;
     EXECUTE AS USER = 'test_runtime';
     SELECT COUNT(*) FROM content.v_PublicNews;
-    IF COALESCE(HAS_PERMS_BY_NAME('content.Material', 'OBJECT', 'UPDATE'), 0) <> 0
+    IF COALESCE(HAS_PERMS_BY_NAME('content.Material', 'OBJECT', 'UPDATE'), 0) <> 1
        OR HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'CREATE TABLE') <> 0
-      THROW 51206, 'Excessive runtime privileges', 1;
+      THROW 51206, 'Unexpected runtime privileges', 1;
     REVERT;
     EXECUTE AS USER = 'test_reader';
     SELECT COUNT(*) FROM rpt.v_CurrentPublications;

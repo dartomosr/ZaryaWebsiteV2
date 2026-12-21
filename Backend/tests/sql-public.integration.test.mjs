@@ -221,5 +221,23 @@ describe(
       }
       await json(sql, "/api/updates/MOCK-UPDATE-1", 404);
     });
+
+    test("SQ-06 World Machine text bundle returns its public generation and supports conditional GET", async () => {
+      const response = await request(sql, "/api/world-machine/texts");
+      assert.equal(response.status, 200);
+      const etag = response.headers.get("etag");
+      assert.match(etag ?? "", /^\"[^\"\r\n]+\"$/);
+      assert.equal(response.headers.get("cache-control"), "public, no-cache, must-revalidate");
+      const bundle = await response.json();
+      assert.equal(typeof bundle.contentGeneration, "string");
+      assert.ok(bundle.items.some(item => item.key === "gameOverview" && item.title && item.bodyMarkdown));
+
+      const cached = await fetch(sql + "/api/world-machine/texts", {
+        headers: { "If-None-Match": etag },
+        signal: AbortSignal.timeout(15000),
+      });
+      assert.equal(cached.status, 304);
+      assert.equal(cached.headers.get("etag"), etag);
+    });
   },
 );
