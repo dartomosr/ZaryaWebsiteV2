@@ -1,7 +1,7 @@
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from './api.js';
 
-/** @template {{id:string,editVersion:number}} T
+/** @template {{id:string,editVersion:number,status:string,published:unknown,draft:unknown}} T
  * @template D
  * @param {string} root
  * @param {(item:T)=>T} validate
@@ -106,5 +106,29 @@ export function contentApi(root, validate, serialize) {
     return result;
   }
 
-  return { list, get, save, request, path, detail };
+  /** @param {Awaited<ReturnType<typeof get>>} current */
+  async function publish(current) {
+    const { item, tag } = current;
+    const headers = {
+      'Content-Type': 'application/json',
+      'X-CSRF-Token': await auth.getCsrfToken(),
+      'If-Match': tag,
+    };
+    const response = await request(path(item.id) + '/publish', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ mode: 'now', scheduledAt: null }),
+    });
+    const result = await detail(response, item.id);
+    if (
+      !result.item.published ||
+      result.item.draft ||
+      result.item.status !== 'published' ||
+      result.item.editVersion <= item.editVersion
+    ) {
+      throw new Error('Публикация не подтверждена.');
+    }
+    return result;
+  }
+  return { list, get, save, publish, path };
 }

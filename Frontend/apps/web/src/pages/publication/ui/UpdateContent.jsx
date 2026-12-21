@@ -1,15 +1,17 @@
+import { ArticleGallery, ArticlePhoto } from '@zarya/ui/article';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
 import { PublicationHeader } from './PublicationHeader.jsx';
 /** @param {{item:import('../model/usePublication.js').Publication,backLink:import('react').ReactElement}} props */
 export function UpdateContent({ item, backLink }) {
   return (
-    <>
+    <ArticleGallery>
       <PublicationHeader
         item={item}
         backLink={backLink}
       />
       {item.coverUrl && (
-        <PublicationCover
+        <ArticlePhoto
+          cover
           key={item.coverUrl}
           src={item.coverUrl}
         />
@@ -21,23 +23,10 @@ export function UpdateContent({ item, backLink }) {
             className="publication-page__section"
           >
             <h2>{title}</h2>
-            <MarkdownContent>{markdown}</MarkdownContent>
+            <MarkdownContent articlePhotos>{markdown}</MarkdownContent>
           </section>
         );
       })}
-    </>
-  );
-}
-/** @param {{ src: string }} props */
-function PublicationCover({ src }) {
-  return (
-    <img
-      className="publication-page__cover"
-      src={src}
-      alt=""
-      onError={(event) => {
-        event.currentTarget.hidden = true;
-      }}
-    />
+    </ArticleGallery>
   );
 }

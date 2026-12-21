@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { usePublication } from '../../../shared/usePublication.js';
 import { useDraft } from '../../../shared/useDraft.js';
-import { AuthError, ProfileAccessError } from '@zarya/auth';
+
 import { saveNews, publishNews, getNews } from '../api/news.js';
 import { fields, payload } from './newsDraft.js';
 /** @typedef {import('../NewsPage.jsx').Controls & {initial?:Awaited<ReturnType<typeof import('../api/news.js').getNews>>}} EditorProps */
@@ -20,7 +20,12 @@ function missingFields(form) {
 }
 /** @param {EditorProps} props */
 export function useNewsEditor(props) {
-  const uncertain = useRef(false);
+  const publication = usePublication(
+    getNews,
+    publishNews,
+    (a, b) =>
+      JSON.stringify(payload(fields(a))) === JSON.stringify(payload(fields(b))),
+  );
   const editor = useDraft(props, {
     fields,
     equal: (form, saved) =>
@@ -41,46 +46,8 @@ export function useNewsEditor(props) {
     conflict:
       'Новость изменена в другой вкладке. Скопируйте свои правки и откройте новость заново.',
     publication: {
-      uncertain,
+      ...publication,
       ready: (form) => !missingFields(form).length,
-      async verify(result) {
-        const latest = await getNews(result.item.id);
-        if (latest.tag !== result.tag) {
-          throw new AuthError(412, 'Версия новости изменилась.');
-        }
-        uncertain.current = false;
-      },
-      async publish(result) {
-        try {
-          result = await publishNews(result);
-        } catch (reason) {
-          if (
-            reason instanceof ProfileAccessError ||
-            (reason instanceof AuthError && reason.status < 500)
-          ) {
-            throw reason;
-          }
-          uncertain.current = true;
-          const latest = await getNews(result.item.id);
-          if (latest.tag === result.tag) {
-            uncertain.current = false;
-            throw reason;
-          }
-          if (
-            latest.item.editVersion !== result.item.editVersion + 1 ||
-            !latest.item.published ||
-            latest.item.draft ||
-            JSON.stringify(payload(fields(latest.item))) !==
-              JSON.stringify(payload(fields(result.item)))
-          ) {
-            throw new AuthError(412, 'Версия новости изменилась.');
-          }
-          uncertain.current = false;
-          result = latest;
-        }
-
-        return result;
-      },
     },
   });
   return { ...editor, missing: missingFields(editor.form) };

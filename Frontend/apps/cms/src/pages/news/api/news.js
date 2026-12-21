@@ -1,6 +1,4 @@
 import { contentApi } from '../../../shared/contentApi.js';
-import { AuthError } from '@zarya/auth';
-import { auth } from '../../../shared/api.js';
 
 export const statuses = {
   draft: 'Черновик',
@@ -15,15 +13,14 @@ const {
   list: listNews,
   get: getNews,
   save: saveNews,
-  request,
   path,
-  detail,
+  publish: publishNews,
 } = contentApi(
   'cms/news',
   validate,
   /** @param {Partial<Fields>} draft */ (draft) => draft,
 );
-export { listNews, getNews, saveNews };
+export { listNews, getNews, saveNews, publishNews };
 /** @param {News} item */
 function validate(item) {
   path(item.id);
@@ -82,28 +79,4 @@ function validate(item) {
     throw new Error(invalidDataMessage);
   }
   return item;
-}
-/** @param {Awaited<ReturnType<typeof getNews>>} current */
-export async function publishNews(current) {
-  const { item, tag } = current;
-  const headers = {
-    'Content-Type': 'application/json',
-    'X-CSRF-Token': await auth.getCsrfToken(),
-    'If-Match': tag,
-  };
-  const response = await request(path(item.id) + '/publish', {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({ mode: 'now', scheduledAt: null }),
-  });
-  const result = await detail(response, item.id);
-  if (
-    !result.item.published ||
-    result.item.draft ||
-    result.item.status !== 'published' ||
-    result.item.editVersion <= item.editVersion
-  ) {
-    throw new Error('Публикация не подтверждена.');
-  }
-  return result;
 }

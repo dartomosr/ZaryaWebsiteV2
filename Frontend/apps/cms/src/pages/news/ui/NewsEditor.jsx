@@ -1,6 +1,6 @@
-import { lazy, Suspense, useState, useRef } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { MarkdownEditor, EditorIcon } from '../../../shared/markdown/index.js';
-import { Preview as Cover } from '../../../shared/media/index.js';
+import { PublishButton } from '../../../shared/PublishButton.jsx';
 import { fields } from '../model/newsDraft.js';
 import { statuses } from '../api/news.js';
 import { useNewsEditor } from '../model/useNewsEditor.js';
@@ -20,12 +20,10 @@ export function NewsEditor(props) {
     error,
     item,
   } = useNewsEditor(props);
-  const [confirming, setConfirming] = useState(false);
-  const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
   const site =
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');
-  const action = item?.published ? 'Опубликовать изменения' : 'Опубликовать';
+
   const [preview, setPreview] = useState(false);
   const { title, bodyMarkdown: body } = form;
   const content = (title ? '# ' + title + '\n\n' : '') + body;
@@ -118,17 +116,15 @@ export function NewsEditor(props) {
             >
               Сохранить черновик
             </button>
-            <button
-              className="primary"
-              type="button"
-              disabled={!canPublish}
-              onClick={() => {
-                setConfirming(true);
-                dialog.current?.showModal();
-              }}
-            >
-              {action}
-            </button>
+            <PublishButton
+              kind="news"
+              title={title}
+              published={Boolean(item?.published)}
+              coverId={form.coverMediaId}
+              deny={props.deny}
+              canPublish={canPublish}
+              publish={publish}
+            />
           </div>
         }
       >
@@ -143,49 +139,6 @@ export function NewsEditor(props) {
           />
         </label>
       </MarkdownEditor>
-      <dialog
-        ref={dialog}
-        onClose={() => setConfirming(false)}
-        className="md-dialog news-confirm"
-        aria-labelledby="publication-question"
-      >
-        <h2 id="publication-question">
-          {item?.published
-            ? 'Опубликовать изменения?'
-            : 'Опубликовать новость?'}
-        </h2>
-        {confirming && form.coverMediaId && (
-          <Cover
-            id={form.coverMediaId}
-            deny={props.deny}
-          />
-        )}
-        <strong>{title}</strong>
-        <p>
-          {item?.published
-            ? 'Посетители увидят новую версию. Исходная дата публикации, комментарии и реакции сохранятся.'
-            : 'Новость станет доступна всем посетителям сайта.'}
-        </p>
-        <div>
-          <button
-            type="button"
-            onClick={() => dialog.current?.close()}
-          >
-            Отмена
-          </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={!canPublish}
-            onClick={() => {
-              dialog.current?.close();
-              void publish();
-            }}
-          >
-            {action}
-          </button>
-        </div>
-      </dialog>
       {preview && (
         <Suspense fallback={<p role="status">Загрузка предпросмотра…</p>}>
           <Preview

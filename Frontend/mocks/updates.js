@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 import { publicationResponse } from './publication.js';
 
+import { publicUpdates } from './publication-sync.js';
 import { archive, extendedArchive } from './update-fixtures.js';
 
 /**
@@ -39,7 +40,7 @@ export function updateSamples(baseUrl) {
 
 /** @param {string} id */
 export function commentsEnabled(id) {
-  return id !== 'mock-update-2';
+  return publicUpdates.get(id)?.commentsEnabled ?? id !== 'mock-update-2';
 }
 
 /**
@@ -48,7 +49,18 @@ export function commentsEnabled(id) {
  */
 export function updatesHandlers(baseUrl, scenario = 'default') {
   const updatesUrl = new URL('updates', baseUrl).href;
-  const updates = updateSamples(baseUrl);
+  const samples = updateSamples(baseUrl).map(publishedUpdate);
+  function releases() {
+    /** @type {Map<string,ReturnType<typeof publicUpdate>|ReturnType<typeof publishedUpdate>>} */
+    const items = new Map(samples.map((item) => [item.id, item]));
+    for (const update of publicUpdates.values()) {
+      items.set(update.id, publicUpdate(update, baseUrl));
+    }
+    return [...items.values()].sort(
+      (a, b) =>
+        b.publishedAt.localeCompare(a.publishedAt) || a.id.localeCompare(b.id),
+    );
+  }
   const listHandler = http.get(updatesUrl, async ({ request }) => {
     const params = new URL(request.url).searchParams;
     const page = Number(params.get('page') ?? 1);
@@ -79,7 +91,19 @@ export function updatesHandlers(baseUrl, scenario = 'default') {
       );
     }
 
-    const source = scenario === 'empty' ? [] : updates;
+    const source =
+      scenario === 'empty'
+        ? []
+        : releases().map(
+            ({ id, version, title, summary, coverUrl, publishedAt }) => ({
+              id,
+              version,
+              title,
+              summary,
+              coverUrl,
+              publishedAt,
+            }),
+          );
     const offset = (page - 1) * pageSize;
     return HttpResponse.json({
       items: source.slice(offset, offset + pageSize),
@@ -89,15 +113,20 @@ export function updatesHandlers(baseUrl, scenario = 'default') {
     });
   });
   const detailHandler = http.get(updatesUrl + '/:id', ({ params }) => {
-    const item = updates.find(({ id }) => id === params.id);
-    return publicationResponse(
-      scenario,
-      item && publishedUpdate(item, updates.indexOf(item)),
-    );
+    const item = releases().find(({ id }) => id === params.id);
+    return publicationResponse(scenario, item);
   });
   return [listHandler, detailHandler];
 }
 
+/** @param {import('./cms-store.js').Update} update @param {string} baseUrl */
+export function publicUpdate(update, baseUrl) {
+  const { coverId, ...fields } = update;
+  return {
+    ...fields,
+    coverUrl: coverId ? new URL('images/' + coverId, baseUrl).href : null,
+  };
+}
 /** @param {ReturnType<typeof updateSamples>[number]} item @param {number} index */
 export function publishedUpdate(item, index) {
   return {

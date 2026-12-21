@@ -305,11 +305,11 @@
   color: #ffd697;
 }
 
-.md-news .md-sidebar {
-  max-height: max(340px, calc(100dvh - 220px));
-  grid-template-rows: minmax(0, 1fr) auto;
-}
 @container (min-width:661px) {
+  .md-news .md-sidebar {
+    max-height: max(340px, calc(100dvh - 220px));
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
   .md-news .md-tools {
     display: grid;
     gap: 12px;

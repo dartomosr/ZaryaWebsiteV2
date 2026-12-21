@@ -117,7 +117,7 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
         setError(options.conflict);
       } else if (publication?.uncertain.current) {
         setError(
-          'Не удалось проверить результат публикации. Проверьте соединение и откройте новость заново.',
+          'Не удалось проверить результат публикации. Проверьте соединение и откройте запись заново.',
         );
       } else {
         if (reason instanceof AuthError) {
@@ -125,7 +125,7 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
         } else {
           setError(
             publish
-              ? 'Не удалось опубликовать новость. Проверьте соединение.'
+              ? 'Не удалось опубликовать материал. Проверьте соединение.'
               : 'Не удалось сохранить черновик. Повторите попытку.',
           );
         }

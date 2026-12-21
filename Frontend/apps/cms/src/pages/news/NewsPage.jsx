@@ -2,7 +2,7 @@ import { useDirectory } from '../../shared/useDirectory.js';
 import { getNews } from './api/news.js';
 import { NewsList } from './ui/NewsList.jsx';
 import { NewsEditor } from './ui/NewsEditor.jsx';
-import './news.css';
+
 /** @typedef {{deny:()=>void,unsavedRef:import('react').RefObject<boolean>,created:(id:string)=>void}} Controls */
 /** @param {Controls & {route:string}} props */
 export function NewsPage({ route, ...controls }) {
