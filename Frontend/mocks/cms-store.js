@@ -1,10 +1,10 @@
 /** @typedef {{id:string, editVersion:number, draft:import('./cms-news.js').Draft, images:string[]}} Saved */
-/** @typedef {{id:string,title:string,summary:string,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
-/** @typedef {{article:Article, images:string[],editVersion:number}} Revision */
+/** @typedef {{id:string,title:string,summary:string,commentsEnabled?:boolean,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
+/** @typedef {{article:Article, images:string[],isRestore?:boolean,editVersion:number}} Revision */
 /** @typedef {{id:string,title:string,summary:string,version:string,releaseDate:string|null,sections:Record<string,string>,commentsEnabled:boolean,coverId:string|null,publishedAt:string,editedAt:string|null}} Update */
-/** @typedef {{update:Update,images:string[],editVersion:number}} UpdateRevision */
+/** @typedef {{update:Update,images:string[],isRestore?:boolean,editVersion:number}} UpdateRevision */
 /** @typedef {Revision|UpdateRevision} Publication */
-/** @typedef {{kind:'news'|'update',id:string,editVersion:number,hidden:boolean}} MaterialState */
+/** @typedef {{kind:'news'|'update',id:string,editVersion:number,hidden:boolean,deleted?:boolean,trashed?:boolean,restored?:boolean,fromHistory?:boolean,commentsEnabled?:boolean,snapshot?:Publication}} MaterialState */
 /** @typedef {{schedules:Record<string,Publication>,materials:Record<string,MaterialState>,updateRevisions:UpdateRevision[],updateDrafts:import("./cms-updates.js").Saved[],drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
 
 export function createCmsStore() {
@@ -81,6 +81,10 @@ export function publicationTime(row) {
 
 /** @param {State} state @param {Publication} row */
 export function commitPublication(state, row) {
+  row.isRestore =
+    state.materials[
+      'article' in row ? 'news:' + row.article.id : 'update:' + row.update.id
+    ]?.fromHistory ?? false;
   if ('article' in row) {
     const id = row.article.id;
     state.revisions.unshift(row);

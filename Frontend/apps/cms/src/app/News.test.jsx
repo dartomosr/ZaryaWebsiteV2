@@ -21,6 +21,8 @@ import {
 } from '../pages/news/model/newsDraft.js';
 import { listReferences } from '../shared/media/api/media.js';
 import { auth } from '../shared/api.js';
+import { saveUpdate, publishUpdate } from '../pages/updates/api.js';
+import { Management } from '../shared/Management.jsx';
 import App from './App.jsx';
 
 const root = 'http://localhost:3000/api/cms/news';
@@ -369,5 +371,151 @@ test('потерянный ответ планирования сверяетс�
     await scheduleNews(planned, null);
   } finally {
     spy.mockRestore();
+  }
+});
+
+test.each(['news', 'updates'])(
+  'история, обсуждение, корзина и восстановление %s',
+  async (area) => {
+    const form = {
+      version: '1.0',
+      title: 'Первая',
+      summary: 'Описание',
+      sections: { fixes: 'Текст' },
+    };
+    const first =
+      area === 'news'
+        ? await publishNews(await saveNews(complete))
+        : await publishUpdate(await saveUpdate(form));
+    const url = root.replace('/news', '/' + area) + '/' + first.item.id;
+    const token = await auth.getCsrfToken();
+    let tag = first.tag;
+    /** @param {string} path @param {string} method @param {object} [data] */
+    async function send(path, method, data) {
+      const response = await fetch(url + path, {
+        method,
+        headers: {
+          'X-CSRF-Token': token,
+          'If-Match': tag,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(data),
+      });
+      if (response.ok) {
+        tag = response.headers.get('ETag') ?? tag;
+      }
+      return response;
+    }
+    const list = await (
+      await fetch(url + '/revisions?page=1&pageSize=10')
+    ).json();
+    expect(list.items).toHaveLength(1);
+    const revision = '/revisions/' + list.items[0].id;
+    const initial = await (await fetch(url + revision)).json();
+    expect(initial.content.title).toBe(first.item.published?.title);
+    const publicUrl = url.replace('/cms/', '/');
+    const comments = publicUrl + '/comments';
+    async function inFeed() {
+      const page = await (
+        await fetch(
+          publicUrl.slice(0, publicUrl.lastIndexOf('/')) +
+            '?page=1&pageSize=50',
+        )
+      ).json();
+      return (page.items ?? page).some(
+        /** @param {{id:string}} item */ (item) => item.id === first.item.id,
+      );
+    }
+    function post() {
+      return fetch(comments, {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': token, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: 'Проверка обсуждения',
+          rootId: null,
+          replyToCommentId: null,
+        }),
+      });
+    }
+    expect(await inFeed()).toBe(true);
+    expect((await post()).status).toBe(201);
+
+    const closed = await (
+      await send('/comments-settings', 'PATCH', { enabled: false })
+    ).json();
+    expect(closed.commentsEnabled).toBe(false);
+    expect((await (await fetch(publicUrl)).json()).commentsEnabled).toBe(false);
+    expect((await post()).status).toBe(403);
+    expect((await (await fetch(comments)).json()).items).toHaveLength(1);
+
+    const draft = await (await send(revision + '/restore', 'POST')).json();
+    expect(draft.draft.title).toBe(initial.content.title);
+    expect(draft.status).toBe('published');
+    expect((await (await send('', 'DELETE')).json()).status).toBe('trashed');
+    expect(await inFeed()).toBe(false);
+    expect((await fetch(publicUrl)).status).toBe(404);
+    expect((await fetch(comments)).status).toBe(404);
+    const bin = await (
+      await fetch(
+        url.slice(0, url.lastIndexOf('/')) +
+          '?status=trashed&page=1&pageSize=50',
+      )
+    ).json();
+    expect(bin.items).toContainEqual(
+      expect.objectContaining({ id: first.item.id }),
+    );
+    const restored = await (await send('/restore', 'POST')).json();
+    expect((await fetch(publicUrl)).status).toBe(404);
+    expect(restored.status).toBe('draft');
+    expect(restored.commentsEnabled).toBe(false);
+    expect(
+      (await send('/permanent-delete', 'POST', { confirm: true })).status,
+    ).toBe(409);
+    expect((await send('', 'DELETE')).status).toBe(200);
+    expect(
+      (await send('/permanent-delete', 'POST', { confirm: false })).status,
+    ).toBe(400);
+    expect(
+      (await send('/permanent-delete', 'POST', { confirm: true })).status,
+    ).toBe(204);
+    expect((await fetch(url)).status).toBe(404);
+    expect((await fetch(url + revision)).status).toBe(404);
+  },
+);
+
+test('сравнение двух редакций и возврат старого текста только в черновик', async () => {
+  const first = await publishNews(await saveNews(complete));
+  const current = await publishNews(
+    await saveNews({ ...complete, title: 'Новая редакция' }, first),
+  );
+  const refresh = vi.fn();
+  render(
+    <Management
+      area="news"
+      item={current.item}
+      refresh={refresh}
+      deny={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByText('Управление и история'));
+  fireEvent.click(screen.getByText('История редакций'));
+  const [left, right] = await screen.findAllByRole('combobox');
+  fireEvent.change(left, { target: { value: String(first.item.editVersion) } });
+  await screen.findByText(complete.title);
+  fireEvent.change(right, {
+    target: { value: String(current.item.editVersion) },
+  });
+  expect(
+    (await screen.findByText('Новая редакция')).closest('section')?.className,
+  ).toBe('changed');
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+  try {
+    fireEvent.click(screen.getByText('Восстановить первую выбранную редакцию'));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    const { item } = await getNews(first.item.id);
+    expect(item.draft?.title).toBe(complete.title);
+    expect(item.published?.title).toBe('Новая редакция');
+  } finally {
+    confirm.mockRestore();
   }
 });

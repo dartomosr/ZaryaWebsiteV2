@@ -66,6 +66,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
   /** @param {State} state @param {string} id */
   function record(state, id) {
     const material = state.materials['update:' + id];
+    if (material?.deleted) {
+      return null;
+    }
     const saved = state.updateDrafts.find((row) => row.id === id);
     const revision = state.updateRevisions.find((row) => row.update.id === id);
     const source = revision
@@ -77,7 +80,10 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     const scheduled = state.schedules['update:' + id];
     let status = source ? 'published' : 'draft';
     if (material?.hidden) {
-      status = 'unpublished';
+      status = material.restored ? 'draft' : 'unpublished';
+      if (material.trashed) {
+        status = 'trashed';
+      }
     }
     if (scheduled) {
       status = 'scheduled';
@@ -86,14 +92,21 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       id,
       status,
       draft: saved?.draft ?? null,
-      published: source,
+      published: source
+        ? {
+            ...source,
+            commentsEnabled:
+              material?.commentsEnabled ?? source.commentsEnabled,
+          }
+        : null,
       scheduledAt: scheduled ? publicationTime(scheduled) : null,
       editVersion: Math.max(
         saved?.editVersion ?? 0,
         material?.editVersion ?? 0,
         revision?.editVersion ?? 1,
       ),
-      commentsEnabled: source?.commentsEnabled ?? true,
+      commentsEnabled:
+        material?.commentsEnabled ?? source?.commentsEnabled ?? true,
     };
   }
   /** @param {ReturnType<typeof record>} item @param {number} [status] */
@@ -134,6 +147,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       }
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия записи изменилась.');
+      }
+      if (current?.status === 'trashed') {
+        return fail(409, 'Сначала восстановите материал.');
       }
       if (current?.status === 'scheduled') {
         return fail(409, 'Сначала отмените расписание.');
@@ -227,7 +243,23 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
     return response;
   }
   return [
-    ...stateHandlers(target, 'update', access, denied, record, detail),
+    ...stateHandlers(target, 'update', access, denied, record, detail, (id) => {
+      const a = published.get(id);
+      if (!a) {
+        return;
+      }
+      const { coverUrl, ...fields } = a;
+      const coverId = coverUrl?.split('/').pop() ?? null;
+      return {
+        update: {
+          ...fields,
+          sections: /** @type {Record<string,string>} */ (fields.sections),
+          coverId,
+        },
+        images: coverId ? [coverId] : [],
+        editVersion: 1,
+      };
+    }),
     http.get(root, ({ request }) => {
       const error = denied(request);
       if (error) {
@@ -246,7 +278,11 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
         ]);
         const rows = [...keys]
           .map((id) => record(state, id))
-          .filter((item) => status === 'all' || item?.status === status);
+          .filter((item) =>
+            status === 'all'
+              ? item && item.status !== 'trashed'
+              : item?.status === status,
+          );
         const end = page * pageSize;
         const items = rows.slice(end - pageSize, end);
         const version = [

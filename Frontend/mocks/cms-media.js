@@ -131,11 +131,15 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
     }
     const items = [...state.uploads, ...original].map((item) => ({
       ...item,
-      references: item.references.map((ref) =>
-        replaced.has(ref.kind + ':' + ref.resourceId)
-          ? { ...ref, scope: 'revision' }
-          : ref,
-      ),
+      references: item.references
+        .filter(
+          (ref) => !state.materials[ref.kind + ':' + ref.resourceId]?.deleted,
+        )
+        .map((ref) =>
+          replaced.has(ref.kind + ':' + ref.resourceId)
+            ? { ...ref, scope: 'revision' }
+            : ref,
+        ),
     }));
     const seen = new Set(hidden);
     for (const row of revisions) {

@@ -90,3 +90,49 @@
     grid-column: 2;
   }
 }
+
+.management {
+  padding: 10px;
+  color: var(--zarya-muted);
+}
+.management summary {
+  cursor: pointer;
+  width: fit-content;
+}
+.management fieldset {
+  margin: 12px 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.management button {
+  margin: 4px;
+  padding: 8px 12px;
+}
+.revision-select,
+.revision-fields section > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 16px;
+}
+.revision-select select {
+  display: block;
+  width: 100%;
+  margin-block: 8px;
+  padding: 8px;
+}
+.revision-fields section {
+  padding: 12px;
+  border-left: 3px solid var(--zarya-line);
+  margin-block: 12px;
+}
+.revision-fields .changed {
+  border-color: var(--zarya-amber);
+  background: #372d23;
+}
+.revision-fields pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font: inherit;
+  color: var(--zarya-paper);
+}

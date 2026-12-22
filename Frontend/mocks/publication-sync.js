@@ -1,6 +1,6 @@
 import { publicationTime } from './cms-store.js';
 import { newsArticles } from './news-fixtures.js';
-/** @typedef {import('./cms-store.js').Publication | {kind:'news'|'update',id:string,editVersion:number,images:string[]}} Revision */
+/** @typedef {import('./cms-store.js').Publication | {deleted?:boolean,kind:'news'|'update',id:string,editVersion:number,images:string[]}} Revision */
 /** @typedef {ReturnType<typeof import('./cms-store.js').createCmsStore>} Store */
 
 /** @type {import('./cms-store.js').Article[]} */
@@ -62,6 +62,11 @@ export function isHidden(kind, id) {
   return Boolean(row && 'kind' in row);
 }
 
+/** @param {string} kind @param {string} id */
+export function isDeleted(kind, id) {
+  const row = latest.get(kind + ':' + id);
+  return Boolean(row && 'kind' in row && row.deleted);
+}
 const endpoint = '/__zarya/publications';
 /** @param {(kind:'updates'|'news')=>void} refresh */
 export async function watchPublications(refresh) {
@@ -99,7 +104,8 @@ export async function deliverPublications(access, id) {
   /** @type {Revision[]} */
   const hidden = Object.values(state.materials)
     .filter((item) => item.hidden)
-    .map(({ kind, id, editVersion }) => ({
+    .map(({ kind, id, editVersion, deleted }) => ({
+      deleted,
       kind,
       id,
       editVersion,
@@ -108,6 +114,9 @@ export async function deliverPublications(access, id) {
   for (const row of [
     ...Object.values(state.schedules),
     ...hidden,
+    ...Object.values(state.materials).flatMap((row) =>
+      row.snapshot ? [row.snapshot] : [],
+    ),
     ...state.revisions,
     ...state.updateRevisions,
   ]) {

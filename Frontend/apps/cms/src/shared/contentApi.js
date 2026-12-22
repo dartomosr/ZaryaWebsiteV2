@@ -1,6 +1,41 @@
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from './api.js';
 
+/** @type {Record<string, string>} */
+const errorMessages = {
+  sql_storage_required: 'Хранилище новостей не настроено на сервере.',
+  content_too_long: 'Текст новости превышает допустимую длину.',
+  cover_media_not_found: 'Обложка не найдена в медиатеке. Выберите её заново.',
+  news_not_found: 'Новость не найдена. Обновите страницу и повторите попытку.',
+  edit_version_stale: 'Новость изменилась в другой вкладке. Обновите страницу.',
+  news_trashed:
+    'Новость находится в корзине. Восстановите её перед сохранением.',
+  draft_incomplete:
+    'Заполните заголовок, анонс и текст новости перед публикацией.',
+  database_operation_failed:
+    'Серверу не удалось сохранить новость. Попробуйте позже.',
+};
+/** @param {string} endpoint @param {RequestInit} options @param {number} [status] */
+export async function request(endpoint, options, status = 200) {
+  const response = await fetch(new URL(endpoint, apiBaseUrl()), {
+    ...options,
+    cache: 'no-store',
+    credentials: 'include',
+    redirect: 'error',
+  });
+  if (response.status !== status) {
+    const error = await response.json().catch(() => null);
+    const code = typeof error?.code === 'string' ? error.code : null;
+    throw new AuthError(
+      response.status,
+      typeof error?.message === 'string'
+        ? error.message
+        : (code && errorMessages[code]) ||
+            (code ? `Ошибка API: ${code}.` : 'Не удалось выполнить запрос.'),
+    );
+  }
+  return response;
+}
 /** @template {{id:string,editVersion:number,status:string,scheduledAt:string|null,published:unknown,draft:unknown}} T
  * @template D
  * @param {string} root
@@ -8,23 +43,6 @@ import { apiBaseUrl, auth } from './api.js';
  * @param {(draft:D)=>object} serialize
  */
 export function contentApi(root, validate, serialize) {
-  /** @type {Record<string, string>} */
-  const errorMessages = {
-    sql_storage_required: 'Хранилище новостей не настроено на сервере.',
-    content_too_long: 'Текст новости превышает допустимую длину.',
-    cover_media_not_found:
-      'Обложка не найдена в медиатеке. Выберите её заново.',
-    news_not_found:
-      'Новость не найдена. Обновите страницу и повторите попытку.',
-    edit_version_stale:
-      'Новость изменилась в другой вкладке. Обновите страницу.',
-    news_trashed:
-      'Новость находится в корзине. Восстановите её перед сохранением.',
-    draft_incomplete:
-      'Заполните заголовок, анонс и текст новости перед публикацией.',
-    database_operation_failed:
-      'Серверу не удалось сохранить новость. Попробуйте позже.',
-  };
   /** @typedef {{items:T[],page:number,pageSize:number,nextPage:number|null}} Page */
   /** @param {string} id */
   function path(id) {
@@ -38,27 +56,6 @@ export function contentApi(root, validate, serialize) {
       throw new Error('Некорректный адрес записи.');
     }
     return root + '/' + encodeURIComponent(id);
-  }
-  /** @param {string} endpoint @param {RequestInit} options @param {number} [status] */
-  async function request(endpoint, options, status = 200) {
-    const response = await fetch(new URL(endpoint, apiBaseUrl()), {
-      ...options,
-      cache: 'no-store',
-      credentials: 'include',
-      redirect: 'error',
-    });
-    if (response.status !== status) {
-      const error = await response.json().catch(() => null);
-      const code = typeof error?.code === 'string' ? error.code : null;
-      throw new AuthError(
-        response.status,
-        typeof error?.message === 'string'
-          ? error.message
-          : (code && errorMessages[code]) ||
-              (code ? `Ошибка API: ${code}.` : 'Не удалось выполнить запрос.'),
-      );
-    }
-    return response;
   }
   /** @param {string} query @param {AbortSignal} signal */
   async function list(query, signal) {

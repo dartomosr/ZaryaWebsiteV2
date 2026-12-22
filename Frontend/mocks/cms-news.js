@@ -48,6 +48,9 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
   /** @param {State} state @param {string} id */
   function record(state, id) {
     const material = state.materials['news:' + id];
+    if (material?.deleted) {
+      return null;
+    }
     const saved = state.drafts.find((row) => row.id === id);
     const revision = state.revisions.find((row) => row.article.id === id);
     const source = revision?.article ?? published.get(id);
@@ -58,7 +61,10 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
         ...content,
         coverUrl: coverId ? new URL('images/' + coverId, baseUrl).href : null,
         editedAt: revision?.article.editedAt ?? null,
-        commentsEnabled: true,
+        commentsEnabled:
+          material?.commentsEnabled ??
+          revision?.article.commentsEnabled ??
+          true,
       };
     }
     if (!saved && !article) {
@@ -67,7 +73,10 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     const scheduled = state.schedules['news:' + id];
     let status = article ? 'published' : 'draft';
     if (material?.hidden) {
-      status = 'unpublished';
+      status = material.restored ? 'draft' : 'unpublished';
+      if (material.trashed) {
+        status = 'trashed';
+      }
     }
     if (scheduled) {
       status = 'scheduled';
@@ -83,7 +92,8 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
         material?.editVersion ?? 0,
         revision?.editVersion ?? 1,
       ),
-      commentsEnabled: true,
+      commentsEnabled:
+        material?.commentsEnabled ?? revision?.article.commentsEnabled ?? true,
     };
   }
   /** @param {ReturnType<typeof record>} item @param {number} [status] */
@@ -127,6 +137,9 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
       }
       if (current && tag !== JSON.stringify(String(current.editVersion))) {
         return fail(412, 'Версия новости изменилась.');
+      }
+      if (current?.status === 'trashed') {
+        return fail(409, 'Сначала восстановите материал.');
       }
       if (current?.status === 'scheduled') {
         return fail(409, 'Сначала отмените расписание.');
@@ -181,6 +194,7 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
           coverId: coverMediaId ?? null,
           ...(coverMediaId && coverAlt && { coverAlt }),
           ...(coverMediaId && coverCaption && { coverCaption }),
+          commentsEnabled: current.commentsEnabled,
           publishedAt: current.published?.publishedAt ?? now,
           editedAt: current.published ? now : null,
         };
@@ -213,7 +227,17 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
     return response;
   }
   return [
-    ...stateHandlers(target, 'news', access, denied, record, detail),
+    ...stateHandlers(target, 'news', access, denied, record, detail, (id) => {
+      const a = published.get(id);
+      if (!a) {
+        return;
+      }
+      return {
+        article: { ...a, coverId: a.coverId ?? null, editedAt: null },
+        images: images({ ...a, coverMediaId: a.coverId }, baseUrl) ?? [],
+        editVersion: 1,
+      };
+    }),
     http.get(root, ({ request }) => {
       const error = denied(request);
       if (error) {
@@ -232,7 +256,11 @@ export function cmsNewsHandlers(baseUrl, access, denied, media) {
         ]);
         const items = [...keys]
           .map((id) => record(state, id))
-          .filter((item) => status === 'all' || item?.status === status);
+          .filter((item) =>
+            status === 'all'
+              ? item && item.status !== 'trashed'
+              : item?.status === status,
+          );
         const end = page * pageSize;
         return ok({
           items: items.slice(end - pageSize, end),

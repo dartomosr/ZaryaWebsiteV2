@@ -193,7 +193,12 @@ export function discussionHandlers(baseUrl) {
         if (!available(params.id)) {
           return failure(404);
         }
-        if (materialType === 'update' && !commentsEnabled(String(params.id))) {
+        if (
+          materialType === 'update'
+            ? !commentsEnabled(String(params.id))
+            : newsArticles.find((row) => row.id === params.id)
+                ?.commentsEnabled === false
+        ) {
           return HttpResponse.json(
             { code: 'COMMENTING_DISABLED', message: 'Комментарии отключены.' },
             { status: 403, headers },
