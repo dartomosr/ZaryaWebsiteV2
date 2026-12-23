@@ -1,3 +1,4 @@
+// Модуль sql-public.integration.test.mjs — автоматические проверки.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -22,6 +23,9 @@ const children = [];
 let legacy;
 let sql;
 
+// start — подготавливает окружение и запускает обработку.
+// Вход: connection — подключение к SQL Server.
+// Результат: Promise — значение для вызывающего кода.
 async function start(connection) {
   const child = spawn("dotnet", [assembly, "--urls", "http://127.0.0.1:0"], {
     cwd: fileURLToPath(project),
@@ -65,10 +69,16 @@ async function start(connection) {
   });
 }
 
+// request — запрашивает ресурс по указанному пути.
+// Вход: origin — Origin; path — путь к ресурсу.
+// Результат: значение для вызывающего кода.
 function request(origin, path) {
   return fetch(origin + path, { signal: AbortSignal.timeout(15000) });
 }
 
+// json — проверяет HTTP-ответ и разбирает JSON.
+// Вход: origin — Origin; path — путь к ресурсу; status — состояние или код ответа.
+// Результат: Promise — значение для вызывающего кода.
 async function json(origin, path, status = 200) {
   const response = await request(origin, path);
   assert.equal(response.status, status, path);
@@ -76,6 +86,9 @@ async function json(origin, path, status = 200) {
   return response.json();
 }
 
+// normalizedCard — приводит ссылку на обложку к сопоставимому пути.
+// Вход: card — карточку; useFallback — Use Fallback.
+// Результат: значение для вызывающего кода.
 function normalizedCard(card, useFallback = false) {
   const coverUrl = card.coverUrl
     ? new URL(card.coverUrl, "http://127.0.0.1").pathname
@@ -176,14 +189,21 @@ describe(
       }
     });
 
-    test("SQ-04 all 42 public images retain bytes and content type", async () => {
+    test("SQ-04 42 published images match and two unlinked assets stay private", async () => {
       const images = await readdir(new URL("Images/", storage));
-      assert.equal(images.length, 42);
+      assert.equal(images.length, 44);
+      const unlinked = new Set(["4dd04034934c4bc0a5d36233b85baf65", "f904d045a20a4632ae9e66be0368f832"]);
+      let published = 0;
       for (const file of images) {
         const id = basename(file, extname(file));
         const path = "/api/images/" + encodeURIComponent(id);
         const actual = await request(sql, path);
         const expected = await request(legacy, path);
+        if (unlinked.delete(id)) {
+          assert.equal(actual.status, 404, id);
+          continue;
+        }
+        published++;
         assert.equal(actual.status, 200, id);
         assert.equal(expected.status, 200, id);
         assert.equal(
@@ -195,6 +215,8 @@ describe(
           Buffer.from(await expected.arrayBuffer()),
         );
       }
+      assert.equal(published, 42);
+      assert.equal(unlinked.size, 0);
     });
 
     test("SQ-05 invalid parameters and missing resources retain the error contract", async () => {

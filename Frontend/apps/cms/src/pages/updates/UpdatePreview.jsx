@@ -1,3 +1,4 @@
+// Модуль UpdatePreview.jsx — операции раздела updates.
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -16,6 +17,9 @@ import '@zarya/ui/article-background.css';
 import '@zarya/ui/article.css';
 import '../../shared/markdown/preview.css';
 
+// Cover — отображает обложку.
+// Вход: id — ключ записи; deny.
+// Результат: разметка React для Cover.
 /** @param {{id:string,deny:()=>void}} props */
 function Cover({ id, deny }) {
   const { data, error, retry } = useDirectory(loadPhoto, id, deny);
@@ -40,6 +44,9 @@ function Cover({ id, deny }) {
   );
 }
 
+// UpdatePreview — отображает предпросмотр выпуска.
+// Вход: form; deny; close — закрытие формы.
+// Результат: разметка React для UpdatePreview.
 /** @param {{form:import('./model.js').Update,deny:()=>void,close:()=>void}} props */
 export function UpdatePreview({ form, deny, close }) {
   const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));

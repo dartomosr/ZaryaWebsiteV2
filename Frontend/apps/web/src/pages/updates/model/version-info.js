@@ -1,6 +1,10 @@
+// Модуль version-info.js — операции раздела model.
 // A query can name a whole branch. Only three-part versions define a release or patch.
 const versionPattern = /^v?(\d+\.\d+)(?:\.(\d+)(?:[-+].+)?)?$/i;
 
+// versionInfo — извлекает сведения о версии.
+// Вход: version — номер версии.
+// Результат: объект с полями number, branch, type.
 /** @param {string | null} version */
 export function versionInfo(version) {
   const label = version?.trim();
@@ -19,6 +23,9 @@ export function versionInfo(version) {
   };
 }
 
+// buildVersionScale — формирует версию записи Scale.
+// Вход: items — набор записей.
+// Результат: объект с полями branches, marks, indexById.
 /** @param {import('../../../entities/update/index.js').UpdateListItem[]} items */
 export function buildVersionScale(items) {
   /** @type {Map<string,number>} */

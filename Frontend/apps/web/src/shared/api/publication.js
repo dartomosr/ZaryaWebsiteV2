@@ -1,3 +1,4 @@
+// Модуль publication.js — операции раздела api.
 import { apiBaseUrl } from '../config/index.js';
 
 export const LOAD_ERROR =
@@ -11,6 +12,9 @@ export const publicationDate = new Intl.DateTimeFormat('ru-RU', {
   timeZone: 'UTC',
 });
 
+// isRecord — проверяет условие запись для клиента.
+// Вход: value — проверяемое значение.
+// Результат: результат операции isRecord.
 /**
  * @param {unknown} value
  * @returns {value is Record<string, unknown>}
@@ -19,6 +23,9 @@ export function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// isText — проверяет условие Text.
+// Вход: value — проверяемое значение.
+// Результат: результат операции isText.
 /**
  * @param {unknown} value
  * @returns {value is string}
@@ -27,6 +34,9 @@ export function isText(value) {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+// isPublicationDate — проверяет условие публикацию Date.
+// Вход: value — проверяемое значение; allowDateOnly — Allow Date Only.
+// Результат: результат операции isPublicationDate.
 /**
  * @param {unknown} value
  * @param {boolean} [allowDateOnly]
@@ -45,6 +55,9 @@ export function isPublicationDate(value, allowDateOnly = false) {
   return DATE_TIME_PATTERN.test(value) && Number.isFinite(Date.parse(value));
 }
 
+// readCoverUrl — считывает ссылку на обложку.
+// Вход: value — проверяемое значение; url — адрес ресурса.
+// Результат: результат операции readCoverUrl.
 /**
  * @param {unknown} value
  * @param {URL} url
@@ -60,6 +73,9 @@ export function readCoverUrl(value, url) {
   return cover.href;
 }
 
+// readPublicationCard — считывает публикацию карточку.
+// Вход: value — проверяемое значение; url — адрес ресурса; { allowMissingCover} — поля параметров компонента или запроса.
+// Результат: объект с полями id, title, summary, publishedAt, coverUrl.
 /**
  * @param {unknown} value
  * @param {URL} url
@@ -102,6 +118,9 @@ export function readPublicationCard(
   };
 }
 
+// publicationUrl — формирует адрес материала.
+// Вход: collection — Collection; id — ключ искомого объекта.
+// Результат: результат операции publicationUrl.
 /**
  * @param {'news' | 'updates'} collection
  * @param {string} id
@@ -113,6 +132,9 @@ export function publicationUrl(collection, id) {
   return new URL(collection + '/' + encodeURIComponent(id), apiBaseUrl());
 }
 
+// fetchPublicationJson — запрашивает публикацию Json.
+// Вход: url — адрес ресурса; signal — сигнал отмены загрузки.
+// Результат: результат операции fetchPublicationJson.
 /**
  * @param {URL} url
  * @param {AbortSignal} [signal]
@@ -121,6 +143,9 @@ export function fetchPublicationJson(url, signal) {
   return fetch(url, { signal, headers: { Accept: 'application/json' } });
 }
 
+// readPublicationJson — считывает публикацию Json.
+// Вход: response — полученный ответ.
+// Результат: Promise — результат операции readPublicationJson.
 /**
  * @param {Response} response
  * @returns {Promise<unknown>}
@@ -134,6 +159,9 @@ export async function readPublicationJson(response) {
   return response.json();
 }
 
+// uniquePublications — устраняет повторные записи по идентификатору.
+// Вход: items — набор записей.
+// Результат: результат операции uniquePublications.
 /** @template {{ id: string }} T @param {T[]} items */
 export function uniquePublications(items) {
   const seenIds = new Set();

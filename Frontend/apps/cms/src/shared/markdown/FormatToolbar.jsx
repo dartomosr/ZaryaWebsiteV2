@@ -1,3 +1,4 @@
+// Модуль FormatToolbar.jsx — операции раздела markdown.
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { prefixLines, surround } from './commands.js';
@@ -72,6 +73,9 @@ const tools = [
   ],
 ];
 
+// FormatToolbar — отображает панель форматирования.
+// Вход: view; keyboard; close — закрытие формы.
+// Результат: разметка React для FormatToolbar.
 /** @param {{view:View,keyboard:boolean,close:()=>void}} props */
 export function FormatToolbar({ view, keyboard, close }) {
   const ref = useRef(/** @type {HTMLDivElement|null} */ (null));

@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Модуль AccountRecoveryController.cs — восстановление доступа к профилю.
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -9,6 +10,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс AccountRecoveryController — восстановление доступа к профилю.
+// Зависимости: antiforgery — проверка защитного токена; keycloak — управление внешними аккаунтами; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 public sealed class AccountRecoveryController(IAntiforgery antiforgery, KeycloakAdminClient keycloak,
     IServiceProvider services, IConfiguration configuration) : ControllerBase
@@ -17,6 +20,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
     private readonly AccountSecondFactorStore? factors = services.GetService<AccountSecondFactorStore>();
     private readonly KeycloakPasswordVerifier verifier = new(services.GetRequiredService<IHttpClientFactory>(), configuration);
 
+    // CompletePasswordRecovery — завершает восстановление пароля (POST api/auth/password-recovery/complete).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/password-recovery/complete")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> CompletePasswordRecovery([FromBody] PasswordResetRequest request, CancellationToken cancellationToken)
@@ -38,6 +44,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // CompleteAssistedRecovery — завершает восстановление с помощью администратора.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/assisted-recovery/complete")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> CompleteAssistedRecovery([FromBody] TokenRequest request, CancellationToken cancellationToken)
@@ -66,6 +75,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // RequestOwnerRecovery — принимает заявку на восстановление доступа владельца.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/owner/emergency-recovery/request")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> RequestOwnerRecovery([FromBody] EmergencyStartRequest request, CancellationToken cancellationToken)
@@ -94,6 +106,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // CompleteOwnerRecovery — завершает восстановление учётной записи владельца.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/owner/emergency-recovery/complete")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> CompleteOwnerRecovery([FromBody] EmergencyCompleteRequest request, CancellationToken cancellationToken)
@@ -123,6 +138,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // RotateOwnerKey — выпускает новый аварийный ключ владельца.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/auth/owner/emergency-key/rotate")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -156,6 +174,9 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // SignInRestrictedOwner — открывает ограниченный сеанс восстановления владельца.
+    // Вход: user — данные пользователя.
+    // Результат: задача без возвращаемого значения.
     private async Task SignInRestrictedOwner(KeycloakAdminClient.KeycloakDirectoryUser user)
     {
         var claims = new List<Claim>
@@ -169,18 +190,37 @@ public sealed class AccountRecoveryController(IAntiforgery antiforgery, Keycloak
             new AuthenticationProperties { IsPersistent = false, ExpiresUtc = DateTimeOffset.UtcNow.AddMinutes(15) });
     }
 
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // ValidCsrf — проверяет маркер защиты формы.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> ValidCsrf() =>
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
+    // ValidPassword — проверяет соблюдение правил пароля.
+    // Вход: value — проверяемое значение.
+    // Результат: true при выполнении условия, иначе false.
     private static bool ValidPassword(string value) => value.Length is >= 8 and <= 128 && value.Any(char.IsLetter) && value.Any(char.IsDigit);
 
+    // Запись PasswordResetRequest — поля запроса (AccountRecovery).
+    // Поля: Token, NewPassword.
     public sealed record PasswordResetRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token,
         [param: Required, StringLength(128, MinimumLength = 8)] string NewPassword);
+    // Запись TokenRequest — поля запроса (AccountRecovery).
+    // Поля: Token.
     public sealed record TokenRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token);
+    // Запись EmergencyStartRequest — поля запроса (AccountRecovery).
+    // Поля: Email.
     public sealed record EmergencyStartRequest([param: Required, EmailAddress, StringLength(320)] string Email);
+    // Запись EmergencyCompleteRequest — поля запроса (AccountRecovery).
+    // Поля: Token, Password, EmergencyKey.
     public sealed record EmergencyCompleteRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token,
         [param: Required] string Password, [param: Required, StringLength(256, MinimumLength = 1)] string EmergencyKey);
+    // Запись EmergencyKeyRotateRequest — поля запроса (AccountRecovery).
+    // Поля: Password, TotpCode.
     public sealed record EmergencyKeyRotateRequest([param: Required] string Password,
         [param: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
 }

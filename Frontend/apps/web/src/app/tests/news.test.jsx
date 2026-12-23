@@ -1,3 +1,4 @@
+// Модуль news.test.jsx — автоматические проверки.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';

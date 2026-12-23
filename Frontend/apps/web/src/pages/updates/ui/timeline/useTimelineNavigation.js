@@ -1,6 +1,10 @@
+// Модуль useTimelineNavigation.js — операции раздела timeline.
 import { useLayoutEffect, useRef } from 'react';
 import { scrollBehavior } from './useTimelineReading.js';
 
+// railDestination — рассчитывает целевую позицию шкалы.
+// Вход: key — ключ поиска; tick — Tick; rail — Rail.
+// Результат: результат операции railDestination.
 /** @param {string} key @param {HTMLElement} tick @param {HTMLElement} rail */
 export function railDestination(key, tick, rail) {
   switch (key) {
@@ -17,6 +21,9 @@ export function railDestination(key, tick, rail) {
   }
 }
 
+// useTimelineNavigation — управляет состоянием Timeline Navigation.
+// Вход: list; indexById; detailed; restoreId; stopPointer; finishPreview.
+// Результат: объект с полями navigateRail, jump.
 /**
  * @param {{
  *   list:import('react').RefObject<HTMLOListElement|null>,
@@ -47,6 +54,9 @@ export function useTimelineNavigation({
       });
     }
   }, [restoreId, indexById, detailed, list]);
+  // navigateRail — перемещает фокус вдоль шкалы выпусков.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').KeyboardEvent<HTMLDivElement>} event */
   function navigateRail(event) {
     const tick = event.target;
@@ -65,6 +75,9 @@ export function useTimelineNavigation({
     }
   }
 
+  // jump — переходит к выбранной позиции.
+  // Вход: id — ключ искомого объекта.
+  // Результат: без возвращаемого значения.
   /** @param {string} id */
   function jump(id) {
     const entry = list.current?.children[indexById.get(id) ?? -1];

@@ -1,3 +1,4 @@
+// Модуль NewsCardView.jsx — операции раздела src.
 import './news-card.css';
 const coverPalettes = [
   { glow: '#7868b566', depth: '#25284e', shadow: '#141322' },
@@ -6,6 +7,9 @@ const coverPalettes = [
   { glow: '#5e78bb5c', depth: '#223454', shadow: '#121726' },
 ];
 
+// coverGradient — определяет градиент фона обложки.
+// Вход: id — ключ искомого объекта.
+// Результат: результат операции coverGradient.
 /** @param {string} id */
 function coverGradient(id) {
   let hash = 2166136261;
@@ -25,6 +29,9 @@ function coverGradient(id) {
   ].join(', ');
 }
 
+// coverTitleSize — подбирает размер заголовка по длине текста.
+// Вход: title — заголовок материала.
+// Результат: результат операции coverTitleSize.
 /** @param {string} title */
 function coverTitleSize(title) {
   if (title.length > 32) {
@@ -36,6 +43,9 @@ function coverTitleSize(title) {
   return 'short';
 }
 
+// NewsCardView — отображает представление карточки новости.
+// Вход: item — текущая запись; headingLevel; heading; date.
+// Результат: разметка React для NewsCardView.
 /** @param {{item:{id:string,title:string,summary:string,coverUrl?:string|null},headingLevel?:2|3,heading?:import('react').ReactNode,date:import('react').ReactNode}} props */
 export function NewsCardView({ item, headingLevel = 3, heading, date }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';

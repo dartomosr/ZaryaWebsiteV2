@@ -1,3 +1,4 @@
+// Модуль CmsUpdatesController.cs — редактирование выпусков в CMS.
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using Microsoft.AspNetCore.Antiforgery;
@@ -7,12 +8,17 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс CmsUpdatesController — редактирование выпусков в CMS.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
 public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvider services, IConfiguration configuration) : ControllerBase
 {
     private readonly SqlWebsiteFeatures? store = services.GetService<SqlWebsiteFeatures>();
 
+    // List — загружает список с заданными ограничениями (GET api/cms/updates).
+    // Вход: status — состояние или код ответа; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/cms/updates")]
     public async Task<IActionResult> List(string status = "all", int page = 1, int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -26,6 +32,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         return Ok(new { items = rows.Take(pageSize), page, pageSize, nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
     }
 
+    // Get — получает запрошенную запись (GET api/cms/updates/{updateId}).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/cms/updates/{updateId}")]
     public async Task<IActionResult> Get(string updateId, CancellationToken cancellationToken)
     {
@@ -38,6 +47,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         Response.Headers.CacheControl = "no-store";
         return Ok(record);
     }
+    // Create — создаёт новую запись (POST api/cms/updates).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates")]
     public async Task<IActionResult> Create([FromBody] UpdateDraft request, CancellationToken cancellationToken)
     {
@@ -53,6 +65,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         return Created($"/api/cms/updates/{result.Id}", Record(result.Id, request, result.EditVersion));
     }
 
+    // SaveDraft — сохраняет черновик без изменения публичной версии.
+    // Вход: updateId — ключ выпуска; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPut("api/cms/updates/{updateId}/draft")]
     public async Task<IActionResult> SaveDraft(string updateId, [FromBody] UpdateDraft request, CancellationToken cancellationToken)
     {
@@ -73,18 +88,39 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Trash — перемещает запись в корзину (DELETE api/cms/updates/{updateId}).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpDelete("api/cms/updates/{updateId}")]
     public Task<IActionResult> Trash(string updateId, CancellationToken cancellationToken) => ChangeState(updateId, "trash", cancellationToken);
+    // DiscardDraft — отбрасывает неопубликованные изменения (DELETE api/cms/updates/{updateId}/draft).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpDelete("api/cms/updates/{updateId}/draft")]
     public Task<IActionResult> DiscardDraft(string updateId, CancellationToken cancellationToken) => ChangeState(updateId, "discard", cancellationToken);
+    // Restore — восстанавливает сохранённое состояние (POST api/cms/updates/{updateId}/restore).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/restore")]
     public Task<IActionResult> Restore(string updateId, CancellationToken cancellationToken) => ChangeState(updateId, "restore", cancellationToken);
+    // Unpublish — снимает материал с публикации (POST api/cms/updates/{updateId}/unpublish).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/unpublish")]
     public Task<IActionResult> Unpublish(string updateId, CancellationToken cancellationToken) => ChangeState(updateId, "unpublish", cancellationToken);
+    // Unschedule — отменяет выпуск по расписанию (POST api/cms/updates/{updateId}/unschedule).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/unschedule")]
     public Task<IActionResult> Unschedule(string updateId, CancellationToken cancellationToken) => ChangeState(updateId, "unschedule", cancellationToken);
+    // PermanentlyDelete — окончательно удаляет запись из корзины (POST api/cms/updates/{updateId}/permanent-delete).
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/permanent-delete")]
     public Task<IActionResult> PermanentlyDelete(string updateId, CancellationToken cancellationToken) => PermanentlyDeleteCore(updateId, cancellationToken);
+    // ListRevisions — выбирает список редакции (GET api/cms/updates/{updateId}/revisions).
+    // Вход: updateId — ключ выпуска; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/cms/updates/{updateId}/revisions")]
     public async Task<IActionResult> ListRevisions(string updateId, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
@@ -93,6 +129,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         var rows = await store.ListMaterialRevisionsAsync("update", updateId, page, pageSize, cancellationToken); if (rows is null) return NotFound();
         Response.Headers.CacheControl = "no-store"; return Ok(new { items = rows.Take(pageSize), page, pageSize, nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
     }
+    // GetRevision — получает редакцию (GET api/cms/updates/{updateId}/revisions/{revisionId}).
+    // Вход: updateId — ключ выпуска; revisionId — ключ для поиска revision; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/cms/updates/{updateId}/revisions/{revisionId}")]
     public async Task<IActionResult> GetRevision(string updateId, string revisionId, CancellationToken cancellationToken)
     {
@@ -100,6 +139,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         var revision = await store.GetMaterialRevisionAsync("update", updateId, revisionId, cancellationToken);
         if (revision is null) return NotFound(); Response.Headers.CacheControl = "no-store"; return Ok(revision);
     }
+    // CompareRevisions — сопоставляет две редакции и выделяет изменённые поля (GET api/cms/updates/{updateId}/revision-diff).
+    // Вход: updateId — ключ выпуска; fromRevisionId — ключ для поиска fromRevision; toRevisionId — ключ для поиска toRevision; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/cms/updates/{updateId}/revision-diff")]
     public async Task<IActionResult> CompareRevisions(string updateId, [FromQuery] string fromRevisionId,
         [FromQuery] string toRevisionId, CancellationToken cancellationToken)
@@ -112,6 +154,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         Response.Headers.CacheControl = "no-store";
         return Ok(result);
     }
+    // RestoreRevision — восстанавливает редакцию (POST api/cms/updates/{updateId}/revisions/{revisionId}/restore).
+    // Вход: updateId — ключ выпуска; revisionId — ключ для поиска revision; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/revisions/{revisionId}/restore")]
     public async Task<IActionResult> RestoreRevision(string updateId, string revisionId, CancellationToken cancellationToken)
     {
@@ -121,6 +166,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // SetCommentsEnabled — открывает или закрывает обсуждение материала.
+    // Вход: updateId — ключ выпуска; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPatch("api/cms/updates/{updateId}/comments-settings")]
     public async Task<IActionResult> SetCommentsEnabled(string updateId, [FromBody] CommentsSettingsRequest request, CancellationToken cancellationToken)
     {
@@ -138,6 +186,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ChangeState — выполняет переход материала между состояниями.
+    // Вход: id — ключ искомого объекта; action — выбранное действие; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private async Task<IActionResult> ChangeState(string id, string action, CancellationToken cancellationToken)
     {
         if (!CanEdit()) return Forbid();
@@ -153,6 +204,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // PermanentlyDeleteCore — удаляет объект и его зависимости без помещения в корзину.
+    // Вход: id — ключ искомого объекта; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private async Task<IActionResult> PermanentlyDeleteCore(string id, CancellationToken cancellationToken)
     {
         if (!CanEdit()) return Forbid(); if (!await IsValidRequestAsync()) return Forbid();
@@ -162,6 +216,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Publish — выпускает подготовленную редакцию (POST api/cms/updates/{updateId}/publish).
+    // Вход: updateId — ключ выпуска; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/updates/{updateId}/publish")]
     public async Task<IActionResult> Publish(string updateId, [FromBody] PublishRequest request, CancellationToken cancellationToken)
     {
@@ -189,8 +246,14 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
 
+    // GetUserIdAsync — определяет внутренний ключ текущего пользователя.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     private async Task<long> GetUserIdAsync(CancellationToken cancellationToken)
     {
         var profile = SessionSnapshot.ReadProfile(User) ?? throw new UnauthorizedAccessException();
@@ -199,6 +262,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         return await store!.EnsureAccountAsync(issuer, profile.Id, profile.Role, profile.DisplayName, cancellationToken);
     }
 
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync()
     {
         if (Request.Headers.TryGetValue("Origin", out var origin) &&
@@ -206,6 +272,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         return await antiforgery.IsRequestValidAsync(HttpContext);
     }
 
+    // Validate — проверяет входные поля по правилам операции.
+    // Вход: request — данные обрабатываемого запроса; error — причина сбоя.
+    // Результат: true при выполнении условия, иначе false.
     private static bool Validate(UpdateDraft request, out string? error)
     {
         if (request.Title?.Length > 200 || request.Summary?.Length > 1000 || request.Version?.Length > 80)
@@ -218,6 +287,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         return true;
     }
 
+    // Sections — формирует разделы обновления.
+    // Вход: request — данные обрабатываемого запроса.
+    // Результат: IReadOnlyDictionary<string, string>.
     private static IReadOnlyDictionary<string, string> Sections(UpdateDraft request)
     {
         var result = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -225,9 +297,15 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
             foreach (var (key, value) in request.Sections)
                 Add(key, value);
         return result;
+        // Add — добавляет элемент в текущую коллекцию.
+        // Вход: key — ключ поиска; value — проверяемое значение.
+        // Результат: значение не возвращается.
         void Add(string key, string? value) { if (!string.IsNullOrWhiteSpace(value)) result[key] = value.Trim(); }
     }
 
+    // TryExpectedVersion — извлекает версию для защиты от одновременной правки.
+    // Вход: header — значение заголовка; value — проверяемое значение; status — состояние или код ответа.
+    // Результат: true при выполнении условия, иначе false.
     private static bool TryExpectedVersion(string? header, out long value, out int status)
     {
         value = 0;
@@ -237,6 +315,9 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
             long.TryParse(header.AsSpan(1, header.Length - 2), out value) && value > 0;
     }
 
+    // Record — проверяет структуру полученного объекта.
+    // Вход: id — ключ искомого объекта; content — данные материала; version — номер версии.
+    // Результат: object.
     private static object Record(string id, UpdateDraft content, long version) => new
     {
         id,
@@ -250,10 +331,16 @@ public sealed class CmsUpdatesController(IAntiforgery antiforgery, IServiceProvi
         commentsEnabled = true
     };
 
+    // Запись UpdateDraft — данные для обмена (CmsUpdates).
+    // Поля: Title, Summary, Version, ReleaseDate, CoverMediaId, Sections.
     public sealed record UpdateDraft([param: StringLength(200)] string? Title,
         [param: StringLength(1000)] string? Summary, [param: StringLength(80)] string? Version,
         DateOnly? ReleaseDate, [param: StringLength(128)] string? CoverMediaId,
         Dictionary<string, string>? Sections);
+    // Запись PublishRequest — поля запроса (CmsUpdates).
+    // Поля: Mode, ScheduledAt.
     public sealed record PublishRequest([param: Required] string Mode, DateTimeOffset? ScheduledAt);
+    // Запись CommentsSettingsRequest — поля запроса (CmsUpdates).
+    // Поля: Enabled.
     public sealed record CommentsSettingsRequest(bool Enabled);
 }

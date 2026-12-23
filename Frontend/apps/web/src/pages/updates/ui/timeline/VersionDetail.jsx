@@ -1,6 +1,10 @@
+// Модуль VersionDetail.jsx — операции раздела timeline.
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 const NEIGHBOR_COUNT = 4;
 
+// VersionDetail — отображает сведения о версии.
+// Вход: items — коллекция для отображения; active; aimIndex; isAiming; slide; detail.
+// Результат: разметка React для VersionDetail.
 /**
  * @param {{
  *   items:UpdateListItem[], active:UpdateListItem, aimIndex:number, isAiming:boolean,

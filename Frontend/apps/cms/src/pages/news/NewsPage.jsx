@@ -1,8 +1,12 @@
+// Модуль NewsPage.jsx — операции раздела news.
 import { useDirectory } from '../../shared/useDirectory.js';
 import { getNews } from './api/news.js';
 import { NewsList } from './ui/NewsList.jsx';
 import { NewsEditor } from './ui/NewsEditor.jsx';
 
+// NewsPage — отображает страницу новостей.
+// Вход: route; controls.
+// Результат: разметка React для NewsPage.
 /** @typedef {{deny:()=>void,unsavedRef:import('react').RefObject<boolean>,created:(id:string)=>void}} Controls */
 /** @param {Controls & {route:string}} props */
 export function NewsPage({ route, ...controls }) {
@@ -25,6 +29,9 @@ export function NewsPage({ route, ...controls }) {
     />
   );
 }
+// Existing — отображает ранее сохранённую запись.
+// Вход: id — ключ записи; controls.
+// Результат: разметка React для Existing.
 /** @param {Controls & {id:string}} props */
 function Existing({ id, ...controls }) {
   const { data, error, retry } = useDirectory(getNews, id, controls.deny);
@@ -37,6 +44,9 @@ function Existing({ id, ...controls }) {
     );
   }
 
+  // renderLoadingStatus — формирует разметку Loading Status.
+  // Вход: нет параметров.
+  // Результат: результат операции renderLoadingStatus.
   function renderLoadingStatus() {
     if (error) {
       return (

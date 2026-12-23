@@ -1,3 +1,4 @@
+// Модуль App.test.jsx — автоматические проверки.
 import { render, screen, fireEvent } from '@testing-library/react';
 import { test, expect } from 'vitest';
 import { http, HttpResponse } from 'msw/http';

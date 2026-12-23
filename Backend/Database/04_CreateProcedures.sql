@@ -1,3 +1,4 @@
+-- Модуль 04_CreateProcedures.sql — хранимые процедуры.
 USE [ZaryaWebsite];
 GO
 

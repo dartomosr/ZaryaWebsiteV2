@@ -1,3 +1,4 @@
+// Модуль scrollbar.spec.js — операции раздела e2e.
 import { expect, test } from '@playwright/test';
 
 test.use({

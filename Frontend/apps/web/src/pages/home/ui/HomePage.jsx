@@ -1,3 +1,4 @@
+// Модуль HomePage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import {
   LOAD_ERROR,
@@ -16,6 +17,9 @@ import HomePressKit from './HomePressKit.jsx';
 import WorldMachineTerminal from './WorldMachineTerminal.jsx';
 import './home-page.css';
 
+// HomePage — отображает главную страницу.
+// Вход: нет параметров.
+// Результат: разметка React для HomePage.
 export default function HomePage() {
   usePageMetadata('', gameDescription);
   const { items, loading, error, retry } = useLatestNews();

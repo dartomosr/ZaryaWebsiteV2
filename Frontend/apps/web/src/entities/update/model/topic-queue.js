@@ -1,3 +1,4 @@
+// Модуль topic-queue.js — операции раздела model.
 import { getUpdatePublication } from '../api/updates.js';
 // Only background topic checks wait here. A direct publication request
 // and visible detailed cards still use their usual query function.
@@ -6,6 +7,9 @@ let activeChecks = 0;
 /** @type {Set<() => void>} */
 const waiting = new Set();
 
+// acquireCheck — запрашивает право на выполнение очередной проверки.
+// Вход: signal — сигнал отмены загрузки.
+// Результат: результат операции acquireCheck.
 /**
  * @param {AbortSignal} signal
  * @returns {Promise<void>}
@@ -31,6 +35,9 @@ function acquireCheck(signal) {
   });
 }
 
+// loadTopicDetails — загружает раздел выпуска подробности.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции loadTopicDetails.
 /** @param {string} id @param {AbortSignal} signal */
 export async function loadTopicDetails(id, signal) {
   await acquireCheck(signal);

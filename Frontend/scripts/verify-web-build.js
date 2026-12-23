@@ -1,3 +1,4 @@
+// Модуль verify-web-build.js — операции раздела scripts.
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -5,6 +6,9 @@ import path from 'node:path';
 const root = path.resolve('dist');
 const forbidden =
   /mockServiceWorker|virtual:msw|\[MSW\]|mock-news-|mock-update-|Вымышленный материал|Тестовые данные|next-page-error|Тестовый аккаунт|password-protected_user|Zarya123|mock-account-csrf|GEZDGNBVGY3TQOJQ|zarya-mock-login-session|Отладочный вид/;
+// verify — подтверждает переданные данные.
+// Вход: directory — каталог.
+// Результат: Promise — без возвращаемого значения.
 /** @param {string} directory */
 async function verify(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {

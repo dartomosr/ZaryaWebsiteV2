@@ -1,3 +1,7 @@
+// Модуль article-typography.js — операции раздела article.
+// formatCharacters — форматирует Characters.
+// Вход: text — обрабатываемый текст.
+// Результат: результат операции formatCharacters.
 /** @typedef {import('mdast').PhrasingContent} InlineContent */
 /** @typedef {import('mdast').Text} Text */
 
@@ -24,11 +28,17 @@ function formatCharacters(text) {
   return characters;
 }
 
+// formatArticleText — форматирует Article Text.
+// Вход: text — обрабатываемый текст.
+// Результат: результат операции formatArticleText.
 /** @param {string} text */
 export function formatArticleText(text) {
   return formatCharacters(text).join('');
 }
 
+// inlineText — извлекает текст строчных элементов разметки.
+// Вход: children — вложенное содержимое.
+// Результат: результат операции inlineText.
 /**
  * Collect text across emphasis and links while keeping inline code, images and
  * other non-text nodes out of substitutions.
@@ -51,6 +61,9 @@ function inlineText(children) {
   );
 }
 
+// formatInlineText — форматирует Inline Text.
+// Вход: children — вложенное содержимое.
+// Результат: без возвращаемого значения.
 /** @param {InlineContent[]} children */
 function formatInlineText(children) {
   const nodes = inlineText(children);
@@ -68,6 +81,9 @@ function formatInlineText(children) {
   }
 }
 
+// formatProse — форматирует Prose.
+// Вход: node — текущий узел.
+// Результат: без возвращаемого значения.
 /** @param {import('mdast').Root | import('mdast').RootContent} node */
 function formatProse(node) {
   if (node.type === 'paragraph' || node.type === 'heading') {
@@ -77,6 +93,9 @@ function formatProse(node) {
   }
 }
 
+// remarkArticleTypography — применяет правила типографики к дереву статьи.
+// Вход: нет параметров.
+// Результат: результат операции remarkArticleTypography.
 export function remarkArticleTypography() {
   return formatProse;
 }

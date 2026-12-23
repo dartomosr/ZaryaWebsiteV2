@@ -1,41 +1,10 @@
+// Модуль contentApi.js — создаёт клиент редакционных операций.
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from './api.js';
 
-/** @type {Record<string, string>} */
-const errorMessages = {
-  sql_storage_required: 'Хранилище новостей не настроено на сервере.',
-  content_too_long: 'Текст новости превышает допустимую длину.',
-  cover_media_not_found: 'Обложка не найдена в медиатеке. Выберите её заново.',
-  news_not_found: 'Новость не найдена. Обновите страницу и повторите попытку.',
-  edit_version_stale: 'Новость изменилась в другой вкладке. Обновите страницу.',
-  news_trashed:
-    'Новость находится в корзине. Восстановите её перед сохранением.',
-  draft_incomplete:
-    'Заполните заголовок, анонс и текст новости перед публикацией.',
-  database_operation_failed:
-    'Серверу не удалось сохранить новость. Попробуйте позже.',
-};
-/** @param {string} endpoint @param {RequestInit} options @param {number} [status] */
-export async function request(endpoint, options, status = 200) {
-  const response = await fetch(new URL(endpoint, apiBaseUrl()), {
-    ...options,
-    cache: 'no-store',
-    credentials: 'include',
-    redirect: 'error',
-  });
-  if (response.status !== status) {
-    const error = await response.json().catch(() => null);
-    const code = typeof error?.code === 'string' ? error.code : null;
-    throw new AuthError(
-      response.status,
-      typeof error?.message === 'string'
-        ? error.message
-        : (code && errorMessages[code]) ||
-            (code ? `Ошибка API: ${code}.` : 'Не удалось выполнить запрос.'),
-    );
-  }
-  return response;
-}
+// contentApi — создаёт клиент редакционных операций.
+// Вход: root — корневой каталог или узел; validate — Validate; serialize — Serialize.
+// Результат: объект с полями list, get, save, publish, path, changeState, schedule.
 /** @template {{id:string,editVersion:number,status:string,scheduledAt:string|null,published:unknown,draft:unknown}} T
  * @template D
  * @param {string} root
@@ -43,6 +12,26 @@ export async function request(endpoint, options, status = 200) {
  * @param {(draft:D)=>object} serialize
  */
 export function contentApi(root, validate, serialize) {
+  /** @type {Record<string, string>} */
+  const errorMessages = {
+    sql_storage_required: 'Хранилище новостей не настроено на сервере.',
+    content_too_long: 'Текст новости превышает допустимую длину.',
+    cover_media_not_found:
+      'Обложка не найдена в медиатеке. Выберите её заново.',
+    news_not_found:
+      'Новость не найдена. Обновите страницу и повторите попытку.',
+    edit_version_stale:
+      'Новость изменилась в другой вкладке. Обновите страницу.',
+    news_trashed:
+      'Новость находится в корзине. Восстановите её перед сохранением.',
+    draft_incomplete:
+      'Заполните заголовок, анонс и текст новости перед публикацией.',
+    database_operation_failed:
+      'Серверу не удалось сохранить новость. Попробуйте позже.',
+  };
+  // path — составляет путь к записи.
+  // Вход: id — ключ искомого объекта.
+  // Результат: результат операции path.
   /** @typedef {{items:T[],page:number,pageSize:number,nextPage:number|null}} Page */
   /** @param {string} id */
   function path(id) {
@@ -57,6 +46,33 @@ export function contentApi(root, validate, serialize) {
     }
     return root + '/' + encodeURIComponent(id);
   }
+  // request — запрашивает ресурс по указанному пути.
+  // Вход: endpoint — Endpoint; options — настройки обработки; status — состояние или код ответа.
+  // Результат: Promise — результат операции request.
+  /** @param {string} endpoint @param {RequestInit} options @param {number} [status] */
+  async function request(endpoint, options, status = 200) {
+    const response = await fetch(new URL(endpoint, apiBaseUrl()), {
+      ...options,
+      cache: 'no-store',
+      credentials: 'include',
+      redirect: 'error',
+    });
+    if (response.status !== status) {
+      const error = await response.json().catch(() => null);
+      const code = typeof error?.code === 'string' ? error.code : null;
+      throw new AuthError(
+        response.status,
+        typeof error?.message === 'string'
+          ? error.message
+          : (code && errorMessages[code]) ||
+              (code ? `Ошибка API: ${code}.` : 'Не удалось выполнить запрос.'),
+      );
+    }
+    return response;
+  }
+  // list — загружает список с заданными ограничениями.
+  // Вход: query — Query; signal — сигнал отмены загрузки.
+  // Результат: Promise — результат операции list.
   /** @param {string} query @param {AbortSignal} signal */
   async function list(query, signal) {
     const response = await request(root + '?' + query, { signal });
@@ -81,6 +97,9 @@ export function contentApi(root, validate, serialize) {
     page.items.forEach(validate);
     return page;
   }
+  // detail — формирует подробное описание элемента.
+  // Вход: response — полученный ответ; id — ключ искомого объекта.
+  // Результат: Promise — объект с полями item, tag.
   /** @param {Response} response @param {string} [id] */
   async function detail(response, id) {
     const item = validate(await response.json());
@@ -96,10 +115,16 @@ export function contentApi(root, validate, serialize) {
     }
     return { item, tag };
   }
+  // get — читает запись из текущего источника.
+  // Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+  // Результат: Promise — результат операции get.
   /** @param {string} id @param {AbortSignal} [signal] */
   async function get(id, signal) {
     return detail(await request(path(id), { signal }), id);
   }
+  // save — сохраняет внесённые изменения.
+  // Вход: draft — редактируемая версия; current — Current.
+  // Результат: Promise — результат операции save.
   /** @param {D} draft @param {Awaited<ReturnType<typeof get>>} [current] */
   async function save(draft, current) {
     const headers = new Headers({
@@ -125,6 +150,9 @@ export function contentApi(root, validate, serialize) {
     return result;
   }
 
+  // publish — выпускает подготовленную редакцию.
+  // Вход: current — Current.
+  // Результат: Promise — результат операции publish.
   /** @param {Awaited<ReturnType<typeof get>>} current */
   async function publish(current) {
     const { item, tag } = current;
@@ -149,6 +177,9 @@ export function contentApi(root, validate, serialize) {
     }
     return result;
   }
+  // changeState — выполняет переход материала между состояниями.
+  // Вход: current — Current; action — выбранное действие.
+  // Результат: Promise — результат операции changeState.
   /** @param {Awaited<ReturnType<typeof get>>} current @param {'discard'|'unpublish'} action */
   async function changeState(current, action) {
     const { item, tag } = current;
@@ -186,6 +217,9 @@ export function contentApi(root, validate, serialize) {
     }
     return result;
   }
+  // schedule — назначает или отменяет дату выпуска.
+  // Вход: current — Current; scheduledAt — момент публикации.
+  // Результат: Promise — результат операции schedule.
   /** @param {Awaited<ReturnType<typeof get>>} current @param {string|null} scheduledAt */
   async function schedule(current, scheduledAt) {
     const { item, tag } = current;

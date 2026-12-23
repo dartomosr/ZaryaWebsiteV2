@@ -1,6 +1,10 @@
+// Модуль StarAction.jsx — операции раздела star-action.
 import { Link } from 'react-router';
 import './star-action.css';
 
+// StarAction — отображает действие со значком звезды.
+// Вход: props — параметры компонента.
+// Результат: разметка React для StarAction.
 /**
  * @param {{ to: string, reverseStars?: boolean, children: string } | {
  *   onClick: () => void, disabled?: boolean, children: string

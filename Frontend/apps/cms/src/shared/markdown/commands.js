@@ -1,9 +1,13 @@
+// Модуль commands.js — операции раздела markdown.
 import { isolateHistory } from '@codemirror/commands';
 import { insertNewlineContinueMarkup } from '@codemirror/lang-markdown';
 import { EditorSelection } from '@codemirror/state';
 
 /** @typedef {import('@codemirror/view').EditorView} View */
 
+// surround — обрамляет выделение маркерами форматирования.
+// Вход: view — вид отображения; before — Before; after — After; fallback — Fallback.
+// Результат: результат операции surround.
 /** @param {View} view @param {string} before @param {string} after @param {string} fallback */
 export function surround(view, before, after, fallback) {
   const { from, to } = view.state.selection.main;
@@ -31,6 +35,9 @@ export function surround(view, before, after, fallback) {
   return true;
 }
 
+// prefixLines — добавляет префикс каждой строке.
+// Вход: view — вид отображения; prefix — Prefix.
+// Результат: без возвращаемого значения.
 /** @param {View} view @param {string} prefix */
 export function prefixLines(view, prefix) {
   const { state } = view;
@@ -60,6 +67,9 @@ export function prefixLines(view, prefix) {
   view.dispatch({ changes });
 }
 
+// paragraph — формирует абзац текста.
+// Вход: view — вид отображения.
+// Результат: результат операции paragraph.
 /** @param {View} view */
 export function paragraph(view) {
   if (insertNewlineContinueMarkup(view)) {
@@ -69,12 +79,18 @@ export function paragraph(view) {
   return true;
 }
 
+// hardBreak — вставляет явный перенос строки.
+// Вход: view — вид отображения.
+// Результат: результат операции hardBreak.
 /** @param {View} view */
 export function hardBreak(view) {
   view.dispatch(view.state.replaceSelection('  \n'));
   return true;
 }
 
+// splitArticle — делит статью на блоки.
+// Вход: input — входные данные.
+// Результат: объект с полями title, body.
 /** @param {string} input */
 export function splitArticle(input) {
   const text = input.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
@@ -85,6 +101,9 @@ export function splitArticle(input) {
   return { title: heading[1].trim(), body: text.slice(heading[0].length) };
 }
 
+// replaceArticle — заменяет Article.
+// Вход: view — вид отображения; body — содержимое запроса.
+// Результат: без возвращаемого значения.
 /** @param {View} view @param {string} body */
 export function replaceArticle(view, body) {
   view.dispatch({
@@ -95,11 +114,17 @@ export function replaceArticle(view, body) {
   });
 }
 
+// escapeLabel — экранирует служебные символы подписи.
+// Вход: text — обрабатываемый текст.
+// Результат: результат операции escapeLabel.
 /** @param {string} text */
 function escapeLabel(text) {
   return text.replace(/[\\[\]*_\x60"]/g, '\\$&');
 }
 
+// insertPhoto — вставляет ссылку на фотографию в текст.
+// Вход: view — вид отображения; url — адрес ресурса; alt — Alt; caption — Caption.
+// Результат: без возвращаемого значения.
 /** @param {View} view @param {string} url @param {string} alt @param {string} caption */
 export function insertPhoto(view, url, alt, caption) {
   const { from, to } = view.state.selection.main;

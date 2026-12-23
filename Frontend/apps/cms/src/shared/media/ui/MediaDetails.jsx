@@ -1,3 +1,4 @@
+// Модуль MediaDetails.jsx — операции раздела ui.
 import { useState } from 'react';
 import { StaffIcon } from '@zarya/ui';
 import { useDirectory } from '../../useDirectory.js';
@@ -9,12 +10,18 @@ import { Preview, MediaPreview } from './Preview.jsx';
 const date = new Intl.DateTimeFormat('ru-RU');
 const size = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
 
+// MediaDetails — отображает свойства медиафайла.
+// Вход: asset; deny; selecting; onDeleted.
+// Результат: разметка React для MediaDetails.
 /** @param {{asset:MediaAsset,deny:()=>void,selecting:boolean,onDeleted:()=>void}} props */
 export function MediaDetails({ asset, deny, selecting, onDeleted }) {
   const { data, error, retry } = useDirectory(listReferences, asset.id, deny);
   const [confirm, setConfirm] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [copied, setCopied] = useState('');
+  // copy — копирует выбранные данные.
+  // Вход: нет параметров.
+  // Результат: Promise — без возвращаемого значения.
   async function copy() {
     try {
       await navigator.clipboard.writeText(asset.url);
@@ -25,6 +32,9 @@ export function MediaDetails({ asset, deny, selecting, onDeleted }) {
   }
   const bytes = asset.sizeBytes;
 
+  // renderMediaActions — формирует разметку медиатеку Actions.
+  // Вход: нет параметров.
+  // Результат: результат операции renderMediaActions.
   function renderMediaActions() {
     return (
       <>

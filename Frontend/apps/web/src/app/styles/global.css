@@ -250,3 +250,16 @@ h2 {
     animation: zarya-fade 0.2s ease-out;
   }
 }
+
+body .account-page [role='alert'],
+body .discussion [role='alert'],
+body form [role='alert'] {
+  font-size: max(16px, 1rem);
+  line-height: 1.5;
+  font-weight: 600;
+  color: #ffe4ce;
+  background: #48221d;
+  border-inline-start: 4px solid #ffab83;
+  padding: 0.65rem 0.9rem;
+  overflow-wrap: anywhere;
+}

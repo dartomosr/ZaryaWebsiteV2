@@ -1,6 +1,10 @@
+// Модуль NewsContent.jsx — операции раздела ui.
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
 import { NewsArticle } from '@zarya/ui/article';
 import { publicationDate } from '../../../shared/api/publication.js';
+// NewsContent — отображает текст новости.
+// Вход: item — текущая запись; backLink.
+// Результат: разметка React для NewsContent.
 /** @param {{item:import('../model/usePublication.js').Publication,backLink:import('react').ReactElement}} props */
 export function NewsContent({ item, backLink }) {
   return (

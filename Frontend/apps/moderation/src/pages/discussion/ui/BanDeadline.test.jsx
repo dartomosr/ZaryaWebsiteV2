@@ -1,9 +1,13 @@
+// Модуль BanDeadline.test.jsx — автоматические проверки.
 import { afterEach, expect, test, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { BanDeadline } from './BanDeadline.jsx';
 
 afterEach(() => vi.useRealTimers());
 
+// setup — подготавливает окружение.
+// Вход: нет параметров.
+// Результат: результат операции setup.
 function setup() {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(2026, 11, 31, 23, 30));

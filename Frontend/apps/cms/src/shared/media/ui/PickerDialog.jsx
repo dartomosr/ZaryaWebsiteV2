@@ -1,6 +1,10 @@
+// Модуль PickerDialog.jsx — операции раздела ui.
 import { useLayoutEffect, useRef } from 'react';
 import { StaffIcon } from '@zarya/ui';
 import { MediaPicker } from './MediaPicker.jsx';
+// PickerDialog — отображает окно выбора файла.
+// Вход: label — подпись элемента; deny; close — закрытие формы; choose; children — вложенные элементы.
+// Результат: разметка React для PickerDialog.
 /** @param {{label:string,deny:()=>void,close:()=>void,choose:(asset:import("../api/media.js").MediaAsset)=>void,children?:import("react").ReactNode}} props */
 export function PickerDialog({ label, deny, close, choose, children }) {
   const ref = useRef(/** @type {HTMLDialogElement|null} */ (null));

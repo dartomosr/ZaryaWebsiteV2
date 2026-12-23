@@ -1,3 +1,4 @@
+// Модуль news.js — операции раздела api.
 import { contentApi } from '../../../shared/contentApi.js';
 
 export const statuses = {
@@ -30,6 +31,9 @@ export {
   publishNews,
   changeNewsState,
 };
+// validate — проверяет входные данные.
+// Вход: item — текущая запись.
+// Результат: результат операции validate.
 /** @param {News} item */
 function validate(item) {
   path(item.id);

@@ -1,3 +1,4 @@
+// Модуль index.js — операции раздела src.
 export {
   createAuthApi,
   AuthError,

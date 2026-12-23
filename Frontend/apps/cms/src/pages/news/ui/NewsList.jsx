@@ -1,3 +1,4 @@
+// Модуль NewsList.jsx — операции раздела ui.
 import { ScheduledTime } from '../../../shared/Schedule.jsx';
 import { ContentList } from '../../../shared/ContentList.jsx';
 import { Preview } from '../../../shared/media/index.js';
@@ -5,6 +6,9 @@ import { Preview } from '../../../shared/media/index.js';
 import { listNews, statuses } from '../api/news.js';
 import { fields } from '../model/newsDraft.js';
 const date = new Intl.DateTimeFormat('ru-RU');
+// NewsList — отображает список новостей.
+// Вход: deny.
+// Результат: разметка React для NewsList.
 /** @param {{deny:()=>void}} props */
 export function NewsList({ deny }) {
   return (

@@ -1,7 +1,11 @@
+// Модуль Bans.jsx — операции раздела ui.
 import { Fragment, useState } from 'react';
 import { StaffIcon } from '@zarya/ui';
 import { date } from './format.js';
 
+// Bans — отображает перечень запретов.
+// Вход: items — коллекция для отображения; open.
+// Результат: разметка React для Bans.
 /** @param {{items:import('../api/moderation.js').Ban[],open:import('./format.js').Open}} props */
 export function Bans({ items, open }) {
   const [selected, select] = useState(items[0].userId);

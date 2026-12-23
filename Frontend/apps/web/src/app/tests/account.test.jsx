@@ -1,3 +1,4 @@
+// Модуль account.test.jsx — автоматические проверки.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';
@@ -17,16 +18,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// openProfile — открывает профиль.
+// Вход: нет параметров.
+// Результат: без возвращаемого значения.
 function openProfile() {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   renderWithProviders(<App mockAuth={mockAuth} />, '/profile');
 }
+// click — обрабатывает нажатие на элемент.
+// Вход: name — имя поля или ресурса.
+// Результат: Promise — без возвращаемого значения.
 /** @param {string} name */
 async function click(name) {
   const button = await screen.findByRole('button', { name });
   await waitFor(() => expect(button).toBeEnabled());
   fireEvent.click(button);
 }
+// fill — заполняет данные формы.
+// Вход: label — Label; value — проверяемое значение.
+// Результат: без возвращаемого значения.
 /** @param {string} label @param {string} value */
 function fill(label, value) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });

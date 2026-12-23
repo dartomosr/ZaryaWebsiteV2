@@ -1,9 +1,12 @@
-import { isDeleted } from './publication-sync.js';
+// Модуль moderation-handlers.js — операции раздела mocks.
 import { http } from 'msw/http';
 import { snapshot, csrf, accounts } from './login-session.js';
 import { state, status, active, commit } from './discussion-state.js';
 import { fail, ok, empty } from './account-handlers.js';
 
+// denied — обрабатывает отказ в доступе.
+// Вход: request — данные обрабатываемого запроса.
+// Результат: результат операции denied.
 /** @param {Request} request */
 function denied(request) {
   const session = snapshot();
@@ -21,6 +24,9 @@ function denied(request) {
   }
 }
 
+// page — выбирает страницу результатов.
+// Вход: params — Params; items — набор записей.
+// Результат: результат операции page.
 /** @param {URLSearchParams} params @param {object[]} items */
 function page(params, items) {
   const page = Number(params.get('page') ?? 1),
@@ -43,6 +49,9 @@ function page(params, items) {
   });
 }
 
+// entry — формирует одну запись.
+// Вход: row — строка выборки.
+// Результат: объект с полями comment, moderationStatus, hiddenAt, hiddenReason.
 /** @param {import('./discussion-state.js').Row} row */
 function entry(row) {
   const moderationStatus = status(row);
@@ -62,21 +71,33 @@ function entry(row) {
     hiddenReason: hidden?.hiddenReason ?? null,
   };
 }
+// validReason — проверяет корректность Reason.
+// Вход: reason — обоснование действия.
+// Результат: результат операции validReason.
 /** @param {unknown} reason @returns {reason is string|null} */
 function validReason(reason) {
   return (
     reason === null || (typeof reason === 'string' && reason.length <= 1000)
   );
 }
+// conflict — сообщает о конфликте версий.
+// Вход: нет параметров.
+// Результат: результат операции conflict.
 function conflict() {
   return fail(409, 'Данные изменились. Проверьте актуальный список.');
 }
 
+// moderationHandlers — обрабатывает команды тестовой модерации.
+// Вход: baseUrl — Base Url.
+// Результат: результат операции moderationHandlers.
 /** @param {string} baseUrl */
 export function moderationHandlers(baseUrl) {
   const comments = new URL('moderation/comments', baseUrl).href;
   const bans = new URL('moderation/comment-bans', baseUrl).href;
   const user = new URL('moderation/users/:userId/comment-ban', baseUrl).href;
+  // moderate — применяет решение модератора.
+  // Вход: action — выбранное действие.
+  // Результат: результат операции moderate.
   /** @param {'hide'|'restore'} action */
   function moderate(action) {
     return http.post(
@@ -88,11 +109,7 @@ export function moderationHandlers(baseUrl) {
         if (error) {
           return error;
         }
-        const row = state.rows.find(
-          (item) =>
-            item.id === params.id &&
-            !isDeleted(item.materialType, item.materialId),
-        );
+        const row = state.rows.find((item) => item.id === params.id);
         if (!row) {
           return fail(404, 'Комментарий не найден.');
         }
@@ -135,7 +152,6 @@ export function moderationHandlers(baseUrl) {
         return fail(400, 'Неизвестный статус.');
       }
       const list = state.rows
-        .filter((item) => !isDeleted(item.materialType, item.materialId))
         .filter((item) => filter === 'all' || status(item) === filter)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       return page(query, list.map(entry));
@@ -175,7 +191,9 @@ export function moderationHandlers(baseUrl) {
       const { reason, expiresAt } = body;
       if (
         expiresAt !== null &&
-        (typeof expiresAt !== 'string' || !(Date.parse(expiresAt) > Date.now()))
+        (typeof expiresAt !== 'string' ||
+          !(Date.parse(expiresAt) > Date.now()) ||
+          Date.parse(expiresAt) > Date.now() + 3650 * 86400000)
       ) {
         return fail(422, 'Укажите дату в будущем.');
       }

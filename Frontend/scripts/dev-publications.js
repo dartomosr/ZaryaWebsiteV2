@@ -1,3 +1,4 @@
+// Модуль dev-publications.js — операции раздела scripts.
 import { Readable } from 'node:stream';
 import { readFile } from 'node:fs/promises';
 import { publicationTime } from '../mocks/cms-store.js';
@@ -10,6 +11,9 @@ const snapshots = new Map();
 /** @type {Map<string,{version:number,timer?:ReturnType<typeof setTimeout>}>} */
 const plans = new Map();
 
+// cancel — отменяет текущую операцию.
+// Вход: key — ключ поиска; version — номер версии.
+// Результат: результат операции cancel.
 /** @param {string} key @param {number} version */
 function cancel(key, version) {
   if ((snapshots.get(key)?.row.editVersion ?? 0) >= version) {
@@ -27,6 +31,9 @@ function cancel(key, version) {
 /** @type {Set<import('vite').ViteDevServer>} */
 const servers = new Set();
 
+// publish — выпускает подготовленную редакцию.
+// Вход: req — Req.
+// Результат: Promise — результат операции publish.
 /** @param {import('node:http').IncomingMessage} req */
 async function publish(req) {
   const request = new Request('http://127.0.0.1/', {
@@ -81,6 +88,9 @@ async function publish(req) {
   if (!Number.isFinite(due)) {
     throw new Error('Некорректный срок');
   }
+  // release — обрабатывает завершение действия.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function release() {
     const remaining = due - Date.now();
     if (remaining > 0) {
@@ -99,6 +109,9 @@ async function publish(req) {
   return true;
 }
 
+// image — изображение.
+// Вход: id — ключ искомого объекта.
+// Результат: Promise — объект с полями bytes, type.
 /** @param {string} id */
 async function image(id) {
   for (const { files } of snapshots.values()) {
@@ -132,11 +145,17 @@ async function image(id) {
   return { bytes, type: photo ? 'image/jpeg' : 'image/webp' };
 }
 
+// publications — возвращает набор публикаций.
+// Вход: cms — Cms.
+// Результат: объект с полями name, enforce, configureServer.
 /** @param {boolean} cms @returns {import('vite').Plugin} */
 export function publications(cms) {
   return {
     name: 'zarya-publications',
     enforce: 'pre',
+    // configureServer — подключает обработчики к серверу разработки.
+    // Вход: server — адрес или процесс сервера.
+    // Результат: значение для вызывающего кода.
     configureServer(server) {
       servers.add(server);
       server.httpServer?.once('close', () => servers.delete(server));

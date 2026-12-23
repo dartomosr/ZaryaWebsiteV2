@@ -1,3 +1,4 @@
+// Модуль SqlWebsiteFeatures.cs — операции CMS, обсуждений и профилей в SQL Server.
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -5,9 +6,14 @@ using ZaryaWebSite.StorageProvider;
 
 namespace ZaryaWebSite.WebApi;
 
+// Класс SqlWebsiteFeatures — операции CMS, обсуждений и профилей в SQL Server.
+// Зависимости: database — подключение к данным.
 /// <summary>SQL-backed operations that need a local account id as well as the Keycloak subject.</summary>
 public sealed class SqlWebsiteFeatures(PublicationDbContext database)
 {
+    // EnsureAccountAsync — находит либо создаёт локальную запись по поставщику и субъекту входа.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; role — назначаемая роль; displayName — имя для отображения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> EnsureAccountAsync(string issuer, string subject, string role, string displayName,
         CancellationToken cancellationToken)
     {
@@ -50,6 +56,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return activeUserId;
     }
 
+    // SetDisplayNameAsync — устанавливает отображаемое имя.
+    // Вход: userId — ключ пользователя; displayName — имя для отображения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public Task SetDisplayNameAsync(long userId, string displayName, CancellationToken cancellationToken) =>
         database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE [account].UserProfile SET DisplayName = {displayName}, UpdatedAtUtc = SYSUTCDATETIME()
@@ -57,15 +66,24 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             IF @@ROWCOUNT = 0 INSERT [account].UserProfile (UserId, DisplayName) VALUES ({userId}, {displayName});
             """, cancellationToken);
 
+    // GetDisplayNameAsync — получает отображаемое имя.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetDisplayNameAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"SELECT DisplayName AS Value FROM [account].UserProfile WHERE UserId = {userId}")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // GetAvatarIdAsync — получает ключ аватара.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetAvatarIdAsync(long userId, CancellationToken cancellationToken) => database.Database.SqlQuery<string?>($"""
         SELECT asset.PublicId AS Value FROM [account].UserProfile profile LEFT JOIN media.Asset asset ON asset.AssetId = profile.AvatarMediaId
         WHERE profile.UserId = {userId}
         """).SingleOrDefaultAsync(cancellationToken);
 
+    // SetAvatarAsync — устанавливает аватар.
+    // Вход: userId — ключ пользователя; mediaId — ключ для поиска media; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task SetAvatarAsync(long userId, string? mediaId, CancellationToken cancellationToken)
     {
         long? assetId = null;
@@ -80,6 +98,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """, cancellationToken);
     }
 
+    // GetMediaAsync — получает медиатеку.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureMediaRecord? или null при отсутствии данных.
     public async Task<FeatureMediaRecord?> GetMediaAsync(string publicId, CancellationToken cancellationToken)
     {
         var row = await database.Database.SqlQuery<MediaRow>($"""
@@ -98,6 +119,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             row.CreatedAt, row.UsageCount, row.StorageKey);
     }
 
+    // ListMediaAsync — выбирает список медиатеку.
+    // Вход: page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureMediaRecord[].
     public async Task<FeatureMediaRecord[]> ListMediaAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
         var ids = await database.Database.SqlQuery<string>($"""
@@ -114,6 +138,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return rows.ToArray();
     }
 
+    // DeleteMediaAsync — удаляет медиатеку.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public async Task<string?> DeleteMediaAsync(string publicId, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, cancellationToken);
@@ -137,6 +164,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return row.StorageKey;
     }
 
+    // GetMediaReferencesAsync — получает ссылки на файл.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureMediaReference[].
     public async Task<FeatureMediaReference[]> GetMediaReferencesAsync(string publicId, CancellationToken cancellationToken)
     {
         var assetId = await database.Database.SqlQuery<long>($"SELECT AssetId AS Value FROM media.Asset WHERE PublicId = {publicId} AND [State] = 'ready'")
@@ -177,6 +207,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return rows.Select(item => new FeatureMediaReference(item.Kind, item.ResourceId, item.Scope, item.Title)).ToArray();
     }
 
+    // UploadMediaAsync — загружает на сервер медиатеку.
+    // Вход: storagePath — Storage Path; originalName — Original Name; mimeType — Mime Type; bytes — двоичные данные; userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureMedia.
     public async Task<FeatureMedia> UploadMediaAsync(string storagePath, string originalName, string mimeType,
         byte[] bytes, long userId, CancellationToken cancellationToken)
     {
@@ -207,6 +240,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return new FeatureMedia(id, safeName, mimeType, bytes.Length, $"/api/images/{id}");
     }
 
+    // SaveNewsDraftAsync — сохраняет черновик новости.
+    // Вход: actorId — инициатор изменения; publicId — внешний ключ ресурса; expectedVersion — версия для обнаружения конфликта правок; title — заголовок материала; summary — краткое содержание; bodyMarkdown — Body Markdown; coverMediaId — ключ для поиска coverMedia; coverAlt — обложку Alt; coverCaption — обложку Caption; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string Id, long EditVersion).
     public async Task<(string Id, long EditVersion)> SaveNewsDraftAsync(long actorId, string? publicId,
         long? expectedVersion, string title, string summary, string bodyMarkdown, string? coverMediaId,
         string? coverAlt, string? coverCaption, CancellationToken cancellationToken)
@@ -269,6 +305,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return (id, version);
     }
 
+    // GetCmsNewsAsync — получает новости редактора.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureCmsNews? или null при отсутствии данных.
     public async Task<FeatureCmsNews?> GetCmsNewsAsync(string publicId, CancellationToken cancellationToken)
     {
         var row = await database.Database.SqlQuery<CmsNewsRow>($"""
@@ -292,6 +331,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return row is null ? null : ToFeatureCmsNews(row);
     }
 
+    // ListCmsNewsAsync — выбирает список новости редактора.
+    // Вход: status — состояние или код ответа; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureCmsNews[].
     public async Task<FeatureCmsNews[]> ListCmsNewsAsync(string status, int page, int pageSize,
         CancellationToken cancellationToken)
     {
@@ -310,6 +352,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return rows.ToArray();
     }
 
+    // PublishNewsAsync — публикует новости.
+    // Вход: publicId — внешний ключ ресурса; actorId — инициатор изменения; expectedVersion — версия для обнаружения конфликта правок; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> PublishNewsAsync(string publicId, long actorId, long expectedVersion,
         CancellationToken cancellationToken)
     {
@@ -368,6 +413,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return version;
     }
 
+    // SaveRevisionValuesAsync — сохраняет значения полей редакции.
+    // Вход: materialId — ключ материала; revisionNo — редакцию No; values — Values; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     private async Task SaveRevisionValuesAsync(long materialId, int revisionNo, IReadOnlyDictionary<string, object?> values,
         CancellationToken cancellationToken)
     {
@@ -381,6 +429,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         }
     }
 
+    // ListMaterialRevisionsAsync — выбирает список редакции материала.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object[]? или null при отсутствии данных.
     public async Task<object[]?> ListMaterialRevisionsAsync(string kind, string publicId, int page, int pageSize,
         CancellationToken cancellationToken)
     {
@@ -403,6 +454,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return result.ToArray();
     }
 
+    // GetMaterialRevisionAsync — получает редакцию материала.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; revisionId — ключ для поиска revision; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object? или null при отсутствии данных.
     public async Task<object?> GetMaterialRevisionAsync(string kind, string publicId, string revisionId,
         CancellationToken cancellationToken)
     {
@@ -420,9 +474,15 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             ? new { title = Get("title"), summary = Get("summary"), bodyMarkdown = Get("bodyMarkdown"), coverMediaId = Get("coverMediaId"), coverAlt = Get("coverAlt"), coverCaption = Get("coverCaption") }
             : new { title = Get("title"), summary = Get("summary"), version = Get("version"), releaseDate = Get("releaseDate"), coverMediaId = Get("coverMediaId"), sections = strings.Where(pair => pair.Key.StartsWith("sections.", StringComparison.Ordinal)).ToDictionary(pair => pair.Key[9..], pair => pair.Value) };
         return new { revision = new { revision.Id, createdAt = new DateTimeOffset(DateTime.SpecifyKind(revision.CreatedAt, DateTimeKind.Utc)), revision.ChangedBy, changedFields = strings.Keys.ToArray(), revision.IsRestore }, content };
+        // Get — получает запрошенную запись.
+        // Вход: key — ключ поиска.
+        // Результат: string? или null при отсутствии данных.
         string? Get(string key) => strings.GetValueOrDefault(key);
     }
 
+    // CompareMaterialRevisionsAsync — сравнивает редакции материала.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; fromRevisionId — ключ для поиска fromRevision; toRevisionId — ключ для поиска toRevision; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object? или null при отсутствии данных.
     public async Task<object?> CompareMaterialRevisionsAsync(string kind, string publicId, string fromRevisionId,
         string toRevisionId, CancellationToken cancellationToken)
     {
@@ -450,6 +510,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return new { resourceType = kind, resourceId = publicId, fromRevisionId, toRevisionId, changes };
     }
 
+    // ReadRevisionValues — считывает значения полей редакции.
+    // Вход: materialId — ключ материала; revisionNo — редакцию No; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: Dictionary<string, string?> или null при отсутствии данных.
     private async Task<Dictionary<string, string?>> ReadRevisionValues(long materialId, int revisionNo,
         CancellationToken cancellationToken)
     {
@@ -458,6 +521,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return rows.ToDictionary(row => row.FieldPath, row => row.AfterValue is null ? null : JsonSerializer.Deserialize<string?>(row.AfterValue), StringComparer.Ordinal);
     }
 
+    // RestoreMaterialRevisionAsync — восстанавливает редакцию материала.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; revisionId — ключ для поиска revision; actorId — инициатор изменения; expectedVersion — версия для обнаружения конфликта правок; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> RestoreMaterialRevisionAsync(string kind, string publicId, string revisionId, long actorId,
         long expectedVersion, CancellationToken cancellationToken)
     {
@@ -510,6 +576,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return nextVersion;
     }
 
+    // SaveUpdateDraftAsync — сохраняет черновик выпуска.
+    // Вход: actorId — инициатор изменения; publicId — внешний ключ ресурса; expectedVersion — версия для обнаружения конфликта правок; title — заголовок материала; summary — краткое содержание; coverMediaId — ключ для поиска coverMedia; versionLabel — версию записи Label; releaseDate — Release Date; sections — разделы обновления; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string Id, long EditVersion).
     public async Task<(string Id, long EditVersion)> SaveUpdateDraftAsync(long actorId, string? publicId,
         long? expectedVersion, string title, string summary, string? coverMediaId, string? versionLabel,
         DateOnly? releaseDate, IReadOnlyDictionary<string, string> sections, CancellationToken cancellationToken)
@@ -580,6 +649,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return (id, version);
     }
 
+    // GetCmsUpdateAsync — получает выпуск в CMS.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object? или null при отсутствии данных.
     public async Task<object?> GetCmsUpdateAsync(string publicId, CancellationToken cancellationToken)
     {
         var row = await database.Database.SqlQuery<CmsUpdateRow>($"""
@@ -622,6 +694,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             row.EditVersion, row.CommentsEnabled };
     }
 
+    // ListCmsUpdatesAsync — выбирает список выпуски в CMS.
+    // Вход: status — состояние или код ответа; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object[].
     public async Task<object[]> ListCmsUpdatesAsync(string status, int page, int pageSize, CancellationToken cancellationToken)
     {
         var ids = await database.Database.SqlQuery<string>($"""
@@ -639,6 +714,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return result.ToArray();
     }
 
+    // PublishUpdateAsync — публикует версию игры.
+    // Вход: publicId — внешний ключ ресурса; actorId — инициатор изменения; expectedVersion — версия для обнаружения конфликта правок; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> PublishUpdateAsync(string publicId, long actorId, long expectedVersion,
         CancellationToken cancellationToken)
     {
@@ -699,9 +777,13 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return version;
     }
 
+    // ScheduleMaterialAsync — проверяет срок и сохраняет отложенный выпуск редакции.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; actorId — инициатор изменения; expectedVersion — версия для обнаружения конфликта правок; scheduledAt — момент публикации; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> ScheduleMaterialAsync(string kind, string publicId, long actorId, long expectedVersion,
         DateTimeOffset scheduledAt, CancellationToken cancellationToken)
     {
+        if (scheduledAt > DateTimeOffset.UtcNow.AddDays(3650)) throw new FeatureStoreException(422, "scheduled_at_too_far");
         if (scheduledAt <= DateTimeOffset.UtcNow) throw new FeatureStoreException(422, "scheduled_at_must_be_future");
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var materialId = await database.Database.SqlQuery<long>($"SELECT MaterialId AS Value FROM content.Material WITH (UPDLOCK, HOLDLOCK) WHERE Kind = {kind} AND PublicId = {publicId}").SingleOrDefaultAsync(cancellationToken);
@@ -724,6 +806,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return next;
     }
 
+    // ProcessScheduledPublicationsAsync — обрабатывает публикации с наступившим сроком выпуска.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task ProcessScheduledPublicationsAsync(CancellationToken cancellationToken)
     {
         var due = await database.Database.SqlQuery<ScheduledMaterialRow>($"""
@@ -748,6 +833,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         }
     }
 
+    // ChangeMaterialStateAsync — изменяет состояние публикации.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; expectedVersion — версия для обнаружения конфликта правок; action — выбранное действие; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> ChangeMaterialStateAsync(string kind, string publicId, long expectedVersion, string action,
         CancellationToken cancellationToken)
     {
@@ -796,6 +884,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return next;
     }
 
+    // SetCommentsEnabledAsync — открывает или закрывает обсуждение материала.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; expectedVersion — версия для обнаружения конфликта правок; enabled — признак включения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> SetCommentsEnabledAsync(string kind, string publicId, long expectedVersion, bool enabled,
         CancellationToken cancellationToken)
     {
@@ -812,6 +903,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return expectedVersion + 1;
     }
 
+    // PermanentlyDeleteMaterialAsync — окончательно удаляет материал из хранилища.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; expectedVersion — версия для обнаружения конфликта правок; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task PermanentlyDeleteMaterialAsync(string kind, string publicId, long expectedVersion, CancellationToken cancellationToken)
     {
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -846,6 +940,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         await transaction.CommitAsync(cancellationToken);
     }
 
+    // GetCommentsAsync — загружает ветвь обсуждения с учётом видимости сообщений.
+    // Вход: materialKind — материал Kind; materialPublicId — ключ для поиска materialPublic; rootPublicId — ключ для поиска rootPublic; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureComment[].
     public async Task<FeatureComment[]> GetCommentsAsync(string materialKind, string materialPublicId,
         string? rootPublicId, int page, int pageSize, CancellationToken cancellationToken)
     {
@@ -908,6 +1005,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             row.IsPlaceholder, row.RepliesCount)).ToArray();
     }
 
+    // GetCommentMaterialAsync — получает комментарий материал.
+    // Вход: rootPublicId — ключ для поиска rootPublic; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string Kind, string PublicId)? или null при отсутствии данных.
     public async Task<(string Kind, string PublicId)?> GetCommentMaterialAsync(string rootPublicId,
         CancellationToken cancellationToken)
     {
@@ -920,11 +1020,17 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return row is null ? null : (row.Kind, row.PublicId);
     }
 
+    // GetReactionTypesAsync — получает доступные виды реакций.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureReactionType[].
     public async Task<FeatureReactionType[]> GetReactionTypesAsync(CancellationToken cancellationToken) =>
         await database.Database.SqlQuery<ReactionTypeRow>($"""
             SELECT Code AS Id, Label, IconKey FROM social.ReactionType WHERE IsActive = 1 ORDER BY SortOrder
             """).Select(row => new FeatureReactionType(row.Id, row.Label, row.IconKey)).ToArrayAsync(cancellationToken);
 
+    // CreateCommentAsync — создаёт комментарий.
+    // Вход: materialKind — материал Kind; materialPublicId — ключ для поиска materialPublic; userId — ключ пользователя; text — обрабатываемый текст; rootPublicId — ключ для поиска rootPublic; replyPublicId — ключ для поиска replyPublic; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureComment.
     public async Task<FeatureComment> CreateCommentAsync(string materialKind, string materialPublicId, long userId,
         string text, string? rootPublicId, string? replyPublicId, CancellationToken cancellationToken)
     {
@@ -977,6 +1083,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return created;
     }
 
+    // GetCommentByIdAsync — получает комментарий по ключу.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureComment? или null при отсутствии данных.
     public async Task<FeatureComment?> GetCommentByIdAsync(string publicId, CancellationToken cancellationToken)
     {
         var row = await database.Database.SqlQuery<CommentRow>($"""
@@ -1001,6 +1110,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return row is null ? null : ToFeatureComment(row);
     }
 
+    // IsPublishedMaterialAsync — проверяет наличие материала в публичной выдаче.
+    // Вход: kind — разновидность объекта; publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> IsPublishedMaterialAsync(string kind, string publicId, CancellationToken cancellationToken) =>
         await database.Database.SqlQuery<bool>($"""
             SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM content.Material
@@ -1008,6 +1120,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
                 AND FirstPublishedAtUtc <= SYSUTCDATETIME()) THEN 1 ELSE 0 END AS bit) AS Value
             """).SingleAsync(cancellationToken);
 
+    // GetReactionCountsAsync — получает число реакций по видам.
+    // Вход: newsPublicId — ключ для поиска newsPublic; userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureReactionCounts? или null при отсутствии данных.
     public async Task<FeatureReactionCounts?> GetReactionCountsAsync(string newsPublicId, long? userId,
         CancellationToken cancellationToken)
     {
@@ -1026,6 +1141,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
                 group.First().IconKey, group.Sum(item => item.Count), group.Any(item => item.IsMine))).ToArray());
     }
 
+    // SetReactionAsync — сохраняет выбор пользователя для новости.
+    // Вход: newsPublicId — ключ для поиска newsPublic; userId — ключ пользователя; typeId — ключ для поиска type; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task SetReactionAsync(string newsPublicId, long userId, string typeId, CancellationToken cancellationToken)
     {
         var newsId = await database.Database.SqlQuery<long>($"""
@@ -1041,6 +1159,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         await database.Database.ExecuteSqlInterpolatedAsync($"EXEC social.usp_SetNewsReaction @NewsId={newsId}, @UserId={userId}, @TypeCode={typeId}", cancellationToken);
     }
 
+    // RemoveReactionAsync — снимает реакцию пользователя с новости.
+    // Вход: newsPublicId — ключ для поиска newsPublic; userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public Task RemoveReactionAsync(string newsPublicId, long userId, CancellationToken cancellationToken) =>
         database.Database.ExecuteSqlInterpolatedAsync($"""
             DELETE reaction FROM social.NewsReaction AS reaction
@@ -1049,6 +1170,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
               AND material.FirstPublishedAtUtc <= SYSUTCDATETIME() AND reaction.UserId = {userId}
             """, cancellationToken);
 
+    // DeleteOwnCommentAsync — удаляет собственное сообщение.
+    // Вход: publicId — внешний ключ ресурса; userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> DeleteOwnCommentAsync(string publicId, long userId, CancellationToken cancellationToken)
     {
         var changed = await database.Database.ExecuteSqlInterpolatedAsync($"""
@@ -1061,6 +1185,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return changed > 0;
     }
 
+    // EditOwnCommentAsync — изменяет собственное сообщение.
+    // Вход: publicId — внешний ключ ресурса; userId — ключ пользователя; text — обрабатываемый текст; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> EditOwnCommentAsync(string publicId, long userId, string text, CancellationToken cancellationToken)
     {
         var banned = await database.Database.SqlQuery<bool>($"""
@@ -1078,6 +1205,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return changed > 0;
     }
 
+    // GetModerationCommentsAsync — получает сообщения для модерации.
+    // Вход: status — состояние или код ответа; page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureModerationComment[].
     public async Task<FeatureModerationComment[]> GetModerationCommentsAsync(string status, int page, int pageSize,
         CancellationToken cancellationToken)
     {
@@ -1112,6 +1242,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return result.ToArray();
     }
 
+    // SetCommentHiddenAsync — изменяет видимость сообщения в обсуждении.
+    // Вход: commentPublicId — ключ для поиска commentPublic; moderatorId — ключ для поиска moderator; hidden — Hidden; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> SetCommentHiddenAsync(string commentPublicId, long moderatorId, bool hidden,
         CancellationToken cancellationToken)
     {
@@ -1140,6 +1273,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return true;
     }
 
+    // ListCommentBansAsync — выбирает список запреты на комментирование.
+    // Вход: page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureCommentBan[].
     public async Task<FeatureCommentBan[]> ListCommentBansAsync(int page, int pageSize, CancellationToken cancellationToken)
     {
         return await database.Database.SqlQuery<FeatureCommentBan>($"""
@@ -1156,6 +1292,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """).ToArrayAsync(cancellationToken);
     }
 
+    // SetCommentBanAsync — ограничивает право пользователя писать комментарии.
+    // Вход: targetPublicId — ключ для поиска targetPublic; moderatorId — ключ для поиска moderator; expiresAt — момент окончания ограничения; reason — обоснование действия; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> SetCommentBanAsync(string targetPublicId, long moderatorId, DateTimeOffset? expiresAt,
         string? reason, CancellationToken cancellationToken)
     {
@@ -1173,6 +1312,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return true;
     }
 
+    // RemoveCommentBanAsync — снимает ограничение на комментирование.
+    // Вход: targetPublicId — ключ для поиска targetPublic; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> RemoveCommentBanAsync(string targetPublicId, CancellationToken cancellationToken)
     {
         return await database.Database.ExecuteSqlInterpolatedAsync($"""
@@ -1182,6 +1324,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             """, cancellationToken) > 0;
     }
 
+    // GetCommentRestrictionAsync — находит действующий запрет на комментирование.
+    // Вход: publicId — внешний ключ ресурса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string Restriction, DateTimeOffset? EndsAt) или null при отсутствии данных.
     public async Task<(string Restriction, DateTimeOffset? EndsAt)> GetCommentRestrictionAsync(string publicId,
         CancellationToken cancellationToken)
     {
@@ -1194,6 +1339,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         return row is null ? ("none", null) : (row.Restriction, row.EndsAt is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.EndsAt.Value, DateTimeKind.Utc)));
     }
 
+    // SyncRoleIfPresentAsync — согласует локальную роль с ролью внешней учётной записи.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; role — назначаемая роль; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public Task SyncRoleIfPresentAsync(string issuer, string subject, string role, CancellationToken cancellationToken) =>
         database.Database.ExecuteSqlInterpolatedAsync($"""
             UPDATE target SET RoleCode = {role}
@@ -1201,6 +1349,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             WHERE provider.Issuer = {issuer} AND target.Subject = {subject} AND target.[Status] = 'active';
             """, cancellationToken);
 
+    // GetAuthRoleAsync — определяет уровень доступа учётной записи.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FeatureAuthRole? или null при отсутствии данных.
     public async Task<FeatureAuthRole?> GetAuthRoleAsync(string issuer, string subject, CancellationToken cancellationToken) =>
         await database.Database.SqlQuery<FeatureAuthRole>($"""
             SELECT accountRow.RoleCode AS Role, accountRow.[Status] AS Status FROM [account].UserAccount AS accountRow
@@ -1208,6 +1359,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             WHERE provider.Issuer = {issuer} AND accountRow.Subject = {subject}
             """).SingleOrDefaultAsync(cancellationToken);
 
+    // GetAccountDisplayNameAsync — читает имя для показа в профиле.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetAccountDisplayNameAsync(string issuer, string subject, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"""
             SELECT profile.DisplayName AS Value FROM [account].UserAccount AS accountRow
@@ -1216,6 +1370,9 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
             WHERE provider.Issuer = {issuer} AND accountRow.Subject = {subject}
             """).SingleOrDefaultAsync(cancellationToken);
 
+    // ToFeatureComment — формирует представление представление комментария.
+    // Вход: row — строка выборки.
+    // Результат: FeatureComment.
     private static FeatureComment ToFeatureComment(CommentRow row) => new(row.Id, row.MaterialType, row.MaterialId,
         row.RootId, row.ReplyToCommentId, new FeatureCommentAuthor(row.AuthorId,
             row.AuthorId is null ? "Удалённый пользователь" : row.AuthorName,
@@ -1224,59 +1381,124 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
         row.EditedAt is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.EditedAt.Value, DateTimeKind.Utc)),
         row.IsPlaceholder, row.RepliesCount);
 
+    // ToFeatureCmsNews — собирает данные новости для редактора.
+    // Вход: row — строка выборки.
+    // Результат: FeatureCmsNews.
     private static FeatureCmsNews ToFeatureCmsNews(CmsNewsRow row) => new(row.Id, row.Status, row.EditVersion,
         row.CommentsEnabled, row.ScheduledAt is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.ScheduledAt.Value, DateTimeKind.Utc)),
         row.DraftTitle, row.DraftSummary, row.DraftBody, row.DraftCoverId, row.DraftCoverAlt, row.DraftCoverCaption,
         row.PublishedTitle, row.PublishedSummary, row.PublishedBody, row.PublishedCoverId, row.PublishedCoverAlt,
         row.PublishedCoverCaption, row.PublishedAt is null ? null : new DateTimeOffset(DateTime.SpecifyKind(row.PublishedAt.Value, DateTimeKind.Utc)));
 
+    // Запись CommentRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, MaterialType, MaterialId, RootId, ReplyToCommentId, AuthorId, AuthorName, AvatarId, Text, CreatedAt, EditedAt, IsPlaceholder, RepliesCount.
     private sealed record CommentRow(string Id, string MaterialType, string MaterialId, string? RootId, string? ReplyToCommentId,
         string? AuthorId, string AuthorName, string? AvatarId, string? Text, DateTime CreatedAt, DateTime? EditedAt,
         bool IsPlaceholder, long RepliesCount);
+    // Запись ModerationCommentRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, ModerationStatus, HiddenAt.
     private sealed record ModerationCommentRow(string Id, string ModerationStatus, DateTime? HiddenAt);
+    // Запись CommentParentRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: RootId, ReplyId.
     private sealed record CommentParentRow(long RootId, long ReplyId);
+    // Запись CommentMaterialRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Kind, PublicId.
     private sealed record CommentMaterialRow(string Kind, string PublicId);
+    // Запись ReactionTypeRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, Label, IconKey.
     private sealed record ReactionTypeRow(string Id, string Label, string IconKey);
+    // Запись MaterialStateRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Status, EditVersion.
     private sealed record MaterialStateRow(string Status, long EditVersion);
+    // Запись ScheduledMaterialRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Kind, PublicId, ExpectedEditVersion, RequestedByUserId.
     private sealed record ScheduledMaterialRow(string Kind, string PublicId, long ExpectedEditVersion, long RequestedByUserId);
+    // Запись RevisionSummaryRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, RevisionNo, CreatedAt, ChangedBy, IsRestore.
     private sealed record RevisionSummaryRow(string Id, int RevisionNo, DateTime CreatedAt, string ChangedBy, bool IsRestore);
+    // Запись RevisionValueRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: FieldPath, AfterValue.
     private sealed record RevisionValueRow(string FieldPath, string? AfterValue);
+    // Запись RevisionPairRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, RevisionNo.
     private sealed record RevisionPairRow(string Id, int RevisionNo);
+    // Запись CommentRestrictionRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Restriction, EndsAt.
     private sealed record CommentRestrictionRow(string Restriction, DateTime? EndsAt);
+    // Запись CmsNewsRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, Status, EditVersion, CommentsEnabled, ScheduledAt, DraftTitle, DraftSummary, DraftCoverId, DraftBody, DraftCoverAlt, DraftCoverCaption, PublishedTitle, PublishedSummary, PublishedCoverId, PublishedBody, PublishedCoverAlt, PublishedCoverCaption, PublishedAt.
     private sealed record CmsNewsRow(string Id, string Status, long EditVersion, bool CommentsEnabled, DateTime? ScheduledAt,
         string? DraftTitle, string? DraftSummary, string? DraftCoverId, string? DraftBody, string? DraftCoverAlt, string? DraftCoverCaption,
         string? PublishedTitle, string? PublishedSummary, string? PublishedCoverId, string? PublishedBody,
         string? PublishedCoverAlt, string? PublishedCoverCaption, DateTime? PublishedAt);
+    // Запись MediaRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, FileName, MimeType, SizeBytes, CreatedAt, UsageCount, StorageKey.
     private sealed record MediaRow(string Id, string FileName, string MimeType, int SizeBytes, DateTime CreatedAt, long UsageCount, string StorageKey);
+    // Запись MediaDeleteRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: AssetId, StorageKey.
     private sealed record MediaDeleteRow(long AssetId, string StorageKey);
+    // Запись MediaReferenceRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Kind, ResourceId, Scope, Title.
     private sealed record MediaReferenceRow(string Kind, string ResourceId, string Scope, string Title);
+    // Запись CmsUpdateRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: MaterialId, Id, Status, EditVersion, CommentsEnabled, DraftTitle, DraftSummary, DraftCoverId, DraftVersion, DraftReleaseDate, PublishedTitle, PublishedSummary, PublishedCoverId, PublishedVersion, PublishedReleaseDate, PublishedAt.
     private sealed record CmsUpdateRow(long MaterialId, string Id, string Status, long EditVersion, bool CommentsEnabled,
         string? DraftTitle, string? DraftSummary, string? DraftCoverId, string? DraftVersion, DateOnly? DraftReleaseDate,
         string? PublishedTitle, string? PublishedSummary, string? PublishedCoverId, string? PublishedVersion,
         DateOnly? PublishedReleaseDate, DateTime? PublishedAt);
+    // Запись CmsSectionRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Slot, Code, BodyMarkdown.
     private sealed record CmsSectionRow(string Slot, string Code, string BodyMarkdown);
+    // Запись ReactionCountRow — строка результата SQL (SqlWebsiteFeatures).
+    // Поля: Id, Label, IconKey, Count, IsMine.
     private sealed record ReactionCountRow(string Id, string Label, string IconKey, long Count, bool IsMine);
 }
 
+// Запись FeatureCommentAuthor — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, DisplayName, AvatarUrl, Deleted.
 public sealed record FeatureCommentAuthor(string? Id, string DisplayName, string? AvatarUrl, bool Deleted);
+// Запись FeatureComment — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, MaterialType, MaterialId, RootId, ReplyToCommentId, Author, Text, CreatedAt, EditedAt, IsPlaceholder, RepliesCount.
 public sealed record FeatureComment(string Id, string MaterialType, string MaterialId, string? RootId, string? ReplyToCommentId,
     FeatureCommentAuthor Author, string? Text, DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, bool IsPlaceholder, long RepliesCount);
+// Запись FeatureModerationComment — данные для обмена (SqlWebsiteFeatures).
+// Поля: Comment, ModerationStatus, HiddenAt, HiddenReason.
 public sealed record FeatureModerationComment(FeatureComment Comment, string ModerationStatus,
     DateTimeOffset? HiddenAt, string? HiddenReason);
+// Запись FeatureReactionType — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, Label, IconKey.
 public sealed record FeatureReactionType(string Id, string Label, string IconKey);
+// Запись FeatureReactionCount — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, Label, IconKey, Count, IsMine.
 public sealed record FeatureReactionCount(string Id, string Label, string IconKey, long Count, bool IsMine);
+// Запись FeatureReactionCounts — данные для обмена (SqlWebsiteFeatures).
+// Поля: Types, Items.
 public sealed record FeatureReactionCounts(FeatureReactionType[] Types, FeatureReactionCount[] Items);
+// Запись FeatureMedia — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, OriginalFileName, MimeType, SizeBytes, Url.
 public sealed record FeatureMedia(string Id, string OriginalFileName, string MimeType, int SizeBytes, string Url);
+// Запись FeatureMediaRecord — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, FileName, MimeType, SizeBytes, CreatedAt, UsageCount, StorageKey.
 public sealed record FeatureMediaRecord(string Id, string FileName, string MimeType, int SizeBytes, DateTime CreatedAt,
     long UsageCount, string StorageKey);
+// Запись FeatureMediaReference — данные для обмена (SqlWebsiteFeatures).
+// Поля: Kind, ResourceId, Scope, Title.
 public sealed record FeatureMediaReference(string Kind, string ResourceId, string Scope, string Title);
+// Запись FeatureCommentBan — данные для обмена (SqlWebsiteFeatures).
+// Поля: UserId, DisplayName, RestrictedAt, ExpiresAt, Reason, RestrictedBy.
 public sealed record FeatureCommentBan(string UserId, string DisplayName, DateTime RestrictedAt,
     DateTimeOffset? ExpiresAt, string? Reason, string RestrictedBy);
+// Запись FeatureAuthRole — данные для обмена (SqlWebsiteFeatures).
+// Поля: Role, Status.
 public sealed record FeatureAuthRole(string Role, string Status);
+// Запись FeatureCmsNews — данные для обмена (SqlWebsiteFeatures).
+// Поля: Id, Status, EditVersion, CommentsEnabled, ScheduledAt, DraftTitle, DraftSummary, DraftBody, DraftCoverId, DraftCoverAlt, DraftCoverCaption, PublishedTitle, PublishedSummary, PublishedBody, PublishedCoverId, PublishedCoverAlt, PublishedCoverCaption, PublishedAt.
 public sealed record FeatureCmsNews(string Id, string Status, long EditVersion, bool CommentsEnabled, DateTimeOffset? ScheduledAt,
     string? DraftTitle, string? DraftSummary, string? DraftBody, string? DraftCoverId, string? DraftCoverAlt, string? DraftCoverCaption,
     string? PublishedTitle, string? PublishedSummary, string? PublishedBody, string? PublishedCoverId, string? PublishedCoverAlt,
     string? PublishedCoverCaption, DateTimeOffset? PublishedAt);
+// Класс FeatureStoreException — представление данных Feature Store Exception.
+// Зависимости: statusCode — код ответа HTTP; code — код операции или подтверждения.
 public sealed class FeatureStoreException(int statusCode, string code) : Exception(code)
 {
     public int StatusCode { get; } = statusCode;

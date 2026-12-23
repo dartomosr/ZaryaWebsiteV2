@@ -1,5 +1,9 @@
+// Модуль UpdateTopicSelect.jsx — операции раздела controls.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
+// UpdateTopicSelect — отображает выбор темы выпуска.
+// Вход: titles; value — текущее значение; onChange — обработка изменения.
+// Результат: разметка React для UpdateTopicSelect.
 /** @param {{titles: string[], value: string, onChange: (topic: string) => void}} props */
 export function UpdateTopicSelect({ titles, value, onChange }) {
   const id = useId();
@@ -63,12 +67,18 @@ export function UpdateTopicSelect({ titles, value, onChange }) {
     };
   }, [open]);
 
+  // choose — применяет выбранное значение.
+  // Вход: index — позиция элемента.
+  // Результат: без возвращаемого значения.
   function choose(/** @type {number} */ index) {
     onChange(options[index]);
     setActive(-1);
     trigger.current?.focus({ preventScroll: true });
   }
 
+  // navigate — переходит к выбранному элементу.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   function navigate(
     /** @type {import('react').KeyboardEvent<HTMLButtonElement>} */ event,
   ) {

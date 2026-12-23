@@ -1,86 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
+// Модуль WorldMachineTerminal.jsx — операции раздела ui.
+import { useRef } from 'react';
+import { gameDescription, gameTitle } from '../../../shared/config/index.js';
 import './world-machine-terminal.css';
 
+// WorldMachineTerminal — отображает текстовые разделы игрового мира.
+// Вход: нет параметров.
+// Результат: разметка React для WorldMachineTerminal.
 export default function WorldMachineTerminal() {
   const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null));
   const triggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
 
-  const [Machine, setMachine] = useState(
-    () =>
-      /** @type {typeof import('../machine/Machine.jsx').default|null} */ (
-        null
-      ),
-  );
-  const [failed, setFailed] = useState(false);
-  const attempt = useRef(0);
-  const fail = useCallback(() => {
-    setFailed(true);
-    setMachine(null);
-  }, []);
-  function connect() {
-    const id = ++attempt.current;
-    setFailed(false);
-    import('../machine/Machine.jsx')
-      .then((module) => {
-        if (attempt.current === id) {
-          setMachine(() => module.default);
-        }
-      })
-      .catch(() => {
-        if (attempt.current === id) {
-          fail();
-        }
-      });
-  }
-  function launch() {
-    const dialog = dialogRef.current;
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (!dialog || !rect) {
-      return;
-    }
-    dialog.showModal();
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      dialog.animate(
-        [
-          {
-            transform:
-              'translate(' +
-              (rect.x + rect.width / 2 - innerWidth / 2) +
-              'px,' +
-              (rect.y + rect.height / 2 - innerHeight / 2) +
-              'px) scale(' +
-              rect.width / innerWidth +
-              ',' +
-              rect.height / innerHeight +
-              ')',
-            filter: 'brightness(2)',
-          },
-          { transform: 'none', filter: 'brightness(1)' },
-        ],
-        { duration: 480, easing: 'cubic-bezier(.5,0,.2,1)' },
-      );
-    }
-    connect();
-  }
-  function close() {
-    const dialog = dialogRef.current;
-    if (!dialog?.open) {
-      return;
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      dialog.close();
-      return;
-    }
-    const animation = dialog.animate(
-      [
-        { transform: 'scaleY(1)' },
-        { transform: 'scaleY(.005)', filter: 'brightness(4)', offset: 0.75 },
-        { transform: 'scale(.02,.005)', opacity: 0 },
-      ],
-      { duration: 230 },
-    );
-    animation.onfinish = () => dialog.close();
-  }
   return (
     <>
       <button
@@ -90,7 +19,9 @@ export default function WorldMachineTerminal() {
         aria-haspopup="dialog"
         aria-labelledby="world-machine-action"
         aria-describedby="world-machine-description"
-        onClick={launch}
+        onClick={() => {
+          dialogRef.current?.showModal();
+        }}
       >
         <span
           className="world-machine-terminal__engraving"
@@ -136,50 +67,26 @@ export default function WorldMachineTerminal() {
       <dialog
         ref={dialogRef}
         className="world-machine-dialog"
-        aria-label="Мировая Машина"
-        onCancel={(event) => {
-          event.preventDefault();
-          close();
-        }}
+        aria-labelledby="world-machine-title"
         onClose={() => {
-          attempt.current++;
-          setMachine(null);
-          setFailed(false);
           triggerRef.current?.focus({ preventScroll: true });
         }}
       >
-        <button
-          type="button"
-          className="wm-close"
-          onClick={close}
-          aria-label="Закрыть"
-          title="Закрыть · Esc"
-        >
-          ×
-        </button>
-        {Machine && <Machine onError={fail} />}
-        {!Machine && !failed && (
-          <div
-            role="status"
-            className="wm-boot"
+        <div className="world-machine-dialog__inner">
+          <header className="world-machine-dialog__header">
+            <h2 id="world-machine-title">Мировая Машина</h2>
+            <form method="dialog">
+              <button className="button button--outline">Закрыть</button>
+            </form>
+          </header>
+          <section
+            className="world-machine-dialog__content"
+            aria-labelledby="world-machine-game-title"
           >
-            Инициализация Мировой Машины…
-          </div>
-        )}
-        {failed && (
-          <div
-            role="alert"
-            className="wm-boot"
-          >
-            Сбой инициализации
-            <button
-              type="button"
-              onClick={connect}
-            >
-              Повторить
-            </button>
-          </div>
-        )}
+            <h3 id="world-machine-game-title">{gameTitle}</h3>
+            <p>{gameDescription}</p>
+          </section>
+        </div>
       </dialog>
     </>
   );

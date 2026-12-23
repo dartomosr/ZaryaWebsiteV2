@@ -1,3 +1,4 @@
+-- Модуль 00_CreateDatabase.sql — создание базы данных.
 USE [master];
 GO
 

@@ -1,3 +1,4 @@
+// Модуль admin-handlers.js — операции раздела mocks.
 import { http } from 'msw/http';
 import {
   accounts,
@@ -8,6 +9,9 @@ import {
 } from './login-session.js';
 import { empty, fail, ok, validOtp, validProof } from './account-handlers.js';
 
+// entry — формирует одну запись.
+// Вход: profile; banUntil.
+// Результат: объект с полями id, username, displayName, email, emailVerified, role, twoFactorEnabled, commentingRestriction, commentingBanEndsAt.
 /** @typedef {import('./login-session.js').Account} Account */
 /** @param {Account} account */
 function entry({ profile, banUntil }) {
@@ -41,15 +45,24 @@ function entry({ profile, banUntil }) {
   };
 }
 
+// adminHandlers — подготавливает обработчики управления пользователями.
+// Вход: baseUrl — Base Url.
+// Результат: результат операции adminHandlers.
 /** @param {string} baseUrl */
 export function adminHandlers(baseUrl) {
   const users = new URL('admin/users', baseUrl).href;
   const target = users + '/:userId';
+  // find — находит запись по условию.
+  // Вход: id — ключ искомого объекта.
+  // Результат: результат операции find.
   /** @param {unknown} id */
   function find(id) {
     return accounts.find((item) => !item.deleted && item.profile.id === id);
   }
 
+  // change — применяет правку пользователя.
+  // Вход: action — выбранное действие.
+  // Результат: результат операции change.
   /** @param {(actor:Account, data:Record<string,unknown>,id?:unknown)=>Response|Promise<Response>} action */
   function change(action) {
     /** @param {Request} request @param {unknown} [id] */
@@ -96,6 +109,9 @@ export function adminHandlers(baseUrl) {
     profile.role = role;
     return ok(entry(account));
   });
+  // recovery — подготавливает восстановление аккаунта.
+  // Вход: factor — второй фактор.
+  // Результат: результат операции recovery.
   /** @param {boolean} factor */
   function recovery(factor) {
     return change(async (actor, data, id) => {
@@ -154,6 +170,9 @@ export function adminHandlers(baseUrl) {
     endMockLogin();
     return empty();
   });
+  // denied — обрабатывает отказ в доступе.
+  // Вход: нет параметров.
+  // Результат: результат операции denied.
   function denied() {
     if (!currentAccount()) {
       return fail(401, 'Войдите снова.');

@@ -1,3 +1,4 @@
+// Модуль shells.spec.js — операции раздела e2e.
 import { test, expect } from '@playwright/test';
 for (const width of [320, 768, 1024, 1440]) {
   test('Публичная оболочка при ширине ' + width, async ({ page }) => {

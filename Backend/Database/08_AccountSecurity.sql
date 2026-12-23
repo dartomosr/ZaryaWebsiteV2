@@ -1,3 +1,4 @@
+-- Модуль 08_AccountSecurity.sql — данные защиты аккаунта.
 USE [ZaryaWebsite];
 GO
 

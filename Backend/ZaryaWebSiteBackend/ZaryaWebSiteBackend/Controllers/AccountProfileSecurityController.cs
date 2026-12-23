@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Модуль AccountProfileSecurityController.cs — защита профиля, пароли и адреса почты.
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -9,6 +10,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс AccountProfileSecurityController — защита профиля, пароли и адреса почты.
+// Зависимости: antiforgery — проверка защитного токена; keycloak — управление внешними аккаунтами; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, KeycloakAdminClient keycloak,
     IServiceProvider services, IConfiguration configuration) : ControllerBase
@@ -17,6 +20,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
     private readonly AccountSecondFactorStore? factors = services.GetService<AccountSecondFactorStore>();
     private readonly KeycloakPasswordVerifier verifier = new(services.GetRequiredService<IHttpClientFactory>(), configuration);
 
+    // VerifyEmail — проверяет почтовый адрес (POST api/auth/email/verify).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/email/verify")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> VerifyEmail([FromBody] TokenRequest request, CancellationToken cancellationToken)
@@ -49,6 +55,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ChangeUnverifiedAddress — заменяет неподтверждённый почтовый адрес.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize]
     [HttpPost("api/auth/email/unverified-address")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -77,6 +86,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // RequestEmailChange — запрашивает смену адреса почты (POST api/me/email-change).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/me/email-change")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -102,6 +114,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ResendEmailChange — повторно отправляет письмо для смены адреса.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/me/email-change/resend")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -125,6 +140,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // CancelEmailChange — отменяет смену адреса почты (DELETE api/me/email-change).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpDelete("api/me/email-change")]
     public async Task<IActionResult> CancelEmailChange(CancellationToken cancellationToken)
@@ -140,6 +158,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         return NoContent();
     }
 
+    // ChangePassword — изменяет пароль (POST api/me/password).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/me/password")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -162,6 +183,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // DeleteAccount — удаляет учётную запись (POST api/me/delete).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/me/delete")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -190,6 +214,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // VerifyFactorIfRequired — проверяет второй фактор для защищённого действия.
+    // Вход: profile — данные учётной записи; proof — подтверждение второго фактора; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: IActionResult? или null при отсутствии данных.
     private async Task<IActionResult?> VerifyFactorIfRequired(UserProfile profile, FactorProof? proof, CancellationToken cancellationToken)
     {
         if (!profile.TwoFactorEnabled) return null;
@@ -206,6 +233,9 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // RefreshCurrentUserEmail — обновляет почтовый адрес текущего профиля.
+    // Вход: subject — идентификатор у поставщика входа; email — почтовый адрес; verified — Verified.
+    // Результат: задача без возвращаемого значения.
     private async Task RefreshCurrentUserEmail(string subject, string email, bool verified)
     {
         var isCurrent = User.Identity?.IsAuthenticated == true && User.FindFirstValue("sub") == subject;
@@ -223,20 +253,41 @@ public sealed class AccountProfileSecurityController(IAntiforgery antiforgery, K
         await HttpContext.SignInAsync(WebsiteAuthentication.CookieScheme, authentication.Principal, authentication.Properties);
     }
 
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // ValidCsrf — проверяет маркер защиты формы.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> ValidCsrf() =>
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
+    // ValidNewPassword — проверяет длину пароля и наличие буквы и цифры.
+    // Вход: password — пароль для проверки.
+    // Результат: true при выполнении условия, иначе false.
     private static bool ValidNewPassword(string password) => password.Length is >= 8 and <= 128 && password.Any(char.IsLetter) && password.Any(char.IsDigit);
 
+    // Запись TokenRequest — поля запроса (AccountProfileSecurity).
+    // Поля: Token.
     public sealed record TokenRequest([param: Required, StringLength(256, MinimumLength = 1)] string Token);
+    // Запись UnverifiedAddressRequest — поля запроса (AccountProfileSecurity).
+    // Поля: Email, Password.
     public sealed record UnverifiedAddressRequest([param: Required, EmailAddress, StringLength(320)] string Email, [param: Required] string Password);
+    // Запись EmailChangeRequest — поля запроса (AccountProfileSecurity).
+    // Поля: NewEmail, Password.
     public sealed record EmailChangeRequest([param: Required, EmailAddress, StringLength(320)] string NewEmail,
         [param: Required] string Password);
+    // Запись FactorProof — данные для обмена (AccountProfileSecurity).
+    // Поля: Method, Code.
     public sealed record FactorProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
         [param: Required, StringLength(128, MinimumLength = 1)] string Code);
+    // Запись ChangePasswordRequest — поля запроса (AccountProfileSecurity).
+    // Поля: CurrentPassword, NewPassword, Proof.
     public sealed record ChangePasswordRequest([param: Required] string CurrentPassword,
         [param: Required, StringLength(128, MinimumLength = 8)] string NewPassword, FactorProof? Proof);
+    // Запись DeleteAccountRequest — поля запроса (AccountProfileSecurity).
+    // Поля: Password, Comments, Proof.
     public sealed record DeleteAccountRequest([param: Required] string Password,
         [param: Required, RegularExpression("^(keep_anonymized|erase_text)$")] string Comments, FactorProof? Proof);
 }

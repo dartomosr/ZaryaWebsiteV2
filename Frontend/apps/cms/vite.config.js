@@ -1,3 +1,4 @@
+// Модуль vite.config.js — операции раздела cms.
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { msw } from 'msw/vite';

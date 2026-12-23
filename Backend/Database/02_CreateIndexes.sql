@@ -1,3 +1,4 @@
+-- Модуль 02_CreateIndexes.sql — индексы для выборок.
 USE [ZaryaWebsite];
 GO
 

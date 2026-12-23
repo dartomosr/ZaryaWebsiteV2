@@ -1,3 +1,4 @@
+// Модуль dev-discussion.js — операции раздела scripts.
 import { initialState } from '../mocks/discussion-state.js';
 
 // Только для двух локальных dev-серверов. Сессии остаются в своих вкладках.
@@ -8,6 +9,9 @@ const servers = new Set();
 /** @type {import('vite').Plugin} */
 export const discussion = {
   name: 'zarya-discussion',
+  // configureServer — подключает обработчики к серверу разработки.
+  // Вход: server — адрес или процесс сервера.
+  // Результат: без возвращаемого значения.
   configureServer(server) {
     servers.add(server);
     server.httpServer?.once('close', () => servers.delete(server));

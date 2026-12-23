@@ -1,5 +1,9 @@
+// Модуль useRailWheel.js — операции раздела timeline.
 import { useEffect } from 'react';
 import { scrollBehavior } from './useTimelineReading.js';
+// clampRailScroll — ограничивает смещение шкалы допустимым диапазоном.
+// Вход: scroller — Scroller; position — Position.
+// Результат: результат операции clampRailScroll.
 /** @param {HTMLElement} scroller @param {number} position */
 function clampRailScroll(scroller, position) {
   return Math.max(
@@ -8,6 +12,9 @@ function clampRailScroll(scroller, position) {
   );
 }
 
+// useRailWheel — управляет состоянием Rail Wheel.
+// Вход: rail; pointer; wheelTarget; startBrowsing; endBrowsing; syncAimWithPointer.
+// Результат: без возвращаемого значения.
 /**
  * @param {{
  *   rail:import('react').RefObject<HTMLDivElement|null>,

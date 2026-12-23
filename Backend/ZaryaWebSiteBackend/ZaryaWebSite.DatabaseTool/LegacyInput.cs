@@ -1,3 +1,4 @@
+// Модуль LegacyInput.cs — подготовка файлов, ссылок и контрольных сумм для импорта.
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -7,8 +8,13 @@ using Markdig.Syntax.Inlines;
 using ZaryaWebSite.StorageProvider;
 using ZaryaWebSite.Domain;
 
+// Запись LegacyInput — данные для обмена (LegacyInput).
+// Поля: Json, NewsCount, UpdatesCount, AssetCount.
 internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount, int AssetCount)
 {
+    // LoadAsync — загружает данные для текущего представления.
+    // Вход: storage — Storage.
+    // Результат: LegacyInput.
     internal static async Task<LegacyInput> LoadAsync(string storage)
     {
         var news = await PublicationJson.ReadAsync<News>(Path.Combine(storage, "news.json"));
@@ -61,6 +67,9 @@ internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount,
         return new LegacyInput(json, news.Count, updates.Count, assets.Count);
     }
 
+    // ReadAssetAsync — считывает медиафайл.
+    // Вход: path — путь к ресурсу.
+    // Результат: Asset.
     private static async Task<Asset> ReadAssetAsync(string path)
     {
         var fileName = Path.GetFileName(path);
@@ -82,6 +91,9 @@ internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount,
             Convert.ToHexString(SHA256.HashData(bytes)));
     }
 
+    // ResolveCover — определяет обложку.
+    // Вход: assets — набор медиафайлов; id — ключ искомого объекта; cover — обложку.
+    // Результат: string? или null при отсутствии данных.
     private static string? ResolveCover(IReadOnlyDictionary<string, Asset> assets, string id, string? cover)
     {
         if (cover is not null && !assets.ContainsKey(cover))
@@ -90,6 +102,9 @@ internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount,
         return cover ?? (int.TryParse(id, CultureInfo.InvariantCulture, out _) && assets.ContainsKey(id) ? id : null);
     }
 
+    // FindImages — извлекает из Markdown ссылки на встроенные изображения.
+    // Вход: assets — набор медиафайлов; id — ключ искомого объекта; body — содержимое запроса.
+    // Результат: string[].
     private static string[] FindImages(IReadOnlyDictionary<string, Asset> assets, string id, string body)
     {
         const string prefix = "/api/images/";
@@ -110,6 +125,9 @@ internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount,
         return ids.Order(StringComparer.Ordinal).ToArray();
     }
 
+    // RevisionFields — собирает поля материала для записи в историю изменений.
+    // Вход: item — текущая запись.
+    // Результат: Dictionary<string, string>.
     private static Dictionary<string, string> RevisionFields(Publication item)
     {
         var fields = new Dictionary<string, string>
@@ -137,17 +155,30 @@ internal sealed record LegacyInput(string Json, int NewsCount, int UpdatesCount,
         return fields;
     }
 
+    // ValidateId — проверяет формат идентификатора импортируемой записи.
+    // Вход: id — ключ искомого объекта.
+    // Результат: string.
     private static string ValidateId(string id) =>
         id.Length is > 0 and <= 128 && id == id.Trim() && id is not ("." or "..") &&
         id.IndexOfAny(['/', '\\', ':', '?', '#']) < 0 && !id.Any(char.IsControl)
             ? id
             : throw new InvalidOperationException($"Invalid legacy public ID: {id}.");
 
+    // NonBlank — отбрасывает пустые строки и пробелы.
+    // Вход: value — проверяемое значение.
+    // Результат: string? или null при отсутствии данных.
     private static string? NonBlank(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
+    // Date — форматирует дату.
+    // Вход: value — проверяемое значение.
+    // Результат: DateTime? или null при отсутствии данных.
     private static DateTime? Date(DateTimeOffset? value) => value?.UtcDateTime;
 
+    // Запись Asset — данные для обмена (LegacyInput).
+    // Поля: Id, FileName, Mime, Size, Digest.
     private sealed record Asset(string Id, string FileName, string Mime, int Size, string Digest);
+    // Запись Publication — данные для обмена (LegacyInput).
+    // Поля: Kind, Id, Title, Summary, CoverId, PublishedAt, EditedAt, Published, CommentsEnabled, Body, CoverAlt, CoverCaption, Version, ReleaseDate, Sections, InlineIds.
     private sealed record Publication(string Kind, string Id, string Title, string Summary, string? CoverId,
         DateTime? PublishedAt, DateTime? EditedAt, bool Published, bool CommentsEnabled, string? Body,
         string? CoverAlt, string? CoverCaption, string? Version, DateOnly? ReleaseDate, UpdateSections? Sections, string[] InlineIds);

@@ -1,5 +1,9 @@
+// Модуль MobileVersionStrip.jsx — операции раздела timeline.
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 
+// MobileVersionStrip — отображает мобильную шкалу версий.
+// Вход: items — коллекция для отображения; activeBranch; branches; mobile; jump.
+// Результат: разметка React для MobileVersionStrip.
 /**
  * @param {{
  *   items:UpdateListItem[], activeBranch:string, branches:Map<string,number>,

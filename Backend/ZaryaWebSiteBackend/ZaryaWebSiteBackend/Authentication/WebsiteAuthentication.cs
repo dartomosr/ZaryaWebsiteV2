@@ -1,3 +1,4 @@
+// Модуль WebsiteAuthentication.cs — настройка схем входа и политик доступа.
 using System.Security.Claims;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication;
@@ -7,6 +8,7 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace ZaryaWebSite.WebApi.Authentication;
 
+// Класс WebsiteAuthentication — настройка схем входа и политик доступа.
 internal static class WebsiteAuthentication
 {
     internal const string KeycloakScheme = "Keycloak";
@@ -16,6 +18,9 @@ internal static class WebsiteAuthentication
     internal const string LoginRateLimit = "Login";
     internal const string LoginPage = "/login";
 
+    // AddWebsiteAuthentication — регистрирует схемы входа и политики доступа.
+    // Вход: services — получение зависимостей приложения; configuration — настройки приложения; environment — среда выполнения.
+    // Результат: значение не возвращается.
     internal static void AddWebsiteAuthentication(
         this IServiceCollection services, IConfiguration configuration, IWebHostEnvironment environment)
     {

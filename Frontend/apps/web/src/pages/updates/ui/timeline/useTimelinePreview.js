@@ -1,3 +1,4 @@
+// Модуль useTimelinePreview.js — операции раздела timeline.
 import {
   useState,
   useRef,
@@ -8,6 +9,9 @@ import {
 import { useRailWheel } from './useRailWheel.js';
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 
+// useTimelinePreview — управляет состоянием Timeline предпросмотр.
+// Вход: items — коллекция для отображения; indexById; rail; browsing; setBrowsing.
+// Результат: объект с полями aimIndex, isAiming, aimId, slide, startBrowsing, endBrowsing, stopPointer, stopWheel, finishPreview, movePointer, leavePointer, focusTick.
 /**
  * @param {{
  *   items: UpdateListItem[], indexById:Map<string,number>,
@@ -27,6 +31,9 @@ export function useTimelinePreview({
   const wheelTarget = useRef(/** @type {number | null} */ (null));
 
   const [aim, setAim] = useState({ id: '', visible: false, slide: false });
+  // setAimId — показывает предпросмотр выбранного выпуска или скрывает его.
+  // Вход: id — ключ выпуска, пустая строка снимает выбор.
+  // Результат: изменение состояния предпросмотра.
   const setAimId = useCallback((/** @type {string} */ id) => {
     setAim((current) => {
       if (id === (current.visible ? current.id : '')) {
@@ -41,6 +48,9 @@ export function useTimelinePreview({
   const aimIndex = indexById.get(aim.id) ?? -1;
   const isAiming = aim.visible && aimIndex >= 0;
   const aimId = isAiming ? aim.id : '';
+  // syncAimWithPointer — находит метку выпуска в текущих координатах указателя.
+  // Вход: нет параметров.
+  // Результат: обновление выбранной метки.
   const syncAimWithPointer = useCallback(() => {
     const scroller = railRef.current;
     if (!pointer.current || !scroller) {
@@ -109,6 +119,9 @@ export function useTimelinePreview({
     };
   }, [aimIndex, isAiming, items, railRef]);
 
+  // startBrowsing — начинает просмотр выпусков на шкале.
+  // Вход: нет параметров.
+  // Результат: изменение режима просмотра.
   const startBrowsing = useCallback(() => {
     window.clearTimeout(reset.current);
     const scroller = railRef.current;
@@ -116,6 +129,9 @@ export function useTimelinePreview({
     setBrowsing(true);
   }, [railRef, setBrowsing]);
 
+  // endBrowsing — завершает навигацию по шкале выпусков.
+  // Вход: нет параметров.
+  // Результат: изменение режима просмотра.
   const endBrowsing = useCallback(() => {
     pointer.current = null;
     wheelTarget.current = null;
@@ -139,19 +155,31 @@ export function useTimelinePreview({
     endBrowsing,
     syncAimWithPointer,
   });
+  // stopWheel — останавливает Wheel.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function stopWheel() {
     wheelTarget.current = null;
   }
+  // stopPointer — останавливает Pointer.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function stopPointer() {
     pointer.current = null;
     stopWheel();
   }
+  // finishPreview — завершает предпросмотр.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function finishPreview() {
     stopPointer();
     window.clearTimeout(reset.current);
     setAimId('');
     setBrowsing(false);
   }
+  // focusTick — устанавливает фокус на Tick.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').FocusEvent<HTMLDivElement>} event */
   function focusTick(event) {
     const tick = event.target;
@@ -177,6 +205,9 @@ export function useTimelinePreview({
     setAimId(tick.dataset.aimId ?? '');
   }
 
+  // movePointer — перемещает активную позицию вслед за указателем.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').PointerEvent<HTMLDivElement>} event */
   function movePointer(event) {
     if (event.pointerType === 'mouse') {
@@ -190,6 +221,9 @@ export function useTimelinePreview({
       pointer.current = { x: event.clientX, y: event.clientY };
     }
   }
+  // leavePointer — завершает взаимодействие указателем.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').PointerEvent<HTMLDivElement>} event */
   function leavePointer(event) {
     if (!pointer.current) {

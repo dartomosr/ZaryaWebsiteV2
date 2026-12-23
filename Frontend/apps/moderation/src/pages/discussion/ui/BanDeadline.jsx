@@ -1,3 +1,4 @@
+// Модуль BanDeadline.jsx — операции раздела ui.
 import { useRef, useState } from 'react';
 import './deadline.css';
 
@@ -17,10 +18,16 @@ const monthTitle = new Intl.DateTimeFormat('ru-RU', {
   month: 'long',
   year: 'numeric',
 });
+// pad — дополняет число ведущим нулём.
+// Вход: n — N.
+// Результат: результат операции pad.
 /** @param {number} n */
 function pad(n) {
   return String(n).padStart(2, '0');
 }
+// localDay — преобразует дату в местный календарный день.
+// Вход: date — дата для преобразования.
+// Результат: результат операции localDay.
 /** @param {Date} date */
 function localDay(date) {
   return [
@@ -30,6 +37,9 @@ function localDay(date) {
   ].join('-');
 }
 
+// BanDeadline — отображает календарь и время окончания запрета.
+// Вход: hidden — признак скрытия.
+// Результат: разметка React для BanDeadline.
 /** @param {{hidden:boolean}} props */
 export function BanDeadline({ hidden }) {
   const [today] = useState(() => new Date());
@@ -54,6 +64,9 @@ export function BanDeadline({ hidden }) {
     localDay(date) === localDay(day) &&
     pad(date.getHours()) + ':' + pad(date.getMinutes()) === time;
 
+  // move — перемещает фокус по клавишам навигации.
+  // Вход: event — событие интерфейса; current — Current.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').KeyboardEvent<HTMLButtonElement>} event @param {Date} current */
   function move(event, current) {
     const step = steps.get(event.key);
@@ -71,10 +84,16 @@ export function BanDeadline({ hidden }) {
       grid?.querySelectorAll('button')[next.getDate() - 1]?.focus();
     });
   }
+  // close — закрывает диалог и завершает выбор.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function close() {
     setOpen(false);
     trigger.current?.focus();
   }
+  // preset — применяет выбранную длительность запрета.
+  // Вход: duration — Duration.
+  // Результат: без возвращаемого значения.
   /** @param {number} duration */
   function preset(duration) {
     const end = new Date();

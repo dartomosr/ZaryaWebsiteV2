@@ -1,3 +1,4 @@
+// Модуль App.jsx — операции раздела app.
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { StaffArea, StaffItem } from '@zarya/ui';
 import { auth } from '../shared/api.js';
@@ -8,6 +9,9 @@ import '../styles/global.css';
 const NewsPage = lazy(() => import('../pages/news/index.js'));
 
 const UpdatesPage = lazy(() => import('../pages/updates/index.js'));
+// section — формирует раздел публикации.
+// Вход: нет параметров.
+// Результат: результат операции section.
 function section() {
   const name =
     window.location.hash.slice(1) || window.location.pathname.slice(1);
@@ -18,6 +22,9 @@ function section() {
   return 'users';
 }
 
+// App — отображает корневой экран приложения.
+// Вход: mockAuth.
+// Результат: разметка React для App.
 /** @param {import('@zarya/ui').StaffProps} props */
 export default function App({ mockAuth }) {
   const [location, setLocation] = useState(() => ({

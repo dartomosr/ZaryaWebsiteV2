@@ -1,3 +1,4 @@
+// Модуль permissions.js — операции раздела src.
 /** @type {Record<string,string>} */
 export const roleNames = {
   user: 'Пользователь',
@@ -6,6 +7,9 @@ export const roleNames = {
   owner: 'Владелец',
 };
 
+// canAccess — проверяет доступ к разделу по роли.
+// Вход: state; user — данные пользователя; capabilities; expiresAt.
+// Результат: результат операции canAccess.
 /** @param {import('./api.js').Session} session @param {'cms'|'moderation'} app @param {boolean} [requiresUserManagement] */
 export function canAccess(
   { state, user, capabilities, expiresAt },
@@ -29,6 +33,9 @@ export function canAccess(
   );
 }
 
+// availableRoles — отбирает роли, доступные для назначения.
+// Вход: actor — Actor; target — целевой объект.
+// Результат: результат операции availableRoles.
 /** @param {string} actor @param {{role:string,emailVerified:boolean}} target */
 export function availableRoles(actor, target) {
   if (

@@ -1,3 +1,4 @@
+// Модуль news.test.js — автоматические проверки.
 import { expect, test, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';
 import { server } from '../../../../../../mocks/server.js';
@@ -48,6 +49,8 @@ test('UL-03 некорректные параметры отклоняются �
     for (const options of [
       { page: 0 },
       { page: 1.5 },
+      { page: 2147483648 },
+      { page: Number.MAX_SAFE_INTEGER },
       { pageSize: 0 },
       { pageSize: 51 },
       { pageSize: 1.5 },

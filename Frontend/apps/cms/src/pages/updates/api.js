@@ -1,3 +1,4 @@
+// Модуль api.js — операции раздела updates.
 import { contentApi } from '../../shared/contentApi.js';
 export const statuses = {
   draft: 'Черновик',
@@ -6,6 +7,9 @@ export const statuses = {
   scheduled: 'Запланировано',
   trashed: 'В корзине',
 };
+// validate — проверяет входные данные.
+// Вход: item — текущая запись.
+// Результат: результат операции validate.
 /** @typedef {{version:string,title:string,summary:string,releaseDate:string|null,coverMediaId:string|null,sections:Record<string,string>}} Draft */
 /** @typedef {{id:string,status:keyof typeof statuses,draft:Partial<Draft>|null,published:(Omit<Draft,'coverMediaId'> & {id:string,coverUrl:string|null,publishedAt:string,commentsEnabled:boolean})|null,editVersion:number,scheduledAt:string|null,commentsEnabled:boolean}} RecordItem */
 /** @param {RecordItem} item */

@@ -1,3 +1,4 @@
+// Модуль NewsEditor.jsx — операции раздела ui.
 import { lazy, Suspense, useState } from 'react';
 import { MarkdownEditor, EditorIcon } from '../../../shared/markdown/index.js';
 import { Schedule } from '../../../shared/Schedule.jsx';
@@ -7,6 +8,9 @@ import { statuses } from '../api/news.js';
 import { useNewsEditor } from '../model/useNewsEditor.js';
 import { NewsProperties } from './NewsProperties.jsx';
 const Preview = lazy(() => import('../NewsPreview.jsx'));
+// NewsEditor — отображает форму редактирования новости.
+// Вход: props — параметры компонента.
+// Результат: разметка React для NewsEditor.
 /** @param {import('../model/useNewsEditor.js').EditorProps} props */
 export function NewsEditor(props) {
   const {
@@ -31,6 +35,9 @@ export function NewsEditor(props) {
   const [preview, setPreview] = useState(false);
   const { title, bodyMarkdown: body } = form;
   const content = (title ? '# ' + title + '\n\n' : '') + body;
+  // download — инициирует скачивание файла.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function download() {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(

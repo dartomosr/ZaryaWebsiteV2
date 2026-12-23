@@ -1,3 +1,4 @@
+// Модуль UpdateCard.jsx — операции раздела ui.
 import { Link } from 'react-router';
 import { publicationDate } from '../../../shared/api/publication.js';
 import './update-card.css';
@@ -7,6 +8,9 @@ const narrowVersionGlyphs = new Map([
   ['1', 0.42],
 ]);
 
+// UpdateCard — отображает карточку обновления.
+// Вход: item — текущая запись; headingLevel; onOpen; variant.
+// Результат: разметка React для UpdateCard.
 /**
  * @param {{
  *   item: {

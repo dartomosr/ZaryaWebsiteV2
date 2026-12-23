@@ -1,6 +1,10 @@
+// Модуль StatusPage.jsx — операции раздела status-page.
 import { Link } from 'react-router';
 import './status-page.css';
 
+// StatusPage — отображает состояние загрузки или ошибки.
+// Вход: title — заголовок; message; children — вложенные элементы.
+// Результат: разметка React для StatusPage.
 /** @param {{ title: string, message: string, children?: import('react').ReactNode }} props */
 export function StatusPage({ title, message, children }) {
   return (

@@ -1,9 +1,13 @@
+// Модуль MediaDialog.jsx — операции раздела ui.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
 import { fileError, formats, removeMedia, uploadMedia } from '../api/media.js';
 import { BlobImage, MediaPreview } from './Preview.jsx';
 
+// MediaDialog — отображает диалог работы с файлами.
+// Вход: initialFile; target; deny; cancel — отмена действия; onUploaded; onDeleted; onConflict.
+// Результат: разметка React для MediaDialog.
 /** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
 /** @param {{initialFile?:File,target?:MediaAsset,deny:()=>void,cancel:()=>void,onUploaded?:(asset:MediaAsset)=>void,onDeleted?:()=>void,onConflict?:()=>void}} props */
 export function MediaDialog({
@@ -31,6 +35,9 @@ export function MediaDialog({
     };
   }, []);
 
+  // chooseFile — обрабатывает выбор локального файла.
+  // Вход: next — следующий обработчик или состояние.
+  // Результат: без возвращаемого значения.
   /** @param {File|undefined} next */
   function chooseFile(next) {
     const message = next ? fileError(next) : '';
@@ -39,6 +46,9 @@ export function MediaDialog({
     setFile(!message && next ? next : null);
   }
 
+  // submit — проверяет поля и отправляет форму.
+  // Вход: event — событие интерфейса.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();
@@ -84,6 +94,9 @@ export function MediaDialog({
     }
   }
 
+  // renderDialogFields — формирует разметку Dialog поля формы.
+  // Вход: нет параметров.
+  // Результат: результат операции renderDialogFields.
   function renderDialogFields() {
     if (target) {
       return <strong>Восстановить файл после удаления нельзя.</strong>;

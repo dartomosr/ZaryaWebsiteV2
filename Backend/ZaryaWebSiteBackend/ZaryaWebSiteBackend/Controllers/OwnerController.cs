@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Модуль OwnerController.cs — права владельца.
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +9,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс OwnerController — права владельца.
+// Зависимости: antiforgery — проверка защитного токена; keycloak — управление внешними аккаунтами; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
 public sealed class OwnerController(IAntiforgery antiforgery, KeycloakAdminClient keycloak, IServiceProvider services,
@@ -18,6 +21,9 @@ public sealed class OwnerController(IAntiforgery antiforgery, KeycloakAdminClien
     private readonly AccountOperationStore? operations = services.GetService<AccountOperationStore>();
     private readonly KeycloakPasswordVerifier verifier = new(services.GetRequiredService<IHttpClientFactory>(), configuration);
 
+    // Transfer — передаёт полномочия владельца (POST api/owner/transfer).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/owner/transfer")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Transfer([FromBody] TransferRequest request, CancellationToken cancellationToken)
@@ -77,10 +83,15 @@ public sealed class OwnerController(IAntiforgery antiforgery, KeycloakAdminClien
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ValidCsrf — проверяет маркер защиты формы.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> ValidCsrf() =>
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
 
+    // Запись TransferRequest — поля запроса (Owner).
+    // Поля: TargetUserId, Password, TotpCode.
     public sealed record TransferRequest([param: Required, StringLength(128, MinimumLength = 1)] string TargetUserId,
         [param: Required] string Password, [param: Required, RegularExpression("^[0-9]{6,12}$")] string TotpCode);
 }

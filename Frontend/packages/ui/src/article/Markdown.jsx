@@ -1,3 +1,4 @@
+// Модуль Markdown.jsx — операции раздела article.
 import { isValidElement, lazy, Suspense } from 'react';
 import {
   formatArticleText,
@@ -10,6 +11,9 @@ const Markdown = lazy(() => import('react-markdown'));
 /** @typedef {import('react-markdown').Components} MarkdownComponents */
 /** @typedef {import('react').ImgHTMLAttributes<HTMLImageElement>} ImageProps */
 
+// createMarkdown — создаёт Markdown.
+// Вход: Image — содержимое изображения; link — ссылку.
+// Результат: результат операции createMarkdown.
 /** @typedef {{src?:string,alt?:string,title?:string,standalone?:boolean}} ArticleImageProps */
 /** @param {import('react').ComponentType<ArticleImageProps>} Image @param {MarkdownComponents['a']} [link] */
 export function createMarkdown(Image, link) {
@@ -20,6 +24,9 @@ export function createMarkdown(Image, link) {
   /** @type {MarkdownComponents} */
   const articleComponents = {
     ...baseComponents,
+    // p — формирует абзац статьи.
+    // Вход: { node, children } — поля параметров компонента или запроса.
+    // Результат: результат операции p.
     p: ({ node, children }) => {
       const first = node?.children[0];
       if (
@@ -41,6 +48,9 @@ export function createMarkdown(Image, link) {
       }
       return <p>{children}</p>;
     },
+    // img — формирует изображение статьи.
+    // Вход: { src, alt, title } — поля параметров компонента или запроса.
+    // Результат: результат операции img.
     img: ({ src, alt, title }) => {
       return (
         <Image

@@ -1,3 +1,4 @@
+// Модуль StaffArea.jsx — операции раздела staff.
 import { useState } from 'react';
 import { canAccess } from '@zarya/auth';
 import { StaffLogin } from './StaffLogin.jsx';
@@ -5,6 +6,9 @@ import { StaffIdentity, StaffIcon } from './StaffIdentity.jsx';
 import { useStaffSession } from './useStaffSession.js';
 import './staff.css';
 
+// StaffArea — отображает защищённый раздел сотрудников.
+// Вход: app; auth; mockAuth; navigation; children — вложенные элементы; requiresUserManagement.
+// Результат: разметка React для StaffArea.
 /** @typedef {{user:import('@zarya/auth').UserProfile, close:(message?:string)=>void, deny:()=>void,refresh:()=>Promise<void>}} StaffContext */
 /** @typedef {{mockAuth?:import('@zarya/auth').MockAuth}} StaffProps */
 /** @param {StaffProps & {app:'cms'|'moderation',auth:import('@zarya/auth').AuthApi, requiresUserManagement?:boolean, navigation:import('react').ReactNode, children:(context:StaffContext)=>import('react').ReactNode}} props */
@@ -27,6 +31,9 @@ export function StaffArea({
     import.meta.env.VITE_WEB_URL ||
     (import.meta.env.DEV ? 'http://127.0.0.1:5173/' : '/');
 
+  // renderWorkspace — формирует разметку Workspace.
+  // Вход: нет параметров.
+  // Результат: результат операции renderWorkspace.
   function renderWorkspace() {
     if (user) {
       return (
@@ -113,6 +120,9 @@ export function StaffArea({
   );
 }
 
+// StaffItem — отображает пункт служебного меню.
+// Вход: icon; label — подпись элемента; active; href.
+// Результат: разметка React для StaffItem.
 /** @param {{icon:import('react').ComponentProps<typeof StaffIcon>['name'],label:string,active?:boolean,href?:string}} props */
 export function StaffItem({ icon, label, active, href }) {
   const item = (

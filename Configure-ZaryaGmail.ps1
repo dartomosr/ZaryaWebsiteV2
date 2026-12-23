@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 
 $secretPath = Join-Path $env:LOCALAPPDATA 'ZaryaWebsite\launcher-secrets.json'
 if (-not (Test-Path -LiteralPath $secretPath)) {

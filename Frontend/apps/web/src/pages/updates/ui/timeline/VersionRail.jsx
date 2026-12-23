@@ -1,6 +1,10 @@
+// Модуль VersionRail.jsx — операции раздела timeline.
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 /** @typedef {ReturnType<typeof import('../../model/version-info.js').buildVersionScale>} VersionScale */
 
+// VersionRail — отображает шкалу выпусков.
+// Вход: items — коллекция для отображения; active; marks; rail; preview — открывает предпросмотр; jump; navigateRail.
+// Результат: разметка React для VersionRail.
 /**
  * @param {{
  *   items: UpdateListItem[], active:UpdateListItem, marks:VersionScale['marks'],

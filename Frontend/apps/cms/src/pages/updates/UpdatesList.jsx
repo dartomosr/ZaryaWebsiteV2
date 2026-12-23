@@ -1,9 +1,13 @@
+// Модуль UpdatesList.jsx — операции раздела updates.
 import { ScheduledTime } from '../../shared/Schedule.jsx';
 import { ContentList } from '../../shared/ContentList.jsx';
 import { Preview } from '../../shared/media/index.js';
 import { listUpdates, statuses } from './api.js';
 import { fields, hasEdits } from './model.js';
 const date = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC' });
+// UpdatesList — отображает список выпусков.
+// Вход: deny.
+// Результат: разметка React для UpdatesList.
 /** @param {{deny:()=>void}} props */
 export function UpdatesList({ deny }) {
   return (

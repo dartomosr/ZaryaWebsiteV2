@@ -1,3 +1,4 @@
+// Модуль UpdateControls.jsx — операции раздела controls.
 import { UpdateTopicSelect } from './UpdateTopicSelect.jsx';
 const scales = [
   ['all', 'Все'],
@@ -17,6 +18,9 @@ const views = [
   },
 ];
 
+// UpdateControls — отображает панель навигации по выпускам.
+// Вход: filters; view.
+// Результат: разметка React для UpdateControls.
 /**
  * @param {{
  *   filters: ReturnType<typeof import('../../model/useUpdateFilters.js').useUpdateFilters>,

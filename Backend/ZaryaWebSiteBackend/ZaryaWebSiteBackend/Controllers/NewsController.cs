@@ -1,3 +1,4 @@
+// Модуль NewsController.cs — новости.
 using System.ComponentModel.DataAnnotations;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -7,9 +8,14 @@ using ZaryaWebSite.WebApi.DTO.Response;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс NewsController — новости.
+// Зависимости: sender — диспетчер прикладных запросов.
 [ApiController, Route("api/news")]
 public class NewsController(ISender sender) : ControllerBase
 {
+    // GetNews — возвращает страницу видимых новостей в порядке публикации.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной; page — номер страницы от единицы; pageSize — максимум записей на странице.
+    // Результат: ActionResult<NewsResponseDto[]>.
     [HttpGet]
     public async Task<ActionResult<NewsResponseDto[]>> GetNews(
         CancellationToken cancellationToken,
@@ -28,6 +34,9 @@ public class NewsController(ISender sender) : ControllerBase
         return Ok(responses.ToArray());
     }
 
+    // GetNewsById — ищет публичную новость по идентификатору.
+    // Вход: newsId — ключ новости; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: ActionResult<PublishedNewsResponseDto>.
     [HttpGet("{newsId}")]
     public async Task<ActionResult<PublishedNewsResponseDto>> GetNewsById(
         [StringLength(128, MinimumLength = 1)] string newsId, CancellationToken cancellationToken)

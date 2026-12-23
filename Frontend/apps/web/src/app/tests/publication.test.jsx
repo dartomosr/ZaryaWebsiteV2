@@ -1,3 +1,4 @@
+// Модуль publication.test.jsx — автоматические проверки.
 import { screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test } from 'vitest';

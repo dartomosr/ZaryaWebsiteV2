@@ -1,3 +1,4 @@
+// Модуль ProfileDetails.jsx — операции раздела ui.
 import { useState } from 'react';
 import { Avatar } from '../../../shared/ui/avatar/Avatar.jsx';
 import {
@@ -15,27 +16,42 @@ import {
 import { ProfileEditor } from './ProfileEditor.jsx';
 import { AccountRemoval } from './AccountRemoval.jsx';
 
+// ProfileDetails — отображает сведения об аккаунте.
+// Вход: account — данные профиля; hint; mock.
+// Результат: разметка React для ProfileDetails.
 /** @param {{account:import('../../../entities/session/index.js').UserProfile,hint?:string,mock:boolean}} props */
 export function ProfileDetails({ account, hint, mock }) {
   const [panel, setPanel] = useState('');
   const [notice, setNotice] = useState('');
   const refresh = useAccountRefresh();
   const name = account.displayName || account.username;
+  // open — открывает диалог для текущего объекта.
+  // Вход: next — следующий обработчик или состояние.
+  // Результат: без возвращаемого значения.
   /** @param {string} next */
   function open(next) {
     setNotice('');
     setPanel(next);
   }
+  // cancel — отменяет текущую операцию.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function cancel() {
     open('');
     void refresh();
   }
+  // done — завершает действие и сообщает результат.
+  // Вход: message — пояснение для получателя.
+  // Результат: без возвращаемого значения.
   /** @param {string} message */
   function done(message) {
     setNotice(message);
     setPanel('');
     void refresh();
   }
+  // action — обрабатывает команду интерфейса.
+  // Вход: next — следующий обработчик или состояние; label — Label; style — Style.
+  // Результат: результат операции action.
   /** @param {string} next @param {string} label @param {string} [style] */
   function action(next, label, style = 'account-link') {
     return (
@@ -59,6 +75,9 @@ export function ProfileDetails({ account, hint, mock }) {
       : 'OTP при входе не подтверждён';
   }
 
+  // renderProfile — формирует разметку профиль.
+  // Вход: нет параметров.
+  // Результат: результат операции renderProfile.
   function renderProfile() {
     if (panel === 'profile') {
       return (
@@ -89,6 +108,9 @@ export function ProfileDetails({ account, hint, mock }) {
     );
   }
 
+  // renderSecurityActions — формирует разметку Security Actions.
+  // Вход: нет параметров.
+  // Результат: результат операции renderSecurityActions.
   function renderSecurityActions() {
     if (account.twoFactorEnabled) {
       return (
@@ -102,6 +124,9 @@ export function ProfileDetails({ account, hint, mock }) {
     return action('setup', 'Настроить');
   }
 
+  // renderRemoval — формирует разметку Removal.
+  // Вход: нет параметров.
+  // Результат: результат операции renderRemoval.
   function renderRemoval() {
     if (account.role === 'owner') {
       return (

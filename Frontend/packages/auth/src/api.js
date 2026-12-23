@@ -1,3 +1,4 @@
+// Модуль api.js — операции раздела src.
 /**
  * @typedef {{ id: string, username: string, displayName: string,
  *   email: string, emailVerified: boolean, role: string,
@@ -14,13 +15,20 @@
  * }} Session
  */
 
+// Класс ProfileAccessError — представление данных профиль права доступа описание ошибки.
 export class ProfileAccessError extends Error {}
 
+// isRecord — проверяет условие запись для клиента.
+// Вход: value — проверяемое значение.
+// Результат: результат операции isRecord.
 /** @param {unknown} value @returns {value is Record<string, unknown>} */
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+// isProfile — проверяет условие профиль.
+// Вход: value — проверяемое значение.
+// Результат: результат операции isProfile.
 /** @param {unknown} value @returns {value is UserProfile} */
 export function isProfile(value) {
   if (!isRecord(value)) {
@@ -51,6 +59,9 @@ export function isProfile(value) {
   );
 }
 
+// isSession — проверяет условие сеанс.
+// Вход: value — проверяемое значение.
+// Результат: результат операции isSession.
 /** @param {unknown} value @returns {value is Session} */
 export function isSession(value) {
   if (!isRecord(value) || !isRecord(value.capabilities)) {
@@ -92,16 +103,26 @@ export function isSession(value) {
   );
 }
 
+// Класс AuthError — представление данных Auth описание ошибки.
 export class AuthError extends Error {
+  // constructor — инициализирует объект и его зависимости.
+  // Вход: status — состояние или код ответа; message — пояснение для получателя.
+  // Результат: без возвращаемого значения.
   /** @param {number} status @param {string} message */
   constructor(status, message) {
     super(message);
     this.status = status;
   }
 }
+// createAuthApi — создаёт Auth интерфейс API.
+// Вход: apiBaseUrl — интерфейс API Base Url.
+// Результат: объект с полями getSession, startLogin, logout, getCsrfToken, send, readCodes, challenge, setup, confirm.
 /** @typedef {{method:'totp'|'recovery_code',code:string}} Proof */
 /** @param {()=>string} apiBaseUrl */
 export function createAuthApi(apiBaseUrl) {
+  // authRequest — выполняет запрос аутентификации.
+  // Вход: operation — Operation; options — настройки обработки.
+  // Результат: Promise — результат операции authRequest.
   /**
    * @param {string} operation
    * @param {RequestInit} [options]
@@ -119,6 +140,9 @@ export function createAuthApi(apiBaseUrl) {
     return response;
   }
 
+  // getSession — возвращает состояние текущего сеанса.
+  // Вход: signal — сигнал отмены загрузки.
+  // Результат: Promise — результат операции getSession.
   /** @param {AbortSignal} signal */
   async function getSession(signal) {
     const response = await authRequest('session', { signal });
@@ -129,6 +153,9 @@ export function createAuthApi(apiBaseUrl) {
     return session;
   }
 
+  // startLogin — запускает форму входа.
+  // Вход: нет параметров.
+  // Результат: Promise — без возвращаемого значения.
   async function startLogin() {
     const response = await protectedRequest('login');
     const { authorizationUrl } = await response.json();
@@ -142,10 +169,16 @@ export function createAuthApi(apiBaseUrl) {
     window.location.assign(url.href);
   }
 
+  // logout — завершает активный сеанс.
+  // Вход: нет параметров.
+  // Результат: Promise — без возвращаемого значения.
   async function logout() {
     await protectedRequest('logout');
   }
 
+  // protectedRequest — выполняет запрос с проверкой прав.
+  // Вход: operation — Operation.
+  // Результат: Promise — результат операции protectedRequest.
   /** @param {string} operation */
   async function protectedRequest(operation) {
     const token = await getCsrfToken();
@@ -155,6 +188,9 @@ export function createAuthApi(apiBaseUrl) {
     });
   }
 
+  // getCsrfToken — получает Csrf токен подтверждения.
+  // Вход: нет параметров.
+  // Результат: Promise — результат операции getCsrfToken.
   async function getCsrfToken() {
     const response = await authRequest('csrf');
     const { token } = await response.json();
@@ -163,6 +199,9 @@ export function createAuthApi(apiBaseUrl) {
     }
     return token;
   }
+  // failure — преобразует ошибочный ответ в сообщение для клиента.
+  // Вход: response — полученный ответ.
+  // Результат: Promise — результат операции failure.
   /** @param {Response} response */
   async function failure(response) {
     if (response.status === 401) {
@@ -175,6 +214,12 @@ export function createAuthApi(apiBaseUrl) {
       );
     }
     const error = await response.json().catch(() => null);
+    if (error?.code === 'password_policy_failed') {
+      return new AuthError(
+        response.status,
+        'Пароль должен содержать 8–128 символов, букву и цифру.',
+      );
+    }
     if (typeof error?.message === 'string' && error.message.trim()) {
       return new AuthError(response.status, error.message);
     }
@@ -184,6 +229,9 @@ export function createAuthApi(apiBaseUrl) {
     );
   }
 
+  // send — отправляет данные и проверяет ответ.
+  // Вход: path — путь к ресурсу; status — состояние или код ответа; data — данные для обработки; method — способ выполнения запроса.
+  // Результат: Promise — результат операции send.
   /**
    * @param {string} path
    * @param {number} status
@@ -217,6 +265,9 @@ export function createAuthApi(apiBaseUrl) {
     return response.json();
   }
 
+  // record — проверяет структуру полученного объекта.
+  // Вход: value — проверяемое значение.
+  // Результат: результат операции record.
   /** @param {unknown} value */
   function record(value) {
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -225,6 +276,9 @@ export function createAuthApi(apiBaseUrl) {
     return /** @type {Record<string,unknown>} */ (value);
   }
 
+  // readCodes — считывает Codes.
+  // Вход: result — результат предыдущего шага.
+  // Результат: результат операции readCodes.
   /** @param {unknown} result */
   function readCodes(result) {
     const { recoveryCodes } = record(result);
@@ -247,6 +301,9 @@ export function createAuthApi(apiBaseUrl) {
     getCsrfToken,
     send,
     readCodes,
+    // challenge — начинает проверку личности.
+    // Вход: proof — подтверждение второго фактора.
+    // Результат: Promise — без возвращаемого значения.
     /** @param {Proof} proof */
     async challenge(proof) {
       const result = await send('auth/2fa/challenge', 200, proof);
@@ -254,6 +311,9 @@ export function createAuthApi(apiBaseUrl) {
         throw new Error('Вход не подтверждён.');
       }
     },
+    // setup — подготавливает окружение.
+    // Вход: нет параметров.
+    // Результат: Promise — объект с полями secret, otpauthUrl.
     async setup() {
       const { secret, otpauthUrl } = record(await send('auth/2fa/setup', 200));
       if (
@@ -266,6 +326,9 @@ export function createAuthApi(apiBaseUrl) {
       }
       return { secret, otpauthUrl };
     },
+    // confirm — проверяет ввод и подтверждает выбранное действие.
+    // Вход: code — код операции или подтверждения.
+    // Результат: Promise — результат операции confirm.
     /** @param {string} code */
     async confirm(code) {
       const result = record(

@@ -1,3 +1,4 @@
+// Модуль faq.js — операции раздела api.
 import {
   fetchPublicationJson,
   isRecord,
@@ -8,6 +9,9 @@ import {
 } from '../../../shared/api/publication.js';
 import { apiBaseUrl } from '../../../shared/config/index.js';
 
+// getFaq — получает Faq.
+// Вход: signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции getFaq.
 /** @param {AbortSignal} signal */
 export async function getFaq(signal) {
   const response = await fetchPublicationJson(
@@ -25,6 +29,9 @@ export async function getFaq(signal) {
   return uniquePublications(items.sort((a, b) => a.order - b.order));
 }
 
+// readFaqItem — считывает Faq элемент списка.
+// Вход: value — проверяемое значение.
+// Результат: объект с полями id, question, answerMarkdown, order.
 /** @param {unknown} value */
 function readFaqItem(value) {
   if (!isRecord(value)) {

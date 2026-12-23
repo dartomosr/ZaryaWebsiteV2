@@ -1,3 +1,4 @@
+// Модуль media.js — операции раздела mocks.
 import {
   previewSnapshot,
   archiveHeaders,
@@ -15,6 +16,9 @@ export const mediaFiles = new Map([
 
 /** @typedef {(name: string) => Promise<ArrayBuffer | undefined>} LoadMockAsset */
 
+// mediaHandlers — обслуживает тестовые запросы файлов.
+// Вход: baseUrl — Base Url; loadAsset — Load медиафайл; scenario — Scenario.
+// Результат: результат операции mediaHandlers.
 /**
  * @param {string} baseUrl
  * @param {LoadMockAsset} loadAsset

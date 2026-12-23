@@ -1,3 +1,4 @@
+// Модуль DiscussionPage.jsx — операции раздела ui.
 import { useState } from 'react';
 import { StaffIcon } from '@zarya/ui';
 import { useModeration } from '../model/useModeration.js';
@@ -7,6 +8,9 @@ import { ConfirmDialog } from './ConfirmDialog.jsx';
 import './discussion.css';
 
 const filters = { all: 'Все', visible: 'Видимые', hidden: 'Скрытые' };
+// DiscussionPage — отображает панель управления обсуждениями.
+// Вход: props — параметры компонента.
+// Результат: разметка React для DiscussionPage.
 /** @param {import('../model/useModeration.js').Params} props */
 export function DiscussionPage(props) {
   const { page, filter, data, loading, error, navigate, reload } =
@@ -36,6 +40,9 @@ export function DiscussionPage(props) {
     ? 'Текст или автор на странице'
     : 'ID или причина на странице';
 
+  // changePage — изменяет страницу.
+  // Вход: number — Number; value — проверяемое значение.
+  // Результат: без возвращаемого значения.
   /** @param {number} number @param {string} [value] */
   function changePage(number, value) {
     setMessage('');
@@ -49,6 +56,9 @@ export function DiscussionPage(props) {
     empty = 'На странице совпадений нет.';
   }
 
+  // renderSectionControls — формирует разметку Section Controls.
+  // Вход: нет параметров.
+  // Результат: результат операции renderSectionControls.
   function renderSectionControls() {
     if (isComments) {
       return (
@@ -202,6 +212,9 @@ export function DiscussionPage(props) {
   );
 }
 
+// isCurrent — проверяет условие Current.
+// Вход: action — выбранное действие; data — данные для обработки.
+// Результат: результат операции isCurrent.
 /** @param {import('../api/moderation.js').Action} action @param {import('../api/moderation.js').Page|undefined} data */
 function isCurrent(action, data) {
   if (!data) {

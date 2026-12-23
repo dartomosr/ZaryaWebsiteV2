@@ -1,3 +1,4 @@
+// Модуль updates.js — операции раздела api.
 import {
   fetchPublicationJson,
   isRecord,
@@ -17,6 +18,9 @@ export const sectionTitles = Object.freeze({
   balance: 'Баланс',
 });
 
+// readUpdateCard — считывает версию игры карточку.
+// Вход: value — проверяемое значение; url — адрес ресурса.
+// Результат: объект с полями version.
 /**
  * @param {unknown} value
  * @param {URL} url
@@ -35,6 +39,9 @@ function readUpdateCard(value, url) {
 
 /** @typedef {ReturnType<typeof readUpdateCard>} UpdateListItem */
 
+// getUpdates — загружает страницу обновлений и определяет наличие следующей.
+// Вход: page — номер страницы от единицы; pageSize — максимум записей на странице; signal — сигнал отмены загрузки.
+// Результат: Promise — страница карточек публикаций.
 /**
  * @param {number} page
  * @param {number} pageSize
@@ -72,6 +79,9 @@ export async function getUpdates(page, pageSize, signal) {
   return { items: items.map((item) => readUpdateCard(item, url)), nextPage };
 }
 
+// getUpdatePublication — запрашивает подробности выбранной версии игры.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — данные публикации или null при отсутствии.
 /**
  * @param {string} id
  * @param {AbortSignal} [signal]

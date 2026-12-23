@@ -1,12 +1,19 @@
+// Модуль AccountForm.jsx — операции раздела ui.
 import { useRef, useState } from 'react';
 import { ProfileAccessError } from '../api/session.js';
 import { useAccountRefresh } from '../model/useAccountRefresh.js';
 
+// field — извлекает строковое значение поля формы.
+// Вход: data — данные для обработки; name — имя поля или ресурса.
+// Результат: результат операции field.
 /** @param {FormData} data @param {string} name */
 export function field(data, name) {
   return String(data.get(name) ?? '');
 }
 
+// proof — собирает способ и код подтверждения доступа.
+// Вход: data — данные для обработки.
+// Результат: объект с полями method, code.
 /** @param {FormData} data @returns {import('../api/account.js').Proof} */
 export function proof(data) {
   return {
@@ -16,6 +23,9 @@ export function proof(data) {
   };
 }
 
+// newPassword — проверяет совпадение паролей, длину, наличие буквы и цифры.
+// Вход: data — данные для обработки.
+// Результат: проверенный пароль либо исключение с причиной отказа.
 /** @param {FormData} data */
 export function newPassword(data) {
   const password = field(data, 'newPassword');
@@ -24,14 +34,20 @@ export function newPassword(data) {
   }
   if (
     password.length < 8 ||
+    password.length > 128 ||
     !/\p{L}/u.test(password) ||
     !/[0-9]/.test(password)
   ) {
-    throw new Error('Введите не менее 8 символов, включая букву и цифру.');
+    throw new Error(
+      'Пароль должен содержать от 8 до 128 символов, хотя бы одну букву и цифру от 0 до 9.',
+    );
   }
   return password;
 }
 
+// NewPassword — отображает поля нового пароля и его повтора.
+// Вход: нет параметров.
+// Результат: разметка React для NewPassword.
 export function NewPassword() {
   return (
     <>
@@ -61,6 +77,9 @@ export function NewPassword() {
   );
 }
 
+// CurrentPassword — отображает поле текущего пароля.
+// Вход: нет параметров.
+// Результат: разметка React для CurrentPassword.
 export function CurrentPassword() {
   return (
     <label>
@@ -75,6 +94,9 @@ export function CurrentPassword() {
   );
 }
 
+// ProofFields — отображает выбор способа и кода подтверждения.
+// Вход: нет параметров.
+// Результат: разметка React для ProofFields.
 export function ProofFields() {
   return (
     <>
@@ -98,6 +120,9 @@ export function ProofFields() {
   );
 }
 
+// AccountForm — отображает форму аккаунта с блокировкой повторной отправки.
+// Вход: children — вложенные элементы; submit — подпись кнопки; cancel — отмена действия; onSave — отправка формы; danger — признак необратимого действия.
+// Результат: разметка React для AccountForm.
 /**
  * @param {{children?:import('react').ReactNode,submit:string,cancel?:()=>void,onSave:(data:FormData)=>Promise<unknown>,danger?:boolean}} props
  */
@@ -106,6 +131,9 @@ export function AccountForm({ children, submit, cancel, onSave, danger }) {
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const refresh = useAccountRefresh();
+  // save — сохраняет внесённые изменения.
+  // Вход: event — событие интерфейса.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
   async function save(event) {
     event.preventDefault();
@@ -137,6 +165,25 @@ export function AccountForm({ children, submit, cancel, onSave, danger }) {
   return (
     <form
       className="account-form"
+      onInvalidCapture={(event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement)) {
+          return;
+        }
+        const label = input.labels?.[0]?.textContent?.trim() || 'Поле';
+        if (input.validity.valueMissing) {
+          setError('Заполните поле «' + label + '».');
+        } else if (input.type === 'email') {
+          setError('Введите адрес вида name@example.com, до 320 символов.');
+        } else if (input.name === 'username') {
+          setError(
+            'Логин должен содержать от 3 до 30 латинских букв, цифр или знаков подчёркивания.',
+          );
+        } else {
+          setError(label + '. ' + input.validationMessage);
+        }
+      }}
+      onInput={() => setError('')}
       onSubmit={save}
       aria-busy={pending}
     >

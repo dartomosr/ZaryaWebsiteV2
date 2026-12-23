@@ -1,3 +1,4 @@
+// Модуль news-fixtures.js — операции раздела mocks.
 // Публикации из News.zip. HTML экспорта преобразован в Markdown.
 export const newsArticles = [
   {

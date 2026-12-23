@@ -1,3 +1,4 @@
+// Модуль gallery.test.jsx — автоматические проверки.
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { MarkdownContent } from '../../shared/ui/markdown/MarkdownContent.jsx';

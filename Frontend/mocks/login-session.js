@@ -1,3 +1,4 @@
+// Модуль login-session.js — операции раздела mocks.
 import { banUntil } from './discussion-state.js';
 /** @typedef {import('@zarya/auth').UserProfile} Profile */
 const storageKey = 'zarya-mock-login-session';
@@ -5,6 +6,9 @@ const selectedKey = 'zarya-mock-account';
 const factorKey = 'zarya-mock-factor';
 export const csrf = 'mock-account-csrf';
 
+// sample — подготавливает пример данных.
+// Вход: username — логин пользователя; label — Label; role — назначаемая роль.
+// Результат: объект с полями profile, label, password, codes, pendingUntil, banUntil, deleted.
 /** @param {string} username @param {string} label @param {string} [role] */
 function sample(username, label, role = 'user') {
   const first = username === 'zarya_test';
@@ -27,6 +31,9 @@ function sample(username, label, role = 'user') {
     password: 'Zarya123',
     codes: new Set(['reserve-' + username]),
     pendingUntil: 0,
+    // banUntil — определяет момент окончания запрета.
+    // Вход: нет параметров.
+    // Результат: результат операции banUntil.
     get banUntil() {
       return banUntil(profile.id);
     },
@@ -46,6 +53,9 @@ export const accounts = [
 ];
 /** @typedef {ReturnType<typeof sample>} Account */
 
+// register — регистрирует пользователя.
+// Вход: username — логин пользователя; email — почтовый адрес; displayName — имя для отображения; password — пароль для проверки.
+// Результат: без возвращаемого значения.
 /** @param {string} username @param {string} email @param {string} displayName @param {string} password */
 export function register(username, email, displayName, password) {
   const entry = sample(username, displayName + ' (@' + username + ')');
@@ -60,6 +70,9 @@ export function register(username, email, displayName, password) {
   accounts.push(entry);
 }
 
+// startMockLogin — запускает Mock форму входа.
+// Вход: username — логин пользователя.
+// Результат: без возвращаемого значения.
 /** @param {string} [username] */
 export function startMockLogin(username = 'zarya_test') {
   endMockLogin();
@@ -69,6 +82,9 @@ export function startMockLogin(username = 'zarya_test') {
     new Date(Date.now() + 8 * 3600000).toISOString(),
   );
 }
+// endMockLogin — завершает тестовый сеанс.
+// Вход: нет параметров.
+// Результат: без возвращаемого значения.
 export function endMockLogin() {
   sessionStorage.removeItem(storageKey);
   sessionStorage.removeItem(selectedKey);
@@ -77,6 +93,9 @@ export function endMockLogin() {
     entry.pendingUntil = 0;
   }
 }
+// readExpiry — считывает Expiry.
+// Вход: нет параметров.
+// Результат: результат операции readExpiry.
 export function readExpiry() {
   const saved = sessionStorage.getItem(storageKey);
   if (saved === 'active') {
@@ -85,6 +104,9 @@ export function readExpiry() {
   }
   return saved && Date.parse(saved) > Date.now() ? saved : null;
 }
+// currentAccount — возвращает активную учётную запись.
+// Вход: нет параметров.
+// Результат: результат операции currentAccount.
 export function currentAccount() {
   const selected = sessionStorage.getItem(selectedKey) ?? 'zarya_test';
   return readExpiry()
@@ -93,10 +115,16 @@ export function currentAccount() {
       )
     : undefined;
 }
+// passChallenge — подтверждает дополнительную проверку входа.
+// Вход: нет параметров.
+// Результат: без возвращаемого значения.
 export function passChallenge() {
   sessionStorage.setItem(factorKey, 'passed');
 }
 
+// snapshot — создаёт снимок текущего состояния.
+// Вход: нет параметров.
+// Результат: объект с полями state, user, capabilities, expiresAt, nextStep.
 /** @returns {import('@zarya/auth').Session} */
 export function snapshot() {
   const account = currentAccount();
@@ -139,6 +167,9 @@ export function snapshot() {
 export const mockAuth = {
   startLogin: startMockLogin,
   logout: endMockLogin,
+  // choices — составляет список доступных вариантов.
+  // Вход: нет параметров.
+  // Результат: результат операции choices.
   choices: () =>
     accounts
       .filter((item) => !item.deleted)

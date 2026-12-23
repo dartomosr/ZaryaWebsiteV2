@@ -1,3 +1,4 @@
+// Модуль WorldMachineController.cs — тексты и поколения машины мира.
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
@@ -8,11 +9,16 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс WorldMachineController — тексты и поколения машины мира.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения.
 [ApiController]
 public sealed class WorldMachineController(IAntiforgery antiforgery, IServiceProvider services) : ControllerBase
 {
     private readonly PublicationDbContext? database = services.GetService<PublicationDbContext>();
 
+    // Public — выдаёт опубликованную версию ресурса (GET api/world-machine/texts).
+    // Вход: token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/world-machine/texts")]
     public async Task<IActionResult> Public(CancellationToken token)
     {
@@ -29,6 +35,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return Ok(new { contentGeneration = generation, items });
     }
 
+    // List — загружает список с заданными ограничениями (GET api/cms/world-machine/texts).
+    // Вход: token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/world-machine/texts")]
     public async Task<IActionResult> List(CancellationToken token)
@@ -40,6 +49,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return Ok(new { items = rows.Select(ToEntry).ToArray() });
     }
 
+    // Get — получает запрошенную запись (GET api/cms/world-machine/texts/{textKey}).
+    // Вход: textKey — Text Key; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/world-machine/texts/{textKey}")]
     public async Task<IActionResult> Get(string textKey, CancellationToken token)
@@ -53,6 +65,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return Ok(ToEntry(row));
     }
 
+    // SaveDraft — сохраняет черновик без изменения публичной версии.
+    // Вход: textKey — Text Key; request — данные обрабатываемого запроса; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPut("api/cms/world-machine/texts/{textKey}/draft")]
     public async Task<IActionResult> SaveDraft(string textKey, [FromBody] WorldMachineDraft request, CancellationToken token)
@@ -81,6 +96,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return await EditorResult(textKey, token);
     }
 
+    // DiscardDraft — отбрасывает неопубликованные изменения (DELETE api/cms/world-machine/texts/{textKey}/draft).
+    // Вход: textKey — Text Key; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpDelete("api/cms/world-machine/texts/{textKey}/draft")]
     public async Task<IActionResult> DiscardDraft(string textKey, CancellationToken token)
@@ -103,6 +121,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return await EditorResult(textKey, token);
     }
 
+    // Publish — выпускает подготовленную редакцию (POST api/cms/world-machine/texts/{textKey}/publish).
+    // Вход: textKey — Text Key; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/world-machine/texts/{textKey}/publish")]
     public async Task<IActionResult> Publish(string textKey, CancellationToken token)
@@ -138,6 +159,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return await EditorResult(textKey, token);
     }
 
+    // Preview — показывает материал до публикации (GET api/cms/world-machine/preview).
+    // Вход: token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/world-machine/preview")]
     public async Task<IActionResult> Preview(CancellationToken token)
@@ -158,6 +182,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return Ok(new { items });
     }
 
+    // EditorResult — формирует результат для редактора CMS.
+    // Вход: key — ключ поиска; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private async Task<IActionResult> EditorResult(string key, CancellationToken token)
     {
         var row = await ReadOne(key, token);
@@ -166,6 +193,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return Ok(ToEntry(row));
     }
 
+    // ReadOne — читает одну запись по ключу.
+    // Вход: key — ключ поиска; token — маркер подтверждения.
+    // Результат: WorldMachineRow? или null при отсутствии данных.
     private async Task<WorldMachineRow?> ReadOne(string key, CancellationToken token) =>
         await database!.Database.SqlQuery<WorldMachineRow>($"""
             SELECT resource.ResourceKey AS [Key], resource.EditVersion,
@@ -181,6 +211,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
             WHERE resource.Kind = 'worldMachineText' AND resource.ResourceKey = {key}
             """).SingleOrDefaultAsync(token);
 
+    // ReadRows — загружает строки выборки.
+    // Вход: extraPredicate — Extra Predicate; token — маркер подтверждения.
+    // Результат: WorldMachineRow[].
     private async Task<WorldMachineRow[]> ReadRows(string extraPredicate, CancellationToken token)
     {
         var sql = $"""
@@ -200,9 +233,15 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return await database!.Database.SqlQueryRaw<WorldMachineRow>(sql).ToArrayAsync(token);
     }
 
+    // LockedResource — выбирает и блокирует ресурс на время изменения.
+    // Вход: key — ключ поиска; token — маркер подтверждения.
+    // Результат: ResourceRow? или null при отсутствии данных.
     private async Task<ResourceRow?> LockedResource(string key, CancellationToken token) =>
         await database!.Database.SqlQuery<ResourceRow>($"SELECT ResourceId, EditVersion FROM site.Resource WITH (UPDLOCK, HOLDLOCK) WHERE Kind = 'worldMachineText' AND ResourceKey = {key}").SingleOrDefaultAsync(token);
 
+    // ToEntry — формирует представление элемент списка.
+    // Вход: row — строка выборки.
+    // Результат: object.
     private static object ToEntry(WorldMachineRow row)
     {
         var result = new Dictionary<string, object?> { ["key"] = row.Key, ["editVersion"] = row.EditVersion };
@@ -211,6 +250,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return result;
     }
 
+    // ToContent — формирует представление содержимое материала.
+    // Вход: title — заголовок материала; body — содержимое запроса.
+    // Результат: Dictionary<string, object?> или null при отсутствии данных.
     private static Dictionary<string, object?> ToContent(string? title, string? body)
     {
         var result = new Dictionary<string, object?>();
@@ -219,12 +261,18 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return result;
     }
 
+    // SetEditorHeaders — добавляет в ответ заголовки версии и кеширования.
+    // Вход: version — номер версии.
+    // Результат: значение не возвращается.
     private void SetEditorHeaders(long version)
     {
         Response.Headers.ETag = $"\"{version}\"";
         Response.Headers.CacheControl = "no-store";
     }
 
+    // TryVersion — пытается определить версию записи.
+    // Вход: version — номер версии; status — состояние или код ответа.
+    // Результат: true при выполнении условия, иначе false.
     private bool TryVersion(out long version, out int status)
     {
         version = 0;
@@ -238,6 +286,9 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return true;
     }
 
+    // IfNoneMatch — сравнивает версию ресурса с заголовком If-None-Match.
+    // Вход: etag — Etag.
+    // Результат: true при выполнении условия, иначе false.
     private bool IfNoneMatch(string etag)
     {
         foreach (var value in Request.Headers.IfNoneMatch)
@@ -250,18 +301,36 @@ public sealed class WorldMachineController(IAntiforgery antiforgery, IServicePro
         return false;
     }
 
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync() =>
         (!Request.Headers.TryGetValue("Origin", out var origin) ||
          string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
 
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // ValidKey — проверяет допустимость ключа текстового блока.
+    // Вход: key — ключ поиска.
+    // Результат: true при выполнении условия, иначе false.
     private static bool ValidKey(string key) => key.Length is > 0 and <= 128;
 
+    // Запись WorldMachineDraft — данные для обмена (WorldMachine).
+    // Поля: Title, BodyMarkdown.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed record WorldMachineDraft(string? Title, string? BodyMarkdown);
+    // Запись ResourceRow — строка результата SQL (WorldMachine).
+    // Поля: ResourceId, EditVersion.
     private sealed record ResourceRow(long ResourceId, long EditVersion);
+    // Запись WorldMachineRow — строка результата SQL (WorldMachine).
+    // Поля: Key, EditVersion, HasPublished, PublishedTitle, PublishedBody, HasDraft, DraftTitle, DraftBody.
     private sealed record WorldMachineRow(string Key, long EditVersion, bool HasPublished, string? PublishedTitle,
         string? PublishedBody, bool HasDraft, string? DraftTitle, string? DraftBody);
 }

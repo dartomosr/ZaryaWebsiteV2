@@ -1,7 +1,11 @@
+// Модуль PublishButton.jsx — операции раздела shared.
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Preview as Cover } from './media/index.js';
 import './publication.css';
+// PublishButton — отображает кнопку выпуска материала.
+// Вход: published; returning; title — заголовок; coverId; deny; canPublish; publish; kind.
+// Результат: разметка React для PublishButton.
 /** @param {{published:boolean,returning:boolean,title:string,coverId:string|null,deny:()=>void,canPublish:boolean,publish:()=>Promise<void>,kind:'news'|'update'}} props */
 export function PublishButton({
   published,

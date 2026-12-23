@@ -1,3 +1,4 @@
+// Модуль pressKit.js — операции раздела api.
 import {
   fetchPublicationJson,
   isRecord,
@@ -8,6 +9,9 @@ import {
 } from '../../../shared/api/publication.js';
 import { apiBaseUrl } from '../../../shared/config/index.js';
 
+// readOptionalUrl — считывает Optional Url.
+// Вход: value — проверяемое значение; base — Base.
+// Результат: результат операции readOptionalUrl.
 /**
  * @param {unknown} value
  * @param {URL} base
@@ -23,6 +27,9 @@ function readOptionalUrl(value, base) {
   }
 }
 
+// getPressKit — получает Press Kit.
+// Вход: signal — сигнал отмены загрузки.
+// Результат: Promise — объект с полями description, title, genre, releaseStatus, platforms, logoUrl, images, trailerUrl, zipUrl, pressEmail, socialUrls.
 /** @param {AbortSignal} signal */
 export async function getPressKit(signal) {
   const url = new URL('presskit', apiBaseUrl());

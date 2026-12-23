@@ -1,3 +1,4 @@
+// Модуль MediaController.cs — медиатека.
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -5,11 +6,16 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс MediaController — медиатека.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider services, IConfiguration configuration) : ControllerBase
 {
     private readonly SqlWebsiteFeatures? store = services.GetService<SqlWebsiteFeatures>();
 
+    // List — загружает список с заданными ограничениями (GET api/cms/media).
+    // Вход: page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/media")]
     public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
@@ -23,6 +29,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
             nextPage = rows.Length > pageSize ? page + 1 : (int?)null });
     }
 
+    // Get — получает запрошенную запись (GET api/cms/media/{mediaId}).
+    // Вход: mediaId — ключ для поиска media; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/media/{mediaId}")]
     public async Task<IActionResult> Get(string mediaId, CancellationToken cancellationToken)
@@ -35,6 +44,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         return Ok(ToResponse(row));
     }
 
+    // GetContent — получает содержимое материала (GET api/cms/media/{mediaId}/content).
+    // Вход: mediaId — ключ для поиска media; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/media/{mediaId}/content")]
     public async Task<IActionResult> GetContent(string mediaId, CancellationToken cancellationToken)
@@ -49,6 +61,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         return PhysicalFile(path, row.MimeType);
     }
 
+    // References — показывает материалы, в которых используется файл (GET api/cms/media/{mediaId}/references).
+    // Вход: mediaId — ключ для поиска media; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/media/{mediaId}/references")]
     public async Task<IActionResult> References(string mediaId, CancellationToken cancellationToken)
@@ -59,6 +74,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         return Ok(new { items = await store.GetMediaReferencesAsync(mediaId, cancellationToken) });
     }
 
+    // Delete — удаляет выбранную запись (DELETE api/cms/media/{mediaId}).
+    // Вход: mediaId — ключ для поиска media; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpDelete("api/cms/media/{mediaId}")]
     public async Task<IActionResult> Delete(string mediaId, CancellationToken cancellationToken)
@@ -77,6 +95,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         }
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
+    // Upload — принимает файл и сохраняет сведения о нём (POST api/cms/media).
+    // Вход: file — выбранный файл; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/media")]
     [RequestSizeLimit(5 * 1024 * 1024 + 64 * 1024)]
@@ -121,6 +142,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // DetectMime — определяет тип содержимого по сигнатуре файла.
+    // Вход: data — данные для обработки.
+    // Результат: string? или null при отсутствии данных.
     private static string? DetectMime(ReadOnlySpan<byte> data)
     {
         if (data.Length >= 3 && data[0] == 0xff && data[1] == 0xd8 && data[2] == 0xff) return "image/jpeg";
@@ -129,8 +153,14 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         return null;
     }
 
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
 
+    // ToResponse — преобразует внутреннюю запись в контракт ответа.
+    // Вход: row — строка выборки.
+    // Результат: object.
     private object ToResponse(FeatureMediaRecord row) => new
     {
         id = row.Id,
@@ -142,6 +172,9 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         usageCount = row.UsageCount
     };
 
+    // ResolveImagePath — определяет путь к изображению.
+    // Вход: storageKey — Storage Key.
+    // Результат: string? или null при отсутствии данных.
     private string? ResolveImagePath(string storageKey)
     {
         var root = configuration["ImageStorage:Path"];
@@ -151,8 +184,14 @@ public sealed class MediaController(IAntiforgery antiforgery, IServiceProvider s
         return full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? full : null;
     }
 
+    // ServiceUnavailable — сообщает о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult ServiceUnavailable() => StatusCode(503, new { code = "sql_storage_required" });
 
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync()
     {
         if (Request.Headers.TryGetValue("Origin", out var origin) &&

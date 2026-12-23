@@ -1,3 +1,4 @@
+// Модуль profile.test.jsx — автоматические проверки.
 import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';

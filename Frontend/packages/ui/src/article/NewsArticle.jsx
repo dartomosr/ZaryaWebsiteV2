@@ -1,5 +1,9 @@
+// Модуль NewsArticle.jsx — операции раздела article.
 import { ArticleGallery, ArticlePhoto } from './photo/index.js';
 import { formatArticleText } from './article-typography.js';
+// NewsArticle — отображает новости Article.
+// Вход: item — текущая запись; backLink; publishedDate; children — вложенные элементы.
+// Результат: разметка React для NewsArticle.
 /** @param {{item:{title:string,summary?:string,bodyMarkdown?:string,coverUrl?:string|null,coverAlt?:string,coverCaption?:string},backLink:import('react').ReactNode,publishedDate:import('react').ReactNode,children:import('react').ReactNode}} props */
 export function NewsArticle({ item, backLink, publishedDate, children }) {
   return (

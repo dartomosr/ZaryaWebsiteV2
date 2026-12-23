@@ -1,6 +1,10 @@
+// Модуль usePageMetadata.js — операции раздела lib.
 import { useEffect } from 'react';
 import { gameTitle } from '../config/index.js';
 
+// usePageMetadata — управляет состоянием страницу Metadata.
+// Вход: title — заголовок материала; description — Description.
+// Результат: значение для вызывающего кода.
 /** @param {string} title @param {string} description */
 export function usePageMetadata(title, description) {
   useEffect(() => {

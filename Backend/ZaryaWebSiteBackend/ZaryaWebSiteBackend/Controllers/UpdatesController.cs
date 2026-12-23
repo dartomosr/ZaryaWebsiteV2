@@ -1,3 +1,4 @@
+// Модуль UpdatesController.cs — обновления игры.
 using System.ComponentModel.DataAnnotations;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -8,9 +9,14 @@ using ZaryaWebSite.WebApi.DTO.Response;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс UpdatesController — обновления игры.
+// Зависимости: sender — диспетчер прикладных запросов.
 [ApiController, Route("api/updates")]
 public class UpdatesController(ISender sender) : ControllerBase
 {
+    // GetUpdates — загружает страницу обновлений и определяет наличие следующей.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной; page — номер страницы от единицы; pageSize — максимум записей на странице.
+    // Результат: ActionResult<UpdatesPageResponseDto>.
     [HttpGet]
     public async Task<ActionResult<UpdatesPageResponseDto>> GetUpdates(
         CancellationToken cancellationToken,
@@ -29,6 +35,9 @@ public class UpdatesController(ISender sender) : ControllerBase
         return Ok(new UpdatesPageResponseDto(responses.ToArray(), page, pageSize, updates.NextPage));
     }
 
+    // GetUpdateById — загружает опубликованный выпуск и его разделы.
+    // Вход: updateId — ключ выпуска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: ActionResult<PublishedUpdateResponseDto>.
     [HttpGet("{updateId}")]
     public async Task<ActionResult<PublishedUpdateResponseDto>> GetUpdateById(
         [StringLength(128, MinimumLength = 1)] string updateId, CancellationToken cancellationToken)
@@ -53,17 +62,26 @@ public class UpdatesController(ISender sender) : ControllerBase
             update.CommentsEnabled));
     }
 
+    // GetCoverUrlAsync — получает ссылку на обложку.
+    // Вход: update — версию игры; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     private async Task<string?> GetCoverUrlAsync(Update update, CancellationToken cancellationToken)
     {
         var imageId = await PublicationCover.FindImageIdAsync(sender, update.CoverImageId, cancellationToken);
         return imageId is null ? null : Url.Link(ImagesController.PublicImageRoute, new { id = imageId });
     }
 
+    // GetVersion — получает версию записи.
+    // Вход: update — версию игры.
+    // Результат: string.
     private static string GetVersion(Update update)
     {
         return string.IsNullOrWhiteSpace(update.Version) ? "Version unspecified" : update.Version;
     }
 
+    // GetSections — получает разделы обновления.
+    // Вход: update — версию игры.
+    // Результат: IReadOnlyDictionary<string, string>.
     private static IReadOnlyDictionary<string, string> GetSections(Update update)
     {
         var sections = new Dictionary<string, string>();
@@ -82,6 +100,9 @@ public class UpdatesController(ISender sender) : ControllerBase
 
         return sections;
 
+        // AddSection — добавляет заполненный раздел описания выпуска.
+        // Вход: name — имя поля или ресурса; markdown — Markdown.
+        // Результат: значение не возвращается.
         void AddSection(string name, string? markdown)
         {
             if (!string.IsNullOrWhiteSpace(markdown))

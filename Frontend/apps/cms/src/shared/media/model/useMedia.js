@@ -1,7 +1,11 @@
+// Модуль useMedia.js — операции раздела model.
 import { useState } from 'react';
 import { useDirectory } from '../../useDirectory.js';
 import { listMedia } from '../api/media.js';
 
+// useMedia — управляет состоянием медиатеку.
+// Вход: deny — Deny.
+// Результат: объект с полями page, search, setSearch, format, setFormat, select, notice, clearNotice, data, error, retry, filtered, active, navigate, onUploaded, onDeleted.
 /** @typedef {import('../api/media.js').MediaAsset} MediaAsset */
 /** @param {()=>void} deny */
 export function useMedia(deny) {
@@ -25,10 +29,16 @@ export function useMedia(deny) {
   const active =
     filtered.find((item) => item.id === selected) ?? uploaded ?? filtered[0];
 
+  // clearNotice — очищает Notice.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function clearNotice() {
     setNotice('');
     setUploaded(null);
   }
+  // navigate — переходит к выбранному элементу.
+  // Вход: value — проверяемое значение.
+  // Результат: без возвращаемого значения.
   /** @param {number} value */
   function navigate(value) {
     setPage(value);
@@ -37,6 +47,9 @@ export function useMedia(deny) {
     setFormat('');
     clearNotice();
   }
+  // onUploaded — принимает результат загрузки файла.
+  // Вход: asset — медиафайл.
+  // Результат: без возвращаемого значения.
   /** @param {MediaAsset} asset */
   function onUploaded(asset) {
     navigate(1);
@@ -47,6 +60,9 @@ export function useMedia(deny) {
       retry();
     }
   }
+  // onDeleted — обновляет состояние после удаления.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function onDeleted() {
     if (items.length === 1 && page > 1) {
       navigate(page - 1);

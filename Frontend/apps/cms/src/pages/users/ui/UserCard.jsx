@@ -1,9 +1,13 @@
+// Модуль UserCard.jsx — операции раздела ui.
 import { useState } from 'react';
 import { availableRoles, roleNames } from '@zarya/auth';
 import { StaffIcon, StaffIdentity } from '@zarya/ui';
 import { useDirectory } from '../../../shared/useDirectory.js';
 import { getUser } from '../api/directory.js';
 import { UserDialog } from './UserDialog.jsx';
+// restriction — определяет действующий запрет.
+// Вход: user — данные пользователя.
+// Результат: результат операции restriction.
 /** @typedef {import('../api/directory.js').Entry} Entry */
 /** @param {Entry} user */
 function restriction(user) {
@@ -20,6 +24,9 @@ function restriction(user) {
   return 'Временный';
 }
 
+// UserCard — отображает карточку пользователя.
+// Вход: id — ключ записи; access — разрешённые действия; notify; onRole.
+// Результат: разметка React для UserCard.
 /** @param {{id:string,access:import('@zarya/ui').StaffContext,notify:(message:string)=>void,onRole:(user:Entry)=>void}} props */
 export function UserCard({ id, access, notify, onRole }) {
   const {
@@ -58,6 +65,9 @@ export function UserCard({ id, access, notify, onRole }) {
     user.emailVerified &&
     user.twoFactorEnabled;
 
+  // renderRecoveryAction — формирует разметку Recovery команду.
+  // Вход: нет параметров.
+  // Результат: результат операции renderRecoveryAction.
   const renderRecoveryAction = () => {
     if (user.emailVerified) {
       return (

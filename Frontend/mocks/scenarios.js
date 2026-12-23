@@ -1,3 +1,4 @@
+// Модуль scenarios.js — операции раздела mocks.
 import { HttpNetworkFrame } from 'msw/experimental';
 
 export const scenarios = [
@@ -9,6 +10,9 @@ export const scenarios = [
   'next-page-error',
 ];
 
+// unhandledApi — обрабатывает запрос без подходящего маршрута.
+// Вход: baseUrl — Base Url.
+// Результат: результат операции unhandledApi.
 /** Блокирует неизвестные запросы API.
  * @param {string} baseUrl
  * @returns {import('msw').UnhandledFrameHandle}

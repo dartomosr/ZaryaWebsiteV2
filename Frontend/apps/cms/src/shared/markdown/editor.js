@@ -1,3 +1,4 @@
+// Модуль editor.js — операции раздела markdown.
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands';
 import { markdown, commonmarkLanguage } from '@codemirror/lang-markdown';
 import {
@@ -11,6 +12,9 @@ import { livePreview } from './live.js';
 
 export const mode = new Compartment();
 
+// visualMode — выбирает режим отображения.
+// Вход: deny — Deny.
+// Результат: результат операции visualMode.
 /** @param {()=>void} deny */
 export function visualMode(deny) {
   return [
@@ -20,6 +24,9 @@ export function visualMode(deny) {
 }
 export const sourceMode = syntaxHighlighting(defaultHighlightStyle);
 
+// createEditor — создаёт редактор.
+// Вход: parent — Parent; doc — Doc; onChange — обработчик изменения; deny — Deny; onUpdate — On версию игры; label — Label.
+// Результат: результат операции createEditor.
 /** @param {HTMLElement} parent @param {string} doc @param {(text:string)=>void} onChange @param {()=>void} deny @param {(update:import("@codemirror/view").ViewUpdate)=>void} [onUpdate] @param {string} [label] */
 export function createEditor(parent, doc, onChange, deny, onUpdate, label) {
   return new EditorView({
@@ -41,18 +48,27 @@ export function createEditor(parent, doc, onChange, deny, onUpdate, label) {
       keymap.of([
         {
           key: 'Mod-b',
+          // run — запускает выбранный процесс.
+          // Вход: view — вид отображения.
+          // Результат: результат операции run.
           run: (view) => {
             return surround(view, '**', '**', 'текст');
           },
         },
         {
           key: 'Mod-i',
+          // run — запускает выбранный процесс.
+          // Вход: view — вид отображения.
+          // Результат: результат операции run.
           run: (view) => {
             return surround(view, '*', '*', 'текст');
           },
         },
         {
           key: 'Mod-k',
+          // run — запускает выбранный процесс.
+          // Вход: view — вид отображения.
+          // Результат: результат операции run.
           run: (view) => {
             return surround(view, '[', '](https://)', 'ссылка');
           },

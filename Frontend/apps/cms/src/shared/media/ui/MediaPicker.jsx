@@ -1,3 +1,4 @@
+// Модуль MediaPicker.jsx — операции раздела ui.
 import { useState } from 'react';
 import { StaffIcon } from '@zarya/ui';
 import { formats } from '../api/media.js';
@@ -7,6 +8,9 @@ import { MediaDialog } from './MediaDialog.jsx';
 import { Preview } from './Preview.jsx';
 import './media.css';
 
+// MediaPicker — отображает выбор файла из медиатеки.
+// Вход: deny; onChoose; onClose — закрытие окна.
+// Результат: разметка React для MediaPicker.
 /** @param {{deny:()=>void,onClose?:()=>void,onChoose?:(asset:import('../api/media.js').MediaAsset)=>void}} props */
 export function MediaPicker({ deny, onChoose, onClose }) {
   const [upload, setUpload] = useState(false);
@@ -29,6 +33,9 @@ export function MediaPicker({ deny, onChoose, onClose }) {
     onDeleted,
   } = useMedia(deny);
 
+  // renderPickerHeading — формирует разметку Picker Heading.
+  // Вход: нет параметров.
+  // Результат: результат операции renderPickerHeading.
   function renderPickerHeading() {
     if (onChoose) {
       return <h2 className="poster">Выбор изображения</h2>;

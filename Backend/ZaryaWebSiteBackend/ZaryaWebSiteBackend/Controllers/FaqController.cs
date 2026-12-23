@@ -1,3 +1,4 @@
+// Модуль FaqController.cs — вопросы и ответы.
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -7,11 +8,16 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс FaqController — вопросы и ответы.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения.
 [ApiController]
 public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider services) : ControllerBase
 {
     private readonly PublicationDbContext? database = services.GetService<PublicationDbContext>();
 
+    // Public — выдаёт опубликованную версию ресурса (GET api/faq).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/faq")]
     public async Task<IActionResult> Public(CancellationToken cancellationToken)
     {
@@ -29,6 +35,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return Ok(new { items = rows.Select(row => new { row.Id, row.Question, row.AnswerMarkdown, order = row.Order }) });
     }
 
+    // GetAll — получает все доступные записи (GET api/cms/faq).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/faq")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
@@ -57,6 +66,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return Ok(new { items = rows.Select(ToAdmin), orderDraft = orderResource.DraftCount == 0 ? null : draftOrder, orderEditVersion = orderResource.EditVersion });
     }
 
+    // GetItem — получает элемент списка (GET api/cms/faq/items/{faqId}).
+    // Вход: faqId — ключ для поиска faq; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/faq/items/{faqId}")]
     public async Task<IActionResult> GetItem(string faqId, CancellationToken cancellationToken)
@@ -69,6 +81,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return Ok(ToAdmin(row));
     }
 
+    // Create — создаёт новую запись (POST api/cms/faq/items).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/faq/items")]
     public async Task<IActionResult> Create([FromBody] FaqContentRequest request, CancellationToken cancellationToken)
@@ -90,14 +105,23 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return Created($"/api/cms/faq/items/{id}", ToAdmin(row!));
     }
 
+    // SaveDraft — сохраняет черновик без изменения публичной версии.
+    // Вход: faqId — ключ для поиска faq; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPut("api/cms/faq/items/{faqId}/draft")]
     public Task<IActionResult> SaveDraft(string faqId, [FromBody] FaqContentRequest request, CancellationToken cancellationToken) => SaveOrStage(faqId, request, false, cancellationToken);
 
+    // StageDelete — подготавливает удаление объекта (POST api/cms/faq/items/{faqId}/stage-delete).
+    // Вход: faqId — ключ для поиска faq; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/faq/items/{faqId}/stage-delete")]
     public Task<IActionResult> StageDelete(string faqId, CancellationToken cancellationToken) => SaveOrStage(faqId, null, true, cancellationToken);
 
+    // PublishItem — публикует элемент списка (POST api/cms/faq/items/{faqId}/publish).
+    // Вход: faqId — ключ для поиска faq; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/faq/items/{faqId}/publish")]
     public async Task<IActionResult> PublishItem(string faqId, CancellationToken cancellationToken)
@@ -125,6 +149,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return NoContent();
     }
 
+    // SaveOrder — сохраняет порядок элементов (PUT api/cms/faq/order/draft).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPut("api/cms/faq/order/draft")]
     public async Task<IActionResult> SaveOrder([FromBody] FaqOrderRequest request, CancellationToken cancellationToken)
@@ -151,6 +178,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return await GetAll(cancellationToken);
     }
 
+    // PublishOrder — публикует порядок элементов (POST api/cms/faq/order/publish).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/faq/order/publish")]
     public async Task<IActionResult> PublishOrder(CancellationToken cancellationToken)
@@ -172,6 +202,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return NoContent();
     }
 
+    // SaveOrStage — сохраняет редакцию либо подготавливает её к выпуску.
+    // Вход: faqId — ключ для поиска faq; request — данные обрабатываемого запроса; delete — Delete; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private async Task<IActionResult> SaveOrStage(string faqId, FaqContentRequest? request, bool delete, CancellationToken token)
     {
         if (!CanEdit()) return Forbid(); if (!await IsValidRequestAsync()) return Forbid(); if (database is null) return Unavailable();
@@ -197,6 +230,9 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         return Ok(ToAdmin(result));
     }
 
+    // GetAdminRow — получает строку панели управления.
+    // Вход: id — ключ искомого объекта; token — маркер подтверждения.
+    // Результат: FaqAdminRow? или null при отсутствии данных.
     private async Task<FaqAdminRow?> GetAdminRow(string id, CancellationToken token) => await database!.Database.SqlQuery<FaqAdminRow>($"""
         SELECT resource.ResourceKey AS Id, item.PendingAction, resource.EditVersion, pub.Question AS PublishedQuestion, pub.AnswerMarkdown AS PublishedAnswer,
                draft.Question AS DraftQuestion, draft.AnswerMarkdown AS DraftAnswer,
@@ -206,16 +242,47 @@ public sealed class FaqController(IAntiforgery antiforgery, IServiceProvider ser
         LEFT JOIN site.FaqContent AS draft ON draft.ResourceId = resource.ResourceId AND draft.Slot = 'D'
         WHERE resource.Kind = 'faqItem' AND resource.ResourceKey = {id}
         """).SingleOrDefaultAsync(token);
+    // OrderResource — определяет ресурс порядка отображения.
+    // Вход: token — маркер подтверждения.
+    // Результат: long.
     private async Task<long> OrderResource(CancellationToken token) => await database!.Database.SqlQuery<long>($"SELECT ResourceId AS Value FROM site.Resource WHERE Kind = 'faqOrder' AND ResourceKey = N'main'").SingleAsync(token);
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
+    // Version — извлекает версию изменяемого объекта.
+    // Вход: value — проверяемое значение; status — состояние или код ответа.
+    // Результат: true при выполнении условия, иначе false.
     private bool Version(out long value, out int status) { value = 0; status = 400; var header = Request.Headers.IfMatch.ToString(); if (string.IsNullOrWhiteSpace(header)) { status = 428; return false; } return header.Length > 2 && header[0] == '"' && header[^1] == '"' && long.TryParse(header.AsSpan(1, header.Length - 2), out value) && value > 0; }
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync() => (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) && await antiforgery.IsRequestValidAsync(HttpContext);
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // Valid — проверяет допустимость переданных данных.
+    // Вход: request — данные обрабатываемого запроса.
+    // Результат: true при выполнении условия, иначе false.
     private static bool Valid(FaqContentRequest request) => !string.IsNullOrWhiteSpace(request.Question) && request.Question.Length <= 500 && !string.IsNullOrWhiteSpace(request.AnswerMarkdown) && request.AnswerMarkdown.Length <= 30000;
+    // ToAdmin — собирает представление для администратора.
+    // Вход: row — строка выборки.
+    // Результат: object.
     private static object ToAdmin(FaqAdminRow row) => new { row.Id, published = row.PublishedQuestion is null ? null : new { id = row.Id, question = row.PublishedQuestion, answerMarkdown = row.PublishedAnswer, order = row.PublishedOrder }, draft = row.DraftQuestion is null && row.DraftAnswer is null ? null : new { question = row.DraftQuestion, answerMarkdown = row.DraftAnswer }, row.PendingAction, row.EditVersion };
+    // Запись FaqContentRequest — поля запроса (Faq).
+    // Поля: Question, AnswerMarkdown.
     public sealed record FaqContentRequest(string? Question, string? AnswerMarkdown);
+    // Запись FaqOrderRequest — поля запроса (Faq).
+    // Поля: ItemIds.
     public sealed record FaqOrderRequest(string[] ItemIds);
+    // Запись FaqPublicRow — строка результата SQL (Faq).
+    // Поля: Id, Question, AnswerMarkdown, Order.
     private sealed record FaqPublicRow(string Id, string Question, string AnswerMarkdown, int Order);
+    // Запись FaqAdminRow — строка результата SQL (Faq).
+    // Поля: Id, PendingAction, EditVersion, PublishedQuestion, PublishedAnswer, DraftQuestion, DraftAnswer, PublishedOrder.
     private sealed record FaqAdminRow(string Id, string? PendingAction, long EditVersion, string? PublishedQuestion, string? PublishedAnswer, string? DraftQuestion, string? DraftAnswer, int PublishedOrder);
+    // Запись OrderMeta — данные для обмена (Faq).
+    // Поля: EditVersion, DraftCount.
     private sealed record OrderMeta(long EditVersion, long DraftCount);
 }

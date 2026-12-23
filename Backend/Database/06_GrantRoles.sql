@@ -1,3 +1,4 @@
+-- Модуль 06_GrantRoles.sql — права ролей.
 USE [ZaryaWebsite];
 GO
 

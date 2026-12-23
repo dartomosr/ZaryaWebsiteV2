@@ -1,3 +1,4 @@
+// Модуль LoginPage.jsx — операции раздела ui.
 import { useState } from 'react';
 import { Registration, Recovery, Verification } from './AccessForms.jsx';
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
@@ -17,6 +18,9 @@ import {
 import '../../../shared/ui/account-page/account-page.css';
 import './login-page.css';
 
+// LoginPage — отображает страницу входа.
+// Вход: mockAuth.
+// Результат: разметка React для LoginPage.
 /**
  * @typedef {{
  * startLogin:(id?:string)=>void,logout:()=>void,
@@ -34,10 +38,16 @@ export function LoginPage({ mockAuth }) {
   const choices = mockAuth?.choices?.() ?? [];
   const id =
     choices.find((option) => option.id === selected)?.id ?? choices[0]?.id;
+  // back — возвращает к предыдущему экрану.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function back() {
     setScreen('login');
     setNotice('');
   }
+  // complete — завершает текущую операцию.
+  // Вход: message — пояснение для получателя.
+  // Результат: без возвращаемого значения.
   /** @param {string} message */
   function complete(message) {
     setNotice(message);
@@ -48,6 +58,9 @@ export function LoginPage({ mockAuth }) {
   const queryClient = useQueryClient();
   const session = useQuery(sessionQuery);
   const signIn = useMutation({
+    // mutationFn — отправляет изменение данных на сервер.
+    // Вход: нет параметров.
+    // Результат: Promise — без возвращаемого значения.
     mutationFn: async () => {
       if (mockAuth) {
         mockAuth.startLogin(id);
@@ -98,6 +111,9 @@ export function LoginPage({ mockAuth }) {
   const callbackError =
     !mockAuth && !account && params.get('error') === 'keycloak';
 
+  // renderLoginAction — формирует разметку форму входа команду.
+  // Вход: нет параметров.
+  // Результат: результат операции renderLoginAction.
   function renderLoginAction() {
     if (session.isError) {
       return (

@@ -1,3 +1,4 @@
+// Модуль updates.test.jsx — автоматические проверки.
 import { fireEvent, screen, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { expect, test, vi } from 'vitest';

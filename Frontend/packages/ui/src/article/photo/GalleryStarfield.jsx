@@ -1,6 +1,13 @@
+// Модуль GalleryStarfield.jsx — операции раздела photo.
+// createStars — создаёт Stars.
+// Вход: нет параметров.
+// Результат: результат операции createStars.
 function createStars() {
   let seed = 2025;
 
+  // random — получает случайное значение.
+  // Вход: нет параметров.
+  // Результат: результат операции random.
   function random() {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
@@ -29,6 +36,9 @@ function createStars() {
 
 const stars = createStars();
 
+// GalleryStarfield — отображает фон галереи.
+// Вход: нет параметров.
+// Результат: разметка React для GalleryStarfield.
 export function GalleryStarfield() {
   return (
     <div

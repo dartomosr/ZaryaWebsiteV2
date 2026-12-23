@@ -1,7 +1,11 @@
+// Модуль useScrollbarWidth.js — операции раздела app.
 import { useLayoutEffect } from 'react';
 
 const scrollbarWidthProperty = '--site-scrollbar-width';
 
+// useScrollbarWidth — управляет состоянием Scrollbar Width.
+// Вход: нет параметров.
+// Результат: значение для вызывающего кода.
 export function useScrollbarWidth() {
   useLayoutEffect(() => {
     const root = document.documentElement;

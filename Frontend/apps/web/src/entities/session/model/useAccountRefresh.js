@@ -1,7 +1,11 @@
+// Модуль useAccountRefresh.js — операции раздела model.
 import { useQueryClient } from '@tanstack/react-query';
 import { sessionQuery } from './session-query.js';
 import { profileQueryKey } from './profile-query.js';
 
+// useAccountRefresh — обновляет профиль после изменения данных аккаунта.
+// Вход: нет параметров.
+// Результат: результат операции useAccountRefresh.
 export function useAccountRefresh() {
   const client = useQueryClient();
   return async function refresh() {

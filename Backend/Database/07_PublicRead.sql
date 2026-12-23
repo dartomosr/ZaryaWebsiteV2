@@ -1,3 +1,4 @@
+-- Модуль 07_PublicRead.sql — публичная выдача материалов.
 USE [ZaryaWebsite];
 GO
 

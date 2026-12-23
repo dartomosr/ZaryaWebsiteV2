@@ -1,3 +1,4 @@
+// Модуль MarkdownEditor.jsx — операции раздела markdown.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FormatToolbar } from './FormatToolbar.jsx';
 import { EditorIcon } from './EditorIcon.jsx';
@@ -11,6 +12,9 @@ import './markdown.css';
 /** @typedef {import('../media/index.js').MediaAsset} Asset */
 /** @typedef {{children?:import("react").ReactNode,preview?:import("react").ReactNode,download?:import("react").ReactNode,properties?:import("react").ReactNode,hint?:import("react").ReactNode,initialText?:string|string[],deny:()=>void,sections?:string[],renderSection?:(index:number,field:import("react").ReactElement)=>import("react").ReactNode,onChange:(text:string,index:number)=>void,onTitle?:(title:string)=>void}} Props */
 
+// MarkdownEditor — отображает редактор Markdown.
+// Вход: sections; renderSection; children — вложенные элементы; preview — открывает предпросмотр; download; properties; hint; initialText; deny; onChange — обработка изменения; onTitle.
+// Результат: разметка React для MarkdownEditor.
 /** @param {Props} props */
 export function MarkdownEditor({
   sections,
@@ -89,6 +93,9 @@ export function MarkdownEditor({
     };
   }, [initialText, sections]);
 
+  // activate — активирует выбранный элемент.
+  // Вход: index — позиция элемента.
+  // Результат: без возвращаемого значения.
   /** @param {number} index */
   function activate(index) {
     const view = views.current[index];
@@ -101,6 +108,9 @@ export function MarkdownEditor({
       });
     }
   }
+  // reveal — открывает скрытое содержимое.
+  // Вход: нет параметров.
+  // Результат: результат операции reveal.
   function reveal() {
     const view = editor.current;
     const details = view?.dom.closest('details');
@@ -110,6 +120,9 @@ export function MarkdownEditor({
     return view;
   }
 
+  // run — запускает выбранный процесс.
+  // Вход: action — выбранное действие.
+  // Результат: без возвращаемого значения.
   /** @param {(v:View)=>void} action */
   function run(action) {
     const view = reveal();
@@ -118,6 +131,9 @@ export function MarkdownEditor({
       view.focus();
     }
   }
+  // format — форматирует значение для отображения.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function format() {
     const view = reveal();
     if (view) {
@@ -126,6 +142,9 @@ export function MarkdownEditor({
       setToolbar({ view, keyboard: true });
     }
   }
+  // switchMode — переключает режим отображения.
+  // Вход: next — следующий обработчик или состояние.
+  // Результат: без возвращаемого значения.
   /** @param {boolean} next */
   function switchMode(next) {
     setSource(next);
@@ -144,6 +163,9 @@ export function MarkdownEditor({
       editor.current?.focus();
     }
   }
+  // load — загружает данные для текущего представления.
+  // Вход: input — входные данные.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {File} input */
   async function load(input) {
     const view = reveal();
@@ -405,6 +427,9 @@ export function MarkdownEditor({
   );
 }
 
+// PhotoDialog — отображает диалог вставки изображения.
+// Вход: initialAsset; deny; close — закрытие формы; insert.
+// Результат: разметка React для PhotoDialog.
 /** @param {{initialAsset:Asset|null,deny:()=>void,close:()=>void,insert:(asset:Asset,alt:string,caption:string)=>void}} props */
 function PhotoDialog({ initialAsset, deny, close, insert }) {
   const [asset, setAsset] = useState(initialAsset);

@@ -1,3 +1,4 @@
+// Модуль NewsPreview.jsx — операции раздела news.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { NewsCardView } from '@zarya/ui/news-card';
 import { createPortal } from 'react-dom';
@@ -12,6 +13,9 @@ import '@zarya/ui/article-background.css';
 import '@zarya/ui/article.css';
 import '../../shared/markdown/preview.css';
 
+// NewsPreview — отображает предпросмотр новости.
+// Вход: props — параметры компонента.
+// Результат: разметка React для NewsPreview.
 /** @typedef {{form:import('./api/news.js').Fields,id:string,deny:()=>void,close:()=>void}} Props */
 /** @param {Props} props */
 export default function NewsPreview(props) {
@@ -25,6 +29,9 @@ export default function NewsPreview(props) {
   }
   return <Display {...props} />;
 }
+// WithCover — отображает материал с обложкой.
+// Вход: props — параметры компонента.
+// Результат: разметка React для WithCover.
 /** @param {Props & {media:string}} props */
 function WithCover(props) {
   const { data, error, retry } = useDirectory(
@@ -33,6 +40,9 @@ function WithCover(props) {
     props.deny,
   );
 
+  // renderPreviewError — формирует разметку предпросмотр описание ошибки.
+  // Вход: нет параметров.
+  // Результат: результат операции renderPreviewError.
   function renderPreviewError() {
     if (error) {
       return (
@@ -57,6 +67,9 @@ function WithCover(props) {
     />
   );
 }
+// Display — отображает содержимое материала.
+// Вход: form; id — ключ записи; deny; close — закрытие формы; coverUrl; feedback.
+// Результат: разметка React для Display.
 /** @param {Props & {coverUrl?:string,feedback?:import('react').ReactNode}} props */
 function Display({ form, id, deny, close, coverUrl, feedback }) {
   const { title, bodyMarkdown: body, summary } = form;
@@ -70,6 +83,9 @@ function Display({ form, id, deny, close, coverUrl, feedback }) {
     };
   }, []);
 
+  // renderPreviewContent — формирует разметку предпросмотр содержимое материала.
+  // Вход: нет параметров.
+  // Результат: результат операции renderPreviewContent.
   function renderPreviewContent() {
     if (card) {
       return (

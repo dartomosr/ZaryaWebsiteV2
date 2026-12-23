@@ -1,9 +1,13 @@
+// Модуль CommentEditor.jsx — операции раздела ui.
 import { useState } from 'react';
 import { useDiscussionChange } from '../model/useDiscussion.js';
 
 /** @typedef {import('../model/discussion.js').Message} Message */
 /** @typedef {import('../model/useDiscussion.js').Access} Access */
 
+// CommentEditor — отображает форму нового сообщения, ответа или правки.
+// Вход: access — разрешённые действия; item — текущая запись; edit — режим изменения; close — закрытие формы.
+// Результат: разметка React для CommentEditor.
 /**
  * @param {{
  *   access: Access,
@@ -28,7 +32,12 @@ export function CommentEditor({ access, item, edit, close }) {
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        if (!access.canWrite || !text.trim() || change.isPending) {
+        if (
+          !access.canWrite ||
+          !text.trim() ||
+          text.length > 1000 ||
+          change.isPending
+        ) {
           return;
         }
         const body = { text: text.trim() };
@@ -78,7 +87,12 @@ export function CommentEditor({ access, item, edit, close }) {
         <button
           className="button"
           type="submit"
-          disabled={!access.canWrite || !text.trim() || change.isPending}
+          disabled={
+            !access.canWrite ||
+            !text.trim() ||
+            text.length > 1000 ||
+            change.isPending
+          }
         >
           {edit ? 'Сохранить' : 'Отправить'}
         </button>
@@ -93,6 +107,14 @@ export function CommentEditor({ access, item, edit, close }) {
         )}
         <small>{text.length} / 1000</small>
       </div>
+      {text && !text.trim() && (
+        <p role="alert">
+          Введите текст комментария. Одни пробелы отправить нельзя.
+        </p>
+      )}
+      {text.length > 1000 && (
+        <p role="alert">Сократите комментарий до 1000 символов.</p>
+      )}
       {change.error && <p role="alert">{change.error.message}</p>}
     </form>
   );

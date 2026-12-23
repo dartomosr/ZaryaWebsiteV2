@@ -1,7 +1,11 @@
+// Модуль StaffLogin.jsx — операции раздела staff.
 import { useState, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
 
+// StaffLogin — отображает форму служебного входа.
+// Вход: auth; mock; access — разрешённые действия.
+// Результат: разметка React для StaffLogin.
 /** @typedef {import('@zarya/auth').AuthApi} AuthApi */
 /** @param {{auth:AuthApi, mock?:import('@zarya/auth').MockAuth, access:ReturnType<typeof import('./useStaffSession.js').useStaffSession>}} props */
 export function StaffLogin({ auth, mock: mockAuth, access }) {
@@ -15,6 +19,9 @@ export function StaffLogin({ auth, mock: mockAuth, access }) {
   );
   const [codes, setCodes] = useState(/** @type {string[]} */ ([]));
   const state = session?.state;
+  // submit — проверяет поля и отправляет форму.
+  // Вход: event — событие интерфейса.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();
@@ -84,6 +91,9 @@ export function StaffLogin({ auth, mock: mockAuth, access }) {
     }
   }
 
+  // renderLoginFields — формирует разметку форму входа поля формы.
+  // Вход: нет параметров.
+  // Результат: результат операции renderLoginFields.
   function renderLoginFields() {
     if (mock) {
       return (

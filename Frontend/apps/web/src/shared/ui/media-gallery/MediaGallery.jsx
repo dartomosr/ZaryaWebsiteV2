@@ -1,6 +1,10 @@
+// Модуль MediaGallery.jsx — операции раздела media-gallery.
 import { ArticleGallery, ArticlePhoto } from '@zarya/ui/article';
 import './media-gallery.css';
 
+// MediaGallery — отображает галерею файлов.
+// Вход: items — коллекция для отображения.
+// Результат: разметка React для MediaGallery.
 /** @param {{ items: { src: string, name: string, isLogo?: boolean }[] }} props */
 export function MediaGallery({ items }) {
   return (

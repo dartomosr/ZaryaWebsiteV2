@@ -1,8 +1,12 @@
+// Модуль HomePressKit.jsx — операции раздела ui.
 import { useState } from 'react';
 import { usePressKit } from '../../../entities/presskit/index.js';
 import { projectMedia } from '../../../shared/config/index.js';
 import { StarAction } from '../../../shared/ui/star-action/index.js';
 
+// HomePressKit — отображает материалы для прессы.
+// Вход: нет параметров.
+// Результат: разметка React для HomePressKit.
 export default function HomePressKit() {
   const { data } = usePressKit();
   const [selected, setSelected] = useState('');
@@ -41,8 +45,14 @@ export default function HomePressKit() {
   const active =
     previews.find(({ label }) => label === selected) ?? previews[0];
 
+  // previewProps — собирает параметры предпросмотра.
+  // Вход: label — Label.
+  // Результат: объект с полями onMouseEnter, onFocus, onClick.
   /** @param {string} label */
   function previewProps(label) {
+    // show — открывает выбранный элемент.
+    // Вход: нет параметров.
+    // Результат: без возвращаемого значения.
     const show = () => {
       setSelected(label);
     };

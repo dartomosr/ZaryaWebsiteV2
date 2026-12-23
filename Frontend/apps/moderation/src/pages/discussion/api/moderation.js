@@ -1,3 +1,4 @@
+// Модуль moderation.js — операции раздела api.
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from '../../../shared/api.js';
 
@@ -8,14 +9,23 @@ import { apiBaseUrl, auth } from '../../../shared/api.js';
 /** @typedef {{kind:'hide',item:Entry}|{kind:'restore',item:Entry}|{kind:'ban',userId:string,name?:string}|{kind:'remove',item:Ban}} Action */
 
 const base = 'moderation/';
+// date — форматирует дату.
+// Вход: value — проверяемое значение.
+// Результат: результат операции date.
 /** @param {unknown} value */
 function date(value) {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
+// optional — обрабатывает необязательное значение.
+// Вход: value — проверяемое значение.
+// Результат: результат операции optional.
 /** @param {unknown} value */
 function optional(value) {
   return value === null || typeof value === 'string';
 }
+// entry — формирует одну запись.
+// Вход: value — проверяемое значение.
+// Результат: результат операции entry.
 /** @param {unknown} value @returns {Entry} */
 function entry(value) {
   const item = /** @type {Entry} */ (value);
@@ -74,6 +84,9 @@ function entry(value) {
   }
   return item;
 }
+// ban — ограничивает комментирование.
+// Вход: value — проверяемое значение.
+// Результат: результат операции ban.
 /** @param {unknown} value @returns {Ban} */
 function ban(value) {
   const row = /** @type {Ban} */ (value);
@@ -89,6 +102,9 @@ function ban(value) {
   }
   return row;
 }
+// read — читает значение из источника.
+// Вход: path — путь к ресурсу; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции read.
 /** @param {string} path @param {AbortSignal} signal */
 async function read(path, signal) {
   const response = await fetch(new URL(path, apiBaseUrl()), {
@@ -102,6 +118,9 @@ async function read(path, signal) {
   }
   return response.json();
 }
+// list — загружает список с заданными ограничениями.
+// Вход: section — Section; page — номер страницы от единицы; status — состояние или код ответа; signal — сигнал отмены загрузки.
+// Результат: Promise — объект с полями page, nextPage, comments, bans.
 /** @param {'comments'|'bans'} section @param {number} page @param {string} status @param {AbortSignal} signal @returns {Promise<Page>} */
 export async function list(section, page, status, signal) {
   const params = new URLSearchParams({
@@ -138,6 +157,9 @@ export async function list(section, page, status, signal) {
     bans: section === 'bans' ? items.map(ban) : [],
   };
 }
+// materialPath — строит путь к материалу.
+// Вход: row — строка выборки.
+// Результат: результат операции materialPath.
 /** @param {Comment} row */
 export function materialPath(row) {
   return (
@@ -145,6 +167,9 @@ export function materialPath(row) {
     encodeURIComponent(row.materialId)
   );
 }
+// publicationTitle — извлекает заголовок материала.
+// Вход: path — путь к ресурсу; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции publicationTitle.
 /** @param {string} path @param {AbortSignal} signal */
 export async function publicationTitle(path, signal) {
   const item = await read(path, signal);
@@ -154,6 +179,9 @@ export async function publicationTitle(path, signal) {
   return item.title;
 }
 
+// apply — применяет подтверждённые изменения.
+// Вход: action — выбранное действие; reason — обоснование действия; expiresAt — момент окончания ограничения.
+// Результат: Promise — без возвращаемого значения.
 /** @param {Action} action @param {string|null} reason @param {string|null} expiresAt */
 export async function apply(action, reason, expiresAt) {
   if (action.kind === 'hide' || action.kind === 'restore') {
@@ -176,6 +204,9 @@ export async function apply(action, reason, expiresAt) {
   }
 }
 
+// contextPage — определяет страницу для восстановления позиции.
+// Вход: row — строка выборки; page — номер страницы от единицы; signal — сигнал отмены загрузки.
+// Результат: Promise — объект с полями comments, next.
 /** @param {Comment} row @param {number} page @param {AbortSignal} signal */
 export async function contextPage(row, page, signal) {
   const root = row.rootId ?? row.id;

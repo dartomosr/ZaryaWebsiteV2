@@ -1,3 +1,4 @@
+// Модуль navigation.test.jsx — автоматические проверки.
 import { fireEvent, screen } from '@testing-library/react';
 import { expect, test, vi } from 'vitest';
 import { renderWithProviders } from '../../shared/tests/renderWithProviders.jsx';

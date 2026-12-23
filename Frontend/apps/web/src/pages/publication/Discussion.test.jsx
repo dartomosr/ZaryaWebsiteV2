@@ -1,3 +1,4 @@
+// Модуль Discussion.test.jsx — автоматические проверки.
 import { http, HttpResponse } from 'msw/http';
 import { server } from '../../../../../mocks/server.js';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';

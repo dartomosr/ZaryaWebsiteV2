@@ -1,14 +1,20 @@
+// Модуль SessionSnapshot.cs — операции раздела Authentication.
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 
 namespace ZaryaWebSite.WebApi.Authentication;
 
+// Запись SessionSnapshot — данные для обмена (SessionSnapshot).
+// Поля: State, User, Capabilities, ExpiresAt, NextStep.
 internal record SessionSnapshot(
     string State, UserProfile? User, Capabilities Capabilities, DateTime? ExpiresAt, string? NextStep)
 {
     private static readonly Capabilities NoAccess = new(false, false, false, false, false);
 
+    // FromPrincipal — извлекает профиль из утверждений текущей личности.
+    // Вход: principal — Principal; expiresAt — момент окончания ограничения.
+    // Результат: SessionSnapshot.
     internal static SessionSnapshot FromPrincipal(ClaimsPrincipal principal, DateTimeOffset? expiresAt)
     {
         var profile = ReadProfile(principal);
@@ -37,6 +43,9 @@ internal record SessionSnapshot(
         return new("active", profile, new(true, true, canUseCms, canModerate, canUseCms), expiresAt?.UtcDateTime, null);
     }
 
+    // ReadProfile — извлекает профиль из утверждений сеанса.
+    // Вход: principal — Principal.
+    // Результат: UserProfile? или null при отсутствии данных.
     internal static UserProfile? ReadProfile(ClaimsPrincipal principal)
     {
         var id = principal.FindFirstValue("sub");
@@ -65,9 +74,13 @@ internal record SessionSnapshot(
     }
 }
 
+// Запись UserProfile — данные для обмена (SessionSnapshot).
+// Поля: Id, Username, DisplayName, Email, EmailVerified, Role, TwoFactorEnabled, AvatarUrl, PendingEmail.
 internal record UserProfile(
     string Id, string Username, string DisplayName, string Email, bool EmailVerified, string Role,
     bool TwoFactorEnabled, string? AvatarUrl, string? PendingEmail = null);
 
+// Запись Capabilities — данные для обмена (SessionSnapshot).
+// Поля: CanComment, CanReact, CanUseCms, CanModerate, CanManageUsers.
 internal record Capabilities(
     bool CanComment, bool CanReact, bool CanUseCms, bool CanModerate, bool CanManageUsers);

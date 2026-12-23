@@ -1,3 +1,4 @@
+// Модуль account-handlers.js — операции раздела mocks.
 import { http, HttpResponse } from 'msw/http';
 import {
   accounts,
@@ -12,6 +13,9 @@ import {
 /** @typedef {import('./login-session.js').Account} Account */
 /** @typedef {Record<string,unknown>} Data */
 const headers = { 'Cache-Control': 'no-store' };
+// fail — формирует ответ с ошибкой.
+// Вход: status — состояние или код ответа; message — пояснение для получателя.
+// Результат: результат операции fail.
 /** @param {number} status @param {string} message */
 export function fail(status, message) {
   return HttpResponse.json(
@@ -19,14 +23,23 @@ export function fail(status, message) {
     { status, headers },
   );
 }
+// empty — проверяет отсутствие содержимого.
+// Вход: status — состояние или код ответа.
+// Результат: результат операции empty.
 /** @param {number} [status] */
 export function empty(status = 204) {
   return new HttpResponse(null, { status, headers });
 }
+// ok — формирует успешный ответ.
+// Вход: data — данные для обработки.
+// Результат: результат операции ok.
 /** @param {object} data */
 export function ok(data) {
   return HttpResponse.json(data, { headers });
 }
+// text — извлекает текстовое значение.
+// Вход: value — проверяемое значение; min — Min; max — верхняя граница.
+// Результат: результат операции text.
 /** @param {unknown} value @param {number} [min] @param {number} [max] @returns {value is string} */
 function text(value, min = 1, max = 128) {
   return (
@@ -35,10 +48,16 @@ function text(value, min = 1, max = 128) {
     value.length <= max
   );
 }
+// password — проверяет переданный пароль.
+// Вход: value — проверяемое значение.
+// Результат: результат операции password.
 /** @param {unknown} value @returns {value is string} */
 function password(value) {
   return text(value, 8) && /\p{L}/u.test(value) && /[0-9]/.test(value);
 }
+// createAccount — создаёт учётную запись.
+// Вход: username; displayName; email; password.
+// Результат: результат операции createAccount.
 /** @param {Data} body */
 function createAccount({ username, displayName, email, password: pass }) {
   if (
@@ -66,6 +85,9 @@ function createAccount({ username, displayName, email, password: pass }) {
 
 // Общий демонстрационный ключ только для MSW. Можно использовать и код из приложения.
 const secret = 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ';
+// validOtp — проверяет корректность Otp.
+// Вход: value — проверяемое значение.
+// Результат: Promise — результат операции validOtp.
 /** @param {unknown} value */
 export async function validOtp(value) {
   if (value === '123456') {
@@ -88,6 +110,9 @@ export async function validOtp(value) {
   return (digest.getUint32(offset) & 0x7fffffff) % 1000000 === Number(value);
 }
 
+// validProof — проверяет корректность подтверждение доступа.
+// Вход: account — текущий аккаунт; proof — подтверждение второго фактора.
+// Результат: Promise — результат операции validProof.
 /** @param {Account} account @param {unknown} proof */
 export async function validProof(account, proof) {
   if (
@@ -104,6 +129,9 @@ export async function validProof(account, proof) {
   }
   return proof.method === 'recovery_code' && account.codes.delete(proof.code);
 }
+// replaceCodes — заменяет Codes.
+// Вход: account — текущий аккаунт.
+// Результат: результат операции replaceCodes.
 /** @param {Account} account */
 function replaceCodes(account) {
   const recoveryCodes = Array.from({ length: 6 }, () =>
@@ -113,6 +141,9 @@ function replaceCodes(account) {
   return recoveryCodes;
 }
 
+// changeAvatar — изменяет аватар.
+// Вход: account — текущий аккаунт; data — данные для обработки.
+// Результат: Promise — результат операции changeAvatar.
 /** @param {Account} account @param {Data} data */
 async function changeAvatar(account, data) {
   let url = null;
@@ -149,14 +180,23 @@ async function changeAvatar(account, data) {
   return ok(account.profile);
 }
 
+// accountHandlers — настраивает ответы имитации сервера для профиля.
+// Вход: baseUrl — Base Url; deleteContributions — Delete Contributions.
+// Результат: результат операции accountHandlers.
 /**
  * @param {string} baseUrl
  * @param {(id:string,erase:boolean)=>void|Promise<boolean>} deleteContributions
  */
 export function accountHandlers(baseUrl, deleteContributions) {
   const usedTokens = new Set();
+  // url — формирует адрес ресурса.
+  // Вход: path — путь к ресурсу.
+  // Результат: результат операции url.
   /** @param {string} path */
   const url = (path) => new URL(path, baseUrl).href;
+  // route — определяет маршрут запроса.
+  // Вход: method — способ выполнения запроса; path — путь к ресурсу; handle — Handle.
+  // Результат: результат операции route.
   /** @param {'post'|'patch'|'put'|'delete'} method @param {string} path @param {(data:Data)=>Response|Promise<Response>} handle */
   function route(method, path, handle) {
     return http[method](url(path), async ({ request }) => {
@@ -177,6 +217,9 @@ export function accountHandlers(baseUrl, deleteContributions) {
       return handle(/** @type {Data} */ (data));
     });
   }
+  // allowed — проверяет допустимость операции.
+  // Вход: handle — Handle; states — States.
+  // Результат: результат операции allowed.
   /** @param {(account:Account,data:Data)=>Response|Promise<Response>} handle @param {string[]} [states] */
   function allowed(handle, states = ['active']) {
     /** @param {Data} data */
@@ -194,6 +237,9 @@ export function accountHandlers(baseUrl, deleteContributions) {
       return handle(account, data);
     };
   }
+  // byToken — находит операцию по токену.
+  // Вход: kind — разновидность объекта; handle — Handle.
+  // Результат: результат операции byToken.
   /** @param {string} kind @param {(account:Account,data:Data)=>Response} handle */
   function byToken(kind, handle) {
     /** @param {Data} data */
@@ -211,6 +257,9 @@ export function accountHandlers(baseUrl, deleteContributions) {
       return response;
     };
   }
+  // sensitive — обрабатывает действие с дополнительным подтверждением.
+  // Вход: handle — Handle.
+  // Результат: результат операции sensitive.
   /** @param {(account:Account,data:Data)=>Response|Promise<Response>} handle */
   function sensitive(handle) {
     return allowed(async (account, data) => {

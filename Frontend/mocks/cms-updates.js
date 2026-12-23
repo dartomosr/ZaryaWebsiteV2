@@ -1,3 +1,4 @@
+// Модуль cms-updates.js — операции раздела mocks.
 import { stateHandlers } from './cms-state.js';
 import { http, HttpResponse } from 'msw/http';
 import { fail } from './account-handlers.js';
@@ -10,6 +11,9 @@ import { images, catalogQuery, publicationDate } from './cms-content.js';
 import { deliverPublications } from './publication-sync.js';
 import { publicUpdate, updateSamples, publishedUpdate } from './updates.js';
 
+// valid — проверяет допустимость переданных данных.
+// Вход: draft — редактируемая версия.
+// Результат: результат операции valid.
 /** @typedef {{version?:string,title?:string,summary?:string,releaseDate?:string|null,coverMediaId?:string|null,sections?:Record<string,string>}} Draft */
 /** @typedef {{id:string,draft:Draft,images:string[],editVersion:number}} Saved */
 /** @typedef {import('./cms-store.js').State} State */
@@ -54,6 +58,9 @@ function valid(draft) {
   });
 }
 
+// cmsUpdateHandlers — имитирует редактирование выпусков.
+// Вход: baseUrl — Base Url; access — доступные действия; denied — Denied; media — медиатеку.
+// Результат: результат операции cmsUpdateHandlers.
 /** @param {string} baseUrl @param {ReturnType<typeof import('./cms-store.js').createCmsStore>} access @param {(request:Request)=>Response|undefined} denied @param {Set<string>} media */
 export function cmsUpdateHandlers(baseUrl, access, denied, media) {
   const root = new URL('cms/updates', baseUrl).href;
@@ -63,6 +70,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       .map(publishedUpdate)
       .map((item) => [item.id, item]),
   );
+  // record — проверяет структуру полученного объекта.
+  // Вход: state — текущее состояние; id — ключ искомого объекта.
+  // Результат: объект с полями id, status, draft, published, scheduledAt, editVersion, commentsEnabled.
   /** @param {State} state @param {string} id */
   function record(state, id) {
     const material = state.materials['update:' + id];
@@ -109,6 +119,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
         material?.commentsEnabled ?? source?.commentsEnabled ?? true,
     };
   }
+  // detail — формирует подробное описание элемента.
+  // Вход: item — текущая запись; status — состояние или код ответа.
+  // Результат: результат операции detail.
   /** @param {ReturnType<typeof record>} item @param {number} [status] */
   function detail(item, status = 200) {
     if (!item) {
@@ -122,6 +135,9 @@ export function cmsUpdateHandlers(baseUrl, access, denied, media) {
       },
     });
   }
+  // save — сохраняет внесённые изменения.
+  // Вход: request — данные обрабатываемого запроса; id — ключ искомого объекта; publish — Publish.
+  // Результат: Promise — результат операции save.
   /** @param {Request} request @param {string} [id] */
   async function save(request, id, publish = false) {
     const error = denied(request);

@@ -1,3 +1,4 @@
+// Модуль media.js — операции раздела api.
 import { AuthError } from '@zarya/auth';
 import { apiBaseUrl, auth } from '../../api.js';
 
@@ -27,6 +28,9 @@ export const scopes = {
   archive: 'Архив',
 };
 
+// path — составляет путь к записи.
+// Вход: id — ключ искомого объекта.
+// Результат: результат операции path.
 /** @param {string} id */
 function path(id) {
   if (!id || id.length > 128 || id === '.' || id === '..') {
@@ -35,6 +39,9 @@ function path(id) {
   return root + '/' + encodeURIComponent(id);
 }
 
+// read — читает значение из источника.
+// Вход: endpoint — Endpoint; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции read.
 /** @param {string} endpoint @param {AbortSignal} signal */
 async function read(endpoint, signal) {
   const response = await fetch(new URL(endpoint, apiBaseUrl()), {
@@ -52,6 +59,9 @@ async function read(endpoint, signal) {
   return response;
 }
 
+// asset — формирует запись медиатеки.
+// Вход: value — проверяемое значение.
+// Результат: результат операции asset.
 /** @param {unknown} value @returns {MediaAsset} */
 function asset(value) {
   const item = /** @type {MediaAsset} */ (value);
@@ -110,6 +120,9 @@ function asset(value) {
   return item;
 }
 
+// listMedia — выбирает список медиатеку.
+// Вход: page — номер страницы от единицы; signal — сигнал отмены загрузки.
+// Результат: Promise — объект с полями items.
 /** @param {number} page @param {AbortSignal} signal */
 export async function listMedia(page, signal) {
   const response = await read(root + '?page=' + page + '&pageSize=12', signal);
@@ -139,6 +152,9 @@ export async function listMedia(page, signal) {
   return { ...data, items };
 }
 
+// listReferences — выбирает список References.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции listReferences.
 /** @param {string} id @param {AbortSignal} signal */
 export async function listReferences(id, signal) {
   const response = await read(path(id) + '/references', signal);
@@ -174,6 +190,9 @@ export async function listReferences(id, signal) {
   return items;
 }
 
+// getPreview — получает предпросмотр.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции getPreview.
 /** @param {string} id @param {AbortSignal} signal */
 export async function getPreview(id, signal) {
   const response = await read(path(id) + '/content', signal);
@@ -188,6 +207,9 @@ export async function getPreview(id, signal) {
   return data;
 }
 
+// fileError — формирует объяснение ошибки загрузки файла.
+// Вход: file — выбранный файл.
+// Результат: результат операции fileError.
 /** @param {File} file */
 export function fileError(file) {
   if (!Object.hasOwn(formats, file.type)) {
@@ -203,6 +225,9 @@ export function fileError(file) {
   return '';
 }
 
+// uploadMedia — загружает на сервер медиатеку.
+// Вход: file — выбранный файл.
+// Результат: Promise — результат операции uploadMedia.
 /** @param {File} file */
 export async function uploadMedia(file) {
   const error = fileError(file);
@@ -214,6 +239,9 @@ export async function uploadMedia(file) {
   return asset(await auth.send(root, 201, body));
 }
 
+// removeMedia — удаляет медиатеку.
+// Вход: id — ключ искомого объекта.
+// Результат: результат операции removeMedia.
 /** @param {string} id */
 export function removeMedia(id) {
   return auth.send(path(id), 204, undefined, 'DELETE');

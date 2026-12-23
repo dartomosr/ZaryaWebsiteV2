@@ -1,5 +1,7 @@
+// Модуль News.cs — новости.
 namespace ZaryaWebSite.Domain;
 
+// Класс News — новости.
 public class News
 {
     public required string Id { get; set; }

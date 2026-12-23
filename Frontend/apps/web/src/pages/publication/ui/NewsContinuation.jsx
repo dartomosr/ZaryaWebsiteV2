@@ -1,6 +1,10 @@
+// Модуль NewsContinuation.jsx — операции раздела ui.
 import { useEffect } from 'react';
 import { NewsCard, useNewsFeed } from '../../../entities/news/index.js';
 
+// NewsContinuation — отображает переход к другим новостям.
+// Вход: id — ключ записи.
+// Результат: разметка React для NewsContinuation.
 /** @param {{ id: string }} props */
 export function NewsContinuation({ id }) {
   const { items, loading, error, hasMore, loadMore } = useNewsFeed({

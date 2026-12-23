@@ -1,3 +1,4 @@
+// Модуль project.js — операции раздела config.
 import flag from '../assets/brand/zarya-hero-flag.png';
 
 export const gameTitle = 'ЗАРЯ: Марш Революции';

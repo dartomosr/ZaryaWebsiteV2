@@ -1,3 +1,4 @@
+// Модуль UpdatesTimeline.jsx — операции раздела timeline.
 import { useMemo, useState } from 'react';
 import { useTimelineReading } from './useTimelineReading.js';
 import { useTimelinePreview } from './useTimelinePreview.js';
@@ -10,6 +11,9 @@ import { buildVersionScale } from '../../model/version-info.js';
 
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 
+// UpdatesTimeline — отображает хронологию выпусков.
+// Вход: items — коллекция для отображения; detailed; restoreId; onOpenUpdate.
+// Результат: разметка React для UpdatesTimeline.
 /** @param {{ items: UpdateListItem[], detailed: boolean, restoreId?: string, onOpenUpdate?: (id:string)=>void }} props */
 export function UpdatesTimeline({ items, detailed, restoreId, onOpenUpdate }) {
   const [browsing, setBrowsing] = useState(false);

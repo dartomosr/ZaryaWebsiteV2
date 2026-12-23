@@ -1,6 +1,10 @@
+// Модуль UserDialog.jsx — операции раздела ui.
 import { useState, useRef, useLayoutEffect } from 'react';
 import { roleNames, AuthError, ProfileAccessError } from '@zarya/auth';
 import { changeRole, recover, transfer } from '../api/directory.js';
+// UserDialog — отображает диалог управления профилем.
+// Вход: user — данные пользователя; access — разрешённые действия; roles; action — команда; cancel — отмена действия; notify; onRole.
+// Результат: разметка React для UserDialog.
 /** @typedef {import('../api/directory.js').Entry} Entry */
 /** @param {{user:Entry,access:import('@zarya/ui').StaffContext,roles:string[],action:string,cancel:()=>void,notify:(message:string)=>void,onRole:(user:Entry)=>void}} props */
 export function UserDialog({
@@ -31,6 +35,9 @@ export function UserDialog({
     };
   }, []);
 
+  // submit — проверяет поля и отправляет форму.
+  // Вход: event — событие интерфейса.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();

@@ -1,9 +1,13 @@
+// Модуль HomeUpdates.jsx — операции раздела ui.
 import {
   UpdateCard,
   useLatestUpdates,
 } from '../../../entities/update/index.js';
 import { StarAction } from '../../../shared/ui/star-action/index.js';
 
+// HomeUpdates — отображает последние обновления.
+// Вход: нет параметров.
+// Результат: разметка React для HomeUpdates.
 export default function HomeUpdates() {
   const query = useLatestUpdates();
   const items = query.data ?? [];

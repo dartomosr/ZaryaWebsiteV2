@@ -1,9 +1,13 @@
+// Модуль useUpdatesArchive.js — операции раздела model.
 import { useEffect } from 'react';
 import {
   useUpdatesFeed,
   useUpdateTopics,
 } from '../../../entities/update/index.js';
 import { filterUpdates } from './filter-updates.js';
+// useUpdatesArchive — управляет состоянием обновления архив.
+// Вход: search; scale; topic.
+// Результат: объект с полями busy, error, loadMore, topics, visible.
 /** @param {{search:string,scale:string,topic:string}} filters */
 export function useUpdatesArchive({ search, scale, topic }) {
   const { items, loading, error, hasMore, loadMore } = useUpdatesFeed();
