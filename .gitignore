@@ -49,3 +49,6 @@ AGENTS.md
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Portable distribution archive
+/Zarya-Windows-x64.zip
