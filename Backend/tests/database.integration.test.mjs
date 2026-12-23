@@ -7,6 +7,7 @@ import {
   copyFile,
   mkdir,
   mkdtemp,
+  readdir,
   readFile,
   rm,
   writeFile,
@@ -145,13 +146,18 @@ after(async () => {
   }
 });
 
-test("DB-01 схема и повторный импорт сохраняют записи, версии и связи", () => {
+// Название: DB-01 схема и повторный импорт сохраняют записи, версии и связи.
+// Что делает: выполняет проверку на изолированном SQL Server.
+// Вход: Чистый SQL Server, схема и исходные файлы Storage; повторный импорт.
+// Результат: В изолированной базе применяются схема и импорт. Повторная загрузка сохраняет идентификаторы, версии и связи.
+test("DB-01 схема и повторный импорт сохраняют записи, версии и связи", async () => {
+  const imageCount = (await readdir(join(root, "Storage/Images"))).length;
   const snapshot = `
     IF (SELECT compatibility_level FROM sys.databases WHERE name = DB_NAME()) <> 160
        OR (SELECT snapshot_isolation_state FROM sys.databases WHERE name = DB_NAME()) <> 1
        OR (SELECT COUNT(*) FROM content.v_PublicNews) <> 44
        OR (SELECT COUNT(*) FROM content.v_PublicUpdate) <> 3
-       OR (SELECT COUNT(*) FROM media.Asset) <> 44
+       OR (SELECT COUNT(*) FROM media.Asset) <> ${imageCount}
        OR (SELECT COUNT(*) FROM content.Revision) <> 47
        OR (SELECT COUNT(*) FROM ops.LegacyPublicationImport) <> 47
        OR NOT EXISTS (SELECT 1 FROM site.Resource AS resource
@@ -175,6 +181,10 @@ test("DB-01 схема и повторный импорт сохраняют з�
   assert.equal(query(snapshot), first);
 });
 
+// Название: DB-02 конфликт источника отменяет даже вставку нового файла.
+// Что делает: выполняет проверку на изолированном SQL Server.
+// Вход: Изменённый заголовок и добавленный файл rollback.png при повторном импорте.
+// Результат: При конфликте импорта возникает ошибка, прежние заголовки остаются неизменными, новый файл не сохраняется частично.
 test("DB-02 конфликт источника отменяет даже вставку нового файла", async () => {
   const path = join(fixture, "Storage/news.json");
   const data = JSON.parse(
@@ -198,6 +208,10 @@ test("DB-02 конфликт источника отменяет даже вст
   );
 });
 
+// Название: DB-03 отсутствующая ссылка, дубликат ID и подмена файла отклоняются.
+// Что делает: выполняет проверку на изолированном SQL Server.
+// Вход: Дубликат ID, ссылка на отсутствующий файл, изменённый файл и неверная сигнатура.
+// Результат: Дубликат идентификатора, отсутствующая обложка, изменённый файл и неверная сигнатура изображения отклоняются.
 test("DB-03 отсутствующая ссылка, дубликат ID и подмена файла отклоняются", async () => {
   const path = join(fixture, "Storage/news.json");
   const original = await readFile(join(root, "Storage/news.json"), "utf8");
@@ -217,6 +231,10 @@ test("DB-03 отсутствующая ссылка, дубликат ID и по
   runTool("reimport", fixture, /mismatched image format/);
 });
 
+// Название: DB-04 видимость новости и обложки зависит от даты, статуса и готовности файла.
+// Что делает: выполняет проверку на изолированном SQL Server.
+// Вход: Пробная новость с будущей и прошедшей датой, изменениями статуса и состояния файла.
+// Результат: Будущая или снятая публикация и неподготовленный файл скрыты. Опубликованные данные и готовая обложка доступны.
 test("DB-04 видимость новости и обложки зависит от даты, статуса и готовности файла", () => {
   query(`
     SET XACT_ABORT ON;
@@ -248,9 +266,27 @@ test("DB-04 видимость новости и обложки зависит �
     IF EXISTS (SELECT 1 FROM content.v_PublicNews WHERE PublicId = 'probe')
        OR EXISTS (SELECT 1 FROM media.v_PublicImage WHERE PublicId = 'private')
       THROW 51205, 'Withdrawn content visible', 1;
+    INSERT [account].IdentityProvider (Issuer) VALUES ('https://avatar-test.invalid');
+    DECLARE @provider bigint = SCOPE_IDENTITY();
+    INSERT [account].UserAccount (PublicId, ProviderId, Subject) VALUES ('avatar-test', @provider, 'avatar-test');
+    DECLARE @user bigint = SCOPE_IDENTITY();
+    INSERT [account].UserProfile (UserId, AvatarMediaId) VALUES (@user, @asset);
+    IF NOT EXISTS (SELECT 1 FROM media.v_PublicImage WHERE PublicId = 'private')
+      THROW 51208, 'Active profile avatar is not visible', 1;
+    UPDATE media.Asset SET State = 'staged' WHERE AssetId = @asset;
+    IF EXISTS (SELECT 1 FROM media.v_PublicImage WHERE PublicId = 'private')
+      THROW 51209, 'Unready avatar is visible', 1;
+    UPDATE media.Asset SET State = 'ready' WHERE AssetId = @asset;
+    UPDATE [account].UserAccount SET Status = 'deleted', DeletedAtUtc = SYSUTCDATETIME() WHERE UserId = @user;
+    IF EXISTS (SELECT 1 FROM media.v_PublicImage WHERE PublicId = 'private')
+      THROW 51210, 'Deleted profile avatar is visible', 1;
     ROLLBACK TRANSACTION;`);
 });
 
+// Название: DB-05 роли приложения и отчётности разделяют права.
+// Что делает: выполняет проверку на изолированном SQL Server.
+// Вход: Тестовые пользователи с ролями zarya_runtime и zarya_report_reader.
+// Результат: Роль приложения может выполнять предусмотренные изменения, роль отчётности не получает лишнего доступа к таблицам.
 test("DB-05 роли приложения и отчётности разделяют права", () => {
   query(`
     BEGIN TRANSACTION;

@@ -126,6 +126,10 @@ describe(
       );
     });
 
+    // Название: Выдача списка и пагинация SQL API сопоставляются с файловым API, включая стандартную обложку..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: Одинаковые страницы ленты, прочитанные через JSON и SQL API.
+    // Результат: Выдача списка и пагинация SQL API сопоставляются с файловым API, включая стандартную обложку.
     test("SQ-01 news list matches JSON order and pagination with the configured fallback cover", async () => {
       for (const query of [
         "",
@@ -146,6 +150,10 @@ describe(
       }
     });
 
+    // Название: Для каждой новости сравниваются публичный идентификатор, содержимое, метаданные и обложка..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: Идентификаторы всех доступных новостей и ответы двух API.
+    // Результат: Для каждой новости сравниваются публичный идентификатор, содержимое, метаданные и обложка.
     test("SQ-02 all news details retain public ID, content, metadata and original cover semantics", async () => {
       const news = await json(legacy, "/api/news?pageSize=50");
       assert.equal(news.length, 44);
@@ -156,6 +164,10 @@ describe(
       }
     });
 
+    // Название: Выдача обновлений из SQL и JSON совпадает по страницам, датам, разделам и метаданным..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: Страницы и отдельные обновления, полученные через JSON и SQL API.
+    // Результат: Выдача обновлений из SQL и JSON совпадает по страницам, датам, разделам и метаданным.
     test("SQ-03 updates retain pagination, release dates, sections and metadata", async () => {
       for (const query of [
         "",
@@ -189,6 +201,10 @@ describe(
       }
     });
 
+    // Название: У 42 опубликованных изображений совпадают MIME-тип и байты. Два несвязанных файла SQL API скрывает с кодом 404..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: 44 файла Storage, включая 42 публичных и два не связанных с публикациями.
+    // Результат: У 42 опубликованных изображений совпадают MIME-тип и байты. Два несвязанных файла SQL API скрывает с кодом 404.
     test("SQ-04 42 published images match and two unlinked assets stay private", async () => {
       const images = await readdir(new URL("Images/", storage));
       assert.equal(images.length, 44);
@@ -219,7 +235,15 @@ describe(
       assert.equal(unlinked.size, 0);
     });
 
+    // Название: Некорректные параметры и отсутствующие ресурсы возвращают ожидаемые ошибки HTTP в обоих режимах..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: Ошибочные параметры страниц и несуществующие идентификаторы ресурсов.
+    // Результат: Некорректные параметры и отсутствующие ресурсы возвращают ожидаемые ошибки HTTP в обоих режимах.
     test("SQ-05 invalid parameters and missing resources retain the error contract", async () => {
+      // Справочник реакций должен загружаться из SQL в порядке сортировки и содержать данные значков.
+      const catalog = await json(sql, "/api/reactions/types");
+      assert.deepEqual(catalog.items.map((item) => item.id), ["like", "dislike"]);
+      assert.ok(catalog.items.every((item) => item.label && item.iconKey));
       for (const path of ["/api/news?page=0", "/api/updates?pageSize=51"]) {
         assert.deepEqual(
           await json(sql, path, 400),
@@ -244,6 +268,10 @@ describe(
       await json(sql, "/api/updates/MOCK-UPDATE-1", 404);
     });
 
+    // Название: Публичный набор текстов содержит gameOverview и ETag. Повторный запрос с этим ETag возвращает 304..
+    // Что делает: сравнивает или проверяет HTTP-ответы SQL API.
+    // Вход: GET текста Мировой Машины и повторный GET с If-None-Match.
+    // Результат: Публичный набор текстов содержит gameOverview и ETag. Повторный запрос с этим ETag возвращает 304.
     test("SQ-06 World Machine text bundle returns its public generation and supports conditional GET", async () => {
       const response = await request(sql, "/api/world-machine/texts");
       assert.equal(response.status, 200);
