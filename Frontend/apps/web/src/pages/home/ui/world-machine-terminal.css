@@ -186,38 +186,66 @@ html:has(.world-machine-dialog[open]) {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: clamp(1.25rem, 5vw, 4rem);
+  padding: 0;
   border: 0;
-  color: var(--zarya-paper);
-  background: radial-gradient(ellipse at top, #302418, var(--zarya-ink) 65%);
+  overflow: hidden;
+  color: #f6eeff;
+  background: #0c171c;
 }
-
-.world-machine-dialog__inner {
-  width: min(100%, 64rem);
-  margin-inline: auto;
+.world-machine-dialog::backdrop {
+  background: #09141999;
 }
-
-.world-machine-dialog__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--zarya-line);
+.world-machine-dialog button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  border: none;
+  padding: 0;
 }
-
-.world-machine-dialog__header h2 {
-  color: var(--zarya-amber);
-  font: 900 clamp(1.25rem, 3.5vw, 2.5rem) / 1.1 var(--zarya-font-display);
-  text-transform: uppercase;
+.world-machine-dialog .wm-close {
+  position: absolute;
+  z-index: 15;
+  right: clamp(10px, 2.4vw, 48px);
+  top: 12px;
+  width: 42px;
+  height: 42px;
+  font: 300 31px/1 Arial;
+  color: #ffcf8a;
+  border: 1px solid #e8bf7947;
 }
-
-.world-machine-dialog__content {
-  padding-block: clamp(2rem, 7vw, 5rem);
+.world-machine-dialog button:hover,
+.world-machine-dialog button:focus-visible {
+  color: white;
+  background-color: #ffd6951c;
 }
-
-.world-machine-dialog__content p {
-  margin-top: 0.75rem;
-  color: var(--zarya-muted);
+.world-machine-dialog button:focus-visible {
+  outline: 2px solid #ffcc80;
+  outline-offset: -2px;
+}
+.wm-boot {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 24px;
+  color: #ffcc80;
+  font: 16px/1.6 monospace;
+  letter-spacing: 0.1em;
+  background: radial-gradient(ellipse, #243135, transparent 65%);
+}
+.wm-boot:before {
+  content: '';
+  margin: auto;
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(#ffca77, #ffca77) center / 18px 18px no-repeat;
+  border: 1px solid;
+  box-shadow:
+    0 0 24px #ffcd7a59,
+    inset 0 0 18px #ffcd7a59;
+}
+.wm-boot button {
+  outline: 1px solid;
 }
