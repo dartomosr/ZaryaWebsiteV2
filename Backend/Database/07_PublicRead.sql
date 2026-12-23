@@ -66,6 +66,11 @@ WHERE asset.[State] = 'ready'
   AND (
     EXISTS (SELECT 1 FROM media.PublicSettings AS settings WHERE settings.DefaultNewsCoverId = asset.AssetId)
     OR EXISTS (
+        SELECT 1 FROM [account].UserProfile AS profile
+        JOIN [account].UserAccount AS account ON account.UserId = profile.UserId
+        WHERE profile.AvatarMediaId = asset.AssetId AND account.[Status] <> 'deleted'
+    )
+    OR EXISTS (
         SELECT 1 FROM content.v_PublicMaterial AS material
         WHERE material.CoverImageId = asset.PublicId
     )

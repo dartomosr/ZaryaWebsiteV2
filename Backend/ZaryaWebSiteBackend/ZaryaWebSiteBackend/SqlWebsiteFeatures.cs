@@ -1023,10 +1023,13 @@ public sealed class SqlWebsiteFeatures(PublicationDbContext database)
     // GetReactionTypesAsync — получает доступные виды реакций.
     // Вход: cancellationToken — отмена запроса вызывающей стороной.
     // Результат: FeatureReactionType[].
-    public async Task<FeatureReactionType[]> GetReactionTypesAsync(CancellationToken cancellationToken) =>
-        await database.Database.SqlQuery<ReactionTypeRow>($"""
+    public async Task<FeatureReactionType[]> GetReactionTypesAsync(CancellationToken cancellationToken)
+    {
+        var rows = await database.Database.SqlQuery<ReactionTypeRow>($"""
             SELECT Code AS Id, Label, IconKey FROM social.ReactionType WHERE IsActive = 1 ORDER BY SortOrder
-            """).Select(row => new FeatureReactionType(row.Id, row.Label, row.IconKey)).ToArrayAsync(cancellationToken);
+            """).ToArrayAsync(cancellationToken);
+        return rows.Select(row => new FeatureReactionType(row.Id, row.Label, row.IconKey)).ToArray();
+    }
 
     // CreateCommentAsync — создаёт комментарий.
     // Вход: materialKind — материал Kind; materialPublicId — ключ для поиска materialPublic; userId — ключ пользователя; text — обрабатываемый текст; rootPublicId — ключ для поиска rootPublic; replyPublicId — ключ для поиска replyPublic; cancellationToken — отмена запроса вызывающей стороной.

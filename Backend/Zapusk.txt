@@ -1,0 +1,2 @@
+cd C:\Projects\ZaryaWebsiteV2
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Backend\tests\Run-Practice.ps1

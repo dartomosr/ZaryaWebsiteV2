@@ -51,6 +51,10 @@ after(async () => {
   if (folder) await rm(folder, { recursive: true, force: true });
 });
 
+// Название: Маршруты SQL зарегистрированы и не предоставляют защищённые операции гостю..
+// Что делает: отправляет запросы к тестовому API и проверяет ответы.
+// Вход: Запросы и тестовые данные, заданные в теле теста.
+// Результат: Маршруты SQL зарегистрированы и не предоставляют защищённые операции гостю.
 test("new SQL-backed API routes are registered and protected", async () => {
   const openapi = await (await fetch(origin + "/openapi/v1.json")).json();
   const required = [
@@ -163,6 +167,10 @@ test("new SQL-backed API routes are registered and protected", async () => {
   assert.equal(response.status, 401);
 });
 
+// Название: Социальные операции без SQL-хранилища не завершаются ложным успехом..
+// Что делает: отправляет запросы к тестовому API и проверяет ответы.
+// Вход: Запросы и тестовые данные, заданные в теле теста.
+// Результат: Социальные операции без SQL-хранилища не завершаются ложным успехом.
 test("SQL-backed social operations fail closed in file-only mode", async () => {
   const response = await fetch(origin + "/api/reactions/types");
   const body = await response.text();
@@ -170,6 +178,10 @@ test("SQL-backed social operations fail closed in file-only mode", async () => {
   assert.deepEqual(JSON.parse(body), { code: "sql_storage_required" });
 });
 
+// Название: Чтение данных Мировой Машины без SQL сообщает о недоступности, а операции CMS требуют активного редактора..
+// Что делает: отправляет запросы к тестовому API и проверяет ответы.
+// Вход: Запросы и тестовые данные, заданные в теле теста.
+// Результат: Чтение данных Мировой Машины без SQL сообщает о недоступности, а операции CMS требуют активного редактора.
 test("World Machine public reads fail closed and CMS routes require an active editor", async () => {
   const publicResponse = await fetch(origin + "/api/world-machine/texts");
   assert.equal(publicResponse.status, 503);
