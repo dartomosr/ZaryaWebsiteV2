@@ -1,3 +1,4 @@
+// Модуль Program.cs — настройка зависимостей и запуск приложения.
 using ZaryaWebSite.Application.Interfaces;
 using ZaryaWebSite.Application.News.Get;
 using ZaryaWebSite.WebApi.Authentication;
@@ -8,8 +9,12 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace ZaryaWebSite.WebApi;
 
+// Класс Program — настройка зависимостей и запуск приложения.
 public class Program
 {
+    // Main — подготавливает службы и запускает процесс.
+    // Вход: args — Args.
+    // Результат: значение не возвращается.
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);

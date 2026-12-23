@@ -1,3 +1,4 @@
+// Модуль AccessForms.jsx — операции раздела ui.
 import { useState } from 'react';
 import {
   AccountForm,
@@ -7,6 +8,9 @@ import {
   newPassword,
 } from '../../../entities/session/index.js';
 
+// Registration — отображает форму создания аккаунта.
+// Вход: back — возврат к предыдущему экрану; registered — обработка регистрации.
+// Результат: разметка React для Registration.
 /** @param {{back:()=>void,registered:(login:string)=>void}} props */
 export function Registration({ back, registered }) {
   return (
@@ -16,8 +20,20 @@ export function Registration({ back, registered }) {
       onSave={async (data) => {
         const username = field(data, 'username').trim();
         const displayName = field(data, 'displayName').trim();
-        if (displayName.length < 3) {
-          throw new Error('В имени должно быть не менее трёх символов.');
+        if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+          throw new Error(
+            'Логин должен содержать от 3 до 30 латинских букв, цифр или знаков подчёркивания.',
+          );
+        }
+        if (field(data, 'email').trim().length > 320) {
+          throw new Error(
+            'Адрес электронной почты не должен превышать 320 символов.',
+          );
+        }
+        if (displayName.length < 3 || displayName.length > 30) {
+          throw new Error(
+            'Укажите имя длиной от 3 до 30 символов без пробелов по краям.',
+          );
         }
         await accountApi.register({
           username,
@@ -66,6 +82,9 @@ export function Registration({ back, registered }) {
   );
 }
 
+// Recovery — отображает форму восстановления доступа.
+// Вход: back — возврат к предыдущему экрану; done — уведомление об успехе; hint.
+// Результат: разметка React для Recovery.
 /** @param {{back:()=>void,done:(message:string)=>void,hint?:string}} props */
 export function Recovery({ back, done, hint }) {
   const [password, setPassword] = useState(true);
@@ -132,6 +151,9 @@ export function Recovery({ back, done, hint }) {
   );
 }
 
+// Verification — отображает подтверждение почты.
+// Вход: back — возврат к предыдущему экрану; verified; resend; hint.
+// Результат: разметка React для Verification.
 /** @param {{back:()=>void,verified:()=>void,resend:boolean,hint?:string}} props */
 export function Verification({ back, verified, resend, hint }) {
   const [sent, setSent] = useState(false);

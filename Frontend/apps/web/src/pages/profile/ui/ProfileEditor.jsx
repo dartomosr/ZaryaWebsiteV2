@@ -1,3 +1,4 @@
+// Модуль ProfileEditor.jsx — операции раздела ui.
 import { useEffect, useState } from 'react';
 import {
   AccountForm,
@@ -6,6 +7,9 @@ import {
 } from '../../../entities/session/index.js';
 import { Avatar } from '../../../shared/ui/avatar/Avatar.jsx';
 
+// ProfileEditor — отображает изменение имени и аватара.
+// Вход: account — данные профиля; done — уведомление об успехе; cancel — отмена действия.
+// Результат: разметка React для ProfileEditor.
 /** @param {{account:import('../../../entities/session/index.js').UserProfile,done:(message:string)=>void,cancel:()=>void}} props */
 export function ProfileEditor({ account, done, cancel }) {
   const [file, setFile] = useState(/** @type {File|null} */ (null));
@@ -23,6 +27,9 @@ export function ProfileEditor({ account, done, cancel }) {
   if (file || error) {
     resetLabel = 'Сбросить выбор';
   }
+  // selectFile — проверяет выбранный файл перед предпросмотром.
+  // Вход: input — входные данные.
+  // Результат: без возвращаемого значения.
   /** @param {HTMLInputElement} input */
   function selectFile(input) {
     const next = input.files?.[0];
@@ -52,7 +59,7 @@ export function ProfileEditor({ account, done, cancel }) {
           throw new Error('Исправьте выбор аватара.');
         }
         const name = field(data, 'displayName').trim();
-        if (name.length < 3) {
+        if (name.length < 3 || name.length > 30) {
           throw new Error('Введите имя от 3 до 30 символов.');
         }
         if (name !== account.displayName) {

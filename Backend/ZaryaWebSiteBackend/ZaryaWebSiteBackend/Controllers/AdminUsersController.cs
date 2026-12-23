@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Модуль AdminUsersController.cs — управление ролями и пользователями.
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +7,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс AdminUsersController — управление ролями и пользователями.
+// Зависимости: antiforgery — проверка защитного токена; keycloak — управление внешними аккаунтами; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
 public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdminClient keycloak,
@@ -15,6 +18,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
     private readonly AccountOperationStore? operations = services.GetService<AccountOperationStore>();
     private readonly AccountSecondFactorStore? factors = services.GetService<AccountSecondFactorStore>();
 
+    // List — загружает список с заданными ограничениями (GET api/admin/users).
+    // Вход: page — номер страницы от единицы; pageSize — максимум записей на странице; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/admin/users")]
     public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
@@ -32,6 +38,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Get — получает запрошенную запись (GET api/admin/users/{userId}).
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/admin/users/{userId}")]
     public async Task<IActionResult> Get(string userId, CancellationToken cancellationToken)
     {
@@ -41,6 +50,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ChangeRole — меняет роль выбранного пользователя (PUT api/admin/users/{userId}/role).
+    // Вход: userId — ключ пользователя; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPut("api/admin/users/{userId}/role")]
     public async Task<IActionResult> ChangeRole(string userId, [FromBody] RoleRequest request, CancellationToken cancellationToken)
     {
@@ -70,6 +82,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // StartPasswordRecovery — запускает восстановление пароля (POST api/admin/users/{userId}/password-recovery).
+    // Вход: userId — ключ пользователя; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/admin/users/{userId}/password-recovery")]
     public async Task<IActionResult> StartPasswordRecovery(string userId, [FromBody] PasswordRecoveryRequest request, CancellationToken cancellationToken)
     {
@@ -96,6 +111,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // StartTwoFactorRecovery — начинает восстановление второго фактора.
+    // Вход: userId — ключ пользователя; request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/admin/users/{userId}/2fa-recovery")]
     public async Task<IActionResult> StartTwoFactorRecovery(string userId, [FromBody] TwoFactorRecoveryRequest request, CancellationToken cancellationToken)
     {
@@ -132,6 +150,9 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ToRecord — формирует представление запись для клиента.
+    // Вход: user — данные пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: object.
     private async Task<object> ToRecord(KeycloakAdminClient.KeycloakDirectoryUser user, CancellationToken cancellationToken)
     {
         var roleNames = await keycloak.GetRealmRoleNamesAsync(user.Id, cancellationToken);
@@ -161,13 +182,33 @@ public sealed class AdminUsersController(IAntiforgery antiforgery, KeycloakAdmin
         };
     }
 
+    // CanAdmin — проверяет полномочия администратора.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanAdmin() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // Role — определяет уровень доступа пользователя.
+    // Вход: roles — набор полномочий.
+    // Результат: string.
     private static string Role(IEnumerable<string> roles) => new[] { "owner", "admin", "moderator" }.FirstOrDefault(role => roles.Contains(role, StringComparer.Ordinal)) ?? "user";
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync() => (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) && await antiforgery.IsRequestValidAsync(HttpContext);
+    // Запись RoleRequest — поля запроса (AdminUsers).
+    // Поля: Role.
     public sealed record RoleRequest([param: Required, RegularExpression("^(user|moderator|admin)$")] string Role);
+    // Запись PasswordRecoveryRequest — поля запроса (AdminUsers).
+    // Поля: UserEmailOwnershipVerified.
     public sealed record PasswordRecoveryRequest(bool? UserEmailOwnershipVerified);
+    // Запись TwoFactorRecoveryRequest — поля запроса (AdminUsers).
+    // Поля: UserEmailOwnershipVerified, Proof.
     public sealed record TwoFactorRecoveryRequest(bool? UserEmailOwnershipVerified, RecoveryProof? Proof);
+    // Запись RecoveryProof — данные для обмена (AdminUsers).
+    // Поля: Method, Code.
     public sealed record RecoveryProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
         [param: Required, StringLength(128, MinimumLength = 1)] string Code);
 }

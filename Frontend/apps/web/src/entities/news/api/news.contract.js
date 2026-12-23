@@ -1,3 +1,4 @@
+// Модуль news.contract.js — операции раздела api.
 // DTO соответствует NewsResponse из OpenAPI.
 /**
  * @typedef {Object} NewsSummaryDto

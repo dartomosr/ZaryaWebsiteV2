@@ -1,10 +1,17 @@
+// Модуль cms-content.js — операции раздела mocks.
 import { fromMarkdown } from 'mdast-util-from-markdown';
+// images — изображения.
+// Вход: draft — редактируемая версия; baseUrl — Base Url; strict — Strict.
+// Результат: результат операции images.
 /** @param { {bodyMarkdown?:string,coverMediaId?:string|null} } draft @param {string} baseUrl */
 export function images(draft, baseUrl, strict = false) {
   const ids = new Set(draft.coverMediaId ? [draft.coverMediaId] : []);
   const definitions = new Map();
   /** @type {(import('mdast').Image|import('mdast').ImageReference)[]} */
   const refs = [];
+  // visit — обходит узлы синтаксического дерева.
+  // Вход: node — текущий узел.
+  // Результат: без возвращаемого значения.
   /** @param {import('mdast').Root|import('mdast').RootContent} node */
   function visit(node) {
     if (node.type === 'definition' && !definitions.has(node.identifier)) {
@@ -52,6 +59,9 @@ export function images(draft, baseUrl, strict = false) {
   return [...ids];
 }
 
+// catalogQuery — разбирает параметры фильтрации и пагинации каталога.
+// Вход: request — данные обрабатываемого запроса.
+// Результат: объект с полями page, pageSize, status.
 /** @param {Request} request */
 export function catalogQuery(request) {
   const query = new URL(request.url).searchParams;
@@ -78,6 +88,9 @@ export function catalogQuery(request) {
   return { page, pageSize, status };
 }
 
+// publicationDate — проверяет режим выпуска и нормализует срок в UTC.
+// Вход: body — содержимое запроса.
+// Результат: срок в UTC, null для немедленного выпуска или undefined при ошибке.
 /** @param {unknown} body */
 export function publicationDate(body) {
   if (
@@ -100,6 +113,7 @@ export function publicationDate(body) {
       value,
     ) ||
     !Number.isFinite(Date.parse(value)) ||
+    Date.parse(value) > Date.now() + 3650 * 86400000 ||
     new Date(value.slice(0, 10)).toISOString().slice(0, 10) !==
       value.slice(0, 10) ||
     Number(value.slice(11, 13)) > 23

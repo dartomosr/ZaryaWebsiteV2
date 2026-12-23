@@ -1,3 +1,4 @@
+// Модуль news.js — операции раздела mocks.
 import { http, HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 import { publicArticles as newsArticles } from './publication-sync.js';
@@ -5,6 +6,9 @@ import { publicationResponse } from './publication.js';
 
 /** @type {import('../apps/web/src/entities/news/api/news.contract.js').NewsSummaryDto[]} */
 export const news = summaries();
+// summaries — формирует краткие описания.
+// Вход: нет параметров.
+// Результат: результат операции summaries.
 function summaries() {
   return newsArticles.map(({ id, title, summary, publishedAt, coverId }) => ({
     id,
@@ -15,6 +19,9 @@ function summaries() {
   }));
 }
 
+// newsHandlers — обслуживает запросы новостей через MSW.
+// Вход: baseUrl — Base Url; scenario — Scenario.
+// Результат: результат операции newsHandlers.
 /**
  * @param {string} baseUrl
  * @param {string} [scenario]
@@ -26,7 +33,7 @@ export function newsHandlers(baseUrl, scenario = 'default') {
     const query = new URL(request.url).searchParams;
     const page = Number(query.get('page') ?? 1);
     const pageSize = Number(query.get('pageSize') ?? 12);
-    const validPage = Number.isInteger(page) && page >= 1;
+    const validPage = Number.isInteger(page) && page >= 1 && page <= 2147483647;
     const validPageSize =
       Number.isInteger(pageSize) && pageSize >= 1 && pageSize <= 50;
 

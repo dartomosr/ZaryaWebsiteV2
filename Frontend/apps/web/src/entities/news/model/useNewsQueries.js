@@ -1,3 +1,4 @@
+// Модуль useNewsQueries.js — операции раздела model.
 import { useQuery } from '@tanstack/react-query';
 import {
   publicationQueryOptions,
@@ -7,10 +8,16 @@ import { uniquePublications } from '../../../shared/api/publication.js';
 import { getNews } from '../api/news.js';
 
 const PREVIEW_SIZE = 3;
+// useLatestNews — управляет состоянием Latest новости.
+// Вход: нет параметров.
+// Результат: объект с полями items, loading, error, retry.
 export function useLatestNews() {
   const query = useQuery({
     ...publicationQueryOptions,
     queryKey: ['news', 'latest', PREVIEW_SIZE],
+    // queryFn — загружает данные для кеша запроса.
+    // Вход: { signal } — поля параметров компонента или запроса.
+    // Результат: результат операции queryFn.
     queryFn: ({ signal }) => {
       return getNews({ pageSize: PREVIEW_SIZE, signal });
     },
@@ -21,12 +28,18 @@ export function useLatestNews() {
     items: query.data ?? [],
     loading: query.isFetching,
     error: query.isError && !query.isFetching,
+    // retry — повторяет неудавшуюся операцию.
+    // Вход: нет параметров.
+    // Результат: без возвращаемого значения.
     retry: () => {
       void query.refetch({ cancelRefetch: false });
     },
   };
 }
 
+// useNewsFeed — загружает страницы новостей при прокрутке.
+// Вход: forPublication.
+// Результат: результат операции useNewsFeed.
 /** @param {{ forPublication?: boolean }} [options] */
 export function useNewsFeed({ forPublication = false } = {}) {
   return usePublicationFeed(

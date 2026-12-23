@@ -1,6 +1,10 @@
+// Модуль TimelineEntries.jsx — операции раздела timeline.
 import { memo } from 'react';
 import { UpdateCard } from '../../../../entities/update/index.js';
 import { DetailedUpdate } from '../detailed-update/DetailedUpdate.jsx';
+// Entries — отображает элементы истории.
+// Вход: items — коллекция для отображения; marks; detailed; onOpenUpdate.
+// Результат: разметка React для Entries.
 /** @typedef {import('../../../../entities/update/index.js').UpdateListItem} UpdateListItem */
 /** @typedef {ReturnType<typeof import('../../model/version-info.js').buildVersionScale>} VersionScale */
 /**
@@ -12,6 +16,9 @@ import { DetailedUpdate } from '../detailed-update/DetailedUpdate.jsx';
  * }} props
  */
 function Entries({ items, marks, detailed, onOpenUpdate }) {
+  // renderTimelineEntry — формирует разметку Timeline элемент списка.
+  // Вход: item — текущая запись.
+  // Результат: результат операции renderTimelineEntry.
   /** @param {UpdateListItem} item */
   function renderTimelineEntry(item) {
     if (detailed) {

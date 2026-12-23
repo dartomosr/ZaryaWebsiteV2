@@ -1,3 +1,4 @@
+// Модуль browser.js — операции раздела mocks.
 import { network } from 'virtual:msw';
 import { mockHandlers } from './handlers.js';
 import { scenarios, unhandledApi } from './scenarios.js';
@@ -12,6 +13,9 @@ const controlMessages = new Set([
   'CLIENT_CLOSED',
 ]);
 
+// acknowledgeWorker — подтверждает готовность обработчика запросов.
+// Вход: source; data — исходные данные; ports.
+// Результат: без возвращаемого значения.
 /** @param {MessageEvent} event */
 function acknowledgeWorker({ source, data, ports }) {
   if (
@@ -28,6 +32,9 @@ function acknowledgeWorker({ source, data, ports }) {
   }
 }
 
+// enableMocking — включает имитацию серверных запросов.
+// Вход: baseUrl — Base Url.
+// Результат: Promise — без возвращаемого значения.
 /** @param {string} baseUrl */
 export async function enableMocking(baseUrl) {
   const scenario = import.meta.env.VITE_MOCK_SCENARIO || 'default';

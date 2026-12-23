@@ -1,3 +1,4 @@
+// Модуль StaffIdentity.jsx — операции раздела staff.
 const paths = {
   menu: 'M3 5h18 M3 12h18 M3 19h18',
   users:
@@ -17,6 +18,9 @@ const paths = {
   down: 'M5 9l7 7 7-7',
   up: 'M5 15l7-7 7 7',
 };
+// StaffIcon — отображает значок служебного раздела.
+// Вход: name — имя элемента.
+// Результат: разметка React для StaffIcon.
 /** @param {{name:keyof typeof paths}} props */
 export function StaffIcon({ name }) {
   return (
@@ -33,6 +37,9 @@ export function StaffIcon({ name }) {
     </svg>
   );
 }
+// StaffIdentity — отображает сведения о сотруднике.
+// Вход: user — данные пользователя.
+// Результат: разметка React для StaffIdentity.
 /** @param {{user:{displayName:string,username:string}}} props */
 export function StaffIdentity({ user }) {
   return (

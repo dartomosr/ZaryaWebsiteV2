@@ -1,6 +1,10 @@
+// Модуль ArticleGalleryDialog.jsx — операции раздела photo.
 import { useRef, useState } from 'react';
 import { GalleryStarfield } from './GalleryStarfield.jsx';
 
+// isBackdropClick — проверяет условие Backdrop Click.
+// Вход: event — событие интерфейса.
+// Результат: результат операции isBackdropClick.
 /** @param {import('react').MouseEvent<HTMLDialogElement>} event */
 function isBackdropClick(event) {
   if (event.target === event.currentTarget) {
@@ -26,6 +30,9 @@ function isBackdropClick(event) {
   );
 }
 
+// ArticleGalleryDialog — отображает полноэкранный просмотр галереи.
+// Вход: allowDownload; dialog; photo — данные фотографии; session; index; total; direction; move; restoreFocus.
+// Результат: разметка React для ArticleGalleryDialog.
 /**
  * @param {{
  *   dialog: import('react').RefObject<HTMLDialogElement | null>,
@@ -178,6 +185,9 @@ export function ArticleGalleryDialog({
   );
 }
 
+// GalleryFrame — отображает кадр галереи.
+// Вход: photo — данные фотографии; direction; allowDownload.
+// Результат: разметка React для GalleryFrame.
 /**
  * @param {{
  *   allowDownload:boolean,
@@ -223,6 +233,9 @@ function GalleryFrame({ photo, direction, allowDownload }) {
     );
   }
 
+  // renderCaption — формирует разметку Caption.
+  // Вход: нет параметров.
+  // Результат: результат операции renderCaption.
   function renderCaption() {
     if (allowDownload) {
       return (

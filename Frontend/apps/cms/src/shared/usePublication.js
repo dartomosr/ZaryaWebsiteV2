@@ -1,5 +1,9 @@
+// Модуль usePublication.js — запрашивает выбранную публикацию и отслеживает состояние загрузки.
 import { useRef } from 'react';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
+// usePublication — запрашивает выбранную публикацию и отслеживает состояние загрузки.
+// Вход: get — Get; publish — Publish; matches — Matches.
+// Результат: объект с полями uncertain, verify, publish.
 /** @template {{id:string,editVersion:number,published:unknown,draft:unknown,status:string}} T
  * @param {(id:string)=>Promise<{item:T,tag:string}>} get
  * @param {(record:{item:T,tag:string})=>Promise<{item:T,tag:string}>} publish
@@ -10,6 +14,9 @@ export function usePublication(get, publish, matches) {
   /** @typedef {{item:T,tag:string}} Current */
   return {
     uncertain,
+    // verify — подтверждает переданные данные.
+    // Вход: result — результат предыдущего шага.
+    // Результат: Promise — без возвращаемого значения.
     /** @param {Current} result */
     async verify(result) {
       const latest = await get(result.item.id);
@@ -18,6 +25,9 @@ export function usePublication(get, publish, matches) {
       }
       uncertain.current = false;
     },
+    // publish — выпускает подготовленную редакцию.
+    // Вход: result — результат предыдущего шага.
+    // Результат: Promise — результат операции publish.
     /** @param {Current} result */
     async publish(result) {
       try {

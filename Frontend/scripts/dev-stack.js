@@ -1,3 +1,4 @@
+// Модуль dev-stack.js — операции раздела scripts.
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -17,6 +18,9 @@ const servers = [];
 let api;
 let stopping = false;
 
+// stopApi — останавливает интерфейс API.
+// Вход: нет параметров.
+// Результат: без возвращаемого значения.
 function stopApi() {
   if (
     api?.pid &&
@@ -28,6 +32,9 @@ function stopApi() {
   }
 }
 
+// stop — останавливает запущенный процесс.
+// Вход: code — код операции или подтверждения.
+// Результат: Promise — без возвращаемого значения.
 async function stop(code = 0) {
   if (stopping) {
     return;
@@ -38,6 +45,9 @@ async function stop(code = 0) {
   process.exit(code);
 }
 
+// startApi — запускает сервер для HTTP-проверок.
+// Вход: нет параметров.
+// Результат: Promise — без возвращаемого значения.
 async function startApi() {
   const cwd = resolve(
     root,

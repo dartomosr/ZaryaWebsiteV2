@@ -1,3 +1,4 @@
+// Модуль playwright.discussion.config.js — операции раздела Frontend.
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

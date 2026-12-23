@@ -1,7 +1,11 @@
+// Модуль PublicationFeed.jsx — операции раздела publication-feed.
 import { LOAD_ERROR } from '../../api/publication.js';
 import { StarAction } from '../star-action/index.js';
 import './publication-feed.css';
 
+// PublicationFeed — отображает ленту публикаций.
+// Вход: title — заголовок; description; feedLabel; loadingMessage; emptyMessage; loadLabel; actionVariant; endMessage; hasItems; loading — признак загрузки; error — сведения об ошибке; hasMore; loadMore; children — вложенные элементы.
+// Результат: разметка React для PublicationFeed.
 /**
  * @param {{
  *   title: string,
@@ -41,6 +45,9 @@ export function PublicationFeed({
     buttonText = 'Повторить попытку';
   }
 
+  // renderLoadAction — формирует разметку Load команду.
+  // Вход: нет параметров.
+  // Результат: результат операции renderLoadAction.
   function renderLoadAction() {
     if (actionVariant === 'star') {
       return (

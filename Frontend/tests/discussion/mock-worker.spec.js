@@ -1,3 +1,4 @@
+// Модуль mock-worker.spec.js — операции раздела discussion.
 import { expect, test } from '@playwright/test';
 
 test('MSW восстанавливает сессию после остановки воркера без F5', async ({

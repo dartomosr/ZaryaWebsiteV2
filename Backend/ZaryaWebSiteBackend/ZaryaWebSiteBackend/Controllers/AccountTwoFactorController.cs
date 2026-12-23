@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿// Модуль AccountTwoFactorController.cs — настройка и проверка второго фактора.
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
@@ -9,6 +10,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс AccountTwoFactorController — настройка и проверка второго фактора.
+// Зависимости: antiforgery — проверка защитного токена; keycloak — управление внешними аккаунтами; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 [Authorize]
 public sealed class AccountTwoFactorController(IAntiforgery antiforgery, KeycloakAdminClient keycloak,
@@ -17,6 +20,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
     private readonly AccountSecondFactorStore? factors = services.GetService<AccountSecondFactorStore>();
     private readonly KeycloakPasswordVerifier verifier = new(services.GetRequiredService<IHttpClientFactory>(), configuration);
 
+    // StartSetup — начинает подключение второго фактора.
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/setup")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> StartSetup(CancellationToken cancellationToken)
@@ -40,6 +46,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ConfirmSetup — проверяет код и завершает настройку второго фактора.
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/setup/confirm")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> ConfirmSetup([FromBody] TotpConfirm request, CancellationToken cancellationToken)
@@ -66,6 +75,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Challenge — начинает проверку личности (POST api/auth/2fa/challenge).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/challenge")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Challenge([FromBody] TwoFactorProof request, CancellationToken cancellationToken)
@@ -91,6 +103,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Disable — отключает второй фактор учётной записи (POST api/auth/2fa/disable).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/disable")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Disable([FromBody] TwoFactorCredentialRequest request, CancellationToken cancellationToken)
@@ -127,6 +142,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Rotate — заменяет предыдущий набор резервных кодов (POST api/auth/2fa/recovery-codes/rotate).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/2fa/recovery-codes/rotate")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Rotate([FromBody] TwoFactorCredentialRequest request, CancellationToken cancellationToken)
@@ -152,6 +170,9 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // SignIn — создаёт сеанс после подтверждения личности.
+    // Вход: identity — Identity.
+    // Результат: задача без возвращаемого значения.
     private async Task SignIn(ClaimsIdentity identity)
     {
         var auth = await HttpContext.AuthenticateAsync(WebsiteAuthentication.CookieScheme);
@@ -159,18 +180,32 @@ public sealed class AccountTwoFactorController(IAntiforgery antiforgery, Keycloa
         await HttpContext.SignInAsync(WebsiteAuthentication.CookieScheme, new ClaimsPrincipal(identity), auth.Properties);
     }
 
+    // ValidCsrf — проверяет маркер защиты формы.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> ValidCsrf() =>
         (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) &&
         await antiforgery.IsRequestValidAsync(HttpContext);
 
+    // Запись TotpConfirm — данные для обмена (AccountTwoFactor).
+    // Поля: Code.
     public sealed record TotpConfirm([param: Required, RegularExpression("^[0-9]{6,12}$")] string Code);
+    // Запись TwoFactorProof — данные для обмена (AccountTwoFactor).
+    // Поля: Method, Code.
     public sealed record TwoFactorProof([param: Required, RegularExpression("^(totp|recovery_code)$")] string Method,
         [param: Required, StringLength(128, MinimumLength = 1)] string Code);
+    // Запись TwoFactorCredentialRequest — поля запроса (AccountTwoFactor).
+    // Поля: Password, Proof.
     public sealed record TwoFactorCredentialRequest([param: Required] string Password, [param: Required] TwoFactorProof Proof);
 }
 
+// Класс KeycloakPasswordVerifier — представление данных Keycloak пароль Verifier.
+// Зависимости: clients — фабрика HTTP-клиентов; configuration — настройки приложения.
 internal sealed class KeycloakPasswordVerifier(IHttpClientFactory clients, IConfiguration configuration)
 {
+    // VerifyAsync — проверяет переданное подтверждение.
+    // Вход: username — логин пользователя; password — пароль для проверки; cancellationToken — отмена запроса вызывающей стороной; totpCode — Totp Code.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> VerifyAsync(string username, string password, CancellationToken cancellationToken, string? totpCode = null)
     {
         var authority = configuration["Keycloak:Authority"]?.TrimEnd('/');

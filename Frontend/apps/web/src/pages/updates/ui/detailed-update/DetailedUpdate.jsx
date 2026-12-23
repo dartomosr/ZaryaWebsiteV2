@@ -1,3 +1,4 @@
+// Модуль DetailedUpdate.jsx — операции раздела detailed-update.
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useUpdateDetails } from '../../../../entities/update/index.js';
@@ -5,6 +6,9 @@ import { publicationDate } from '../../../../shared/api/publication.js';
 import { MarkdownContent } from '../../../../shared/ui/markdown/MarkdownContent.jsx';
 import './detailed-update.css';
 
+// UpdateSections — отображает разделы обновления.
+// Вход: id — ключ записи.
+// Результат: разметка React для UpdateSections.
 /** @param {{ id: string }} props */
 function UpdateSections({ id }) {
   const { data, isPending, isFetching, refetch } = useUpdateDetails(id);
@@ -39,6 +43,9 @@ function UpdateSections({ id }) {
   );
 }
 
+// LazyUpdateSections — отображает разделы выпуска по мере загрузки.
+// Вход: id — ключ записи.
+// Результат: разметка React для LazyUpdateSections.
 /** @param {{ id: string }} props */
 function LazyUpdateSections({ id }) {
   const container = useRef(/** @type {HTMLDivElement | null} */ (null));
@@ -75,6 +82,9 @@ function LazyUpdateSections({ id }) {
   );
 }
 
+// DetailedUpdate — отображает подробное описание релиза.
+// Вход: item — текущая запись; onOpen.
+// Результат: разметка React для DetailedUpdate.
 /** @param {{item: import('../../../../entities/update/index.js').UpdateListItem, onOpen?: (id:string)=>void}} props */
 export function DetailedUpdate({ item, onOpen }) {
   return (

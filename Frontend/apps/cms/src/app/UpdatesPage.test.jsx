@@ -1,3 +1,4 @@
+// Модуль UpdatesPage.test.jsx — автоматические проверки.
 import {
   scheduleUpdate,
   publishUpdate,
@@ -369,21 +370,24 @@ test('планирование выпуска сохраняет ввод, бл�
   fireEvent.change(input, { target: { value: '2020-01-01T10:00' } });
   fireEvent.click(dialog.getByRole('button', { name: 'Запланировать' }));
   expect(dialog.getByRole('alert')).toBeInTheDocument();
-  fireEvent.change(input, { target: { value: '2090-01-01T10:00' } });
+  const year = new Date().getFullYear();
+  fireEvent.change(input, { target: { value: `${year + 200}-01-01T10:00` } });
+  fireEvent.click(dialog.getByRole('button', { name: 'Запланировать' }));
+  expect(dialog.getByRole('alert')).toHaveTextContent('3650');
+  const plannedDate = `${year + 1}-01-01T10:00`;
+  fireEvent.change(input, { target: { value: plannedDate } });
   fireEvent.click(dialog.getByRole('button', { name: 'Запланировать' }));
   await screen.findByText('Запланировано');
   expect(screen.queryByLabelText('Версия')).toBeNull();
   const planned = await getUpdate(saved.item.id);
-  expect(planned.item.scheduledAt).toBe(
-    new Date('2090-01-01T10:00').toISOString(),
-  );
+  expect(planned.item.scheduledAt).toBe(new Date(plannedDate).toISOString());
   expect(planned.item.draft?.sections?.fixes).toBe('Текст. Исправления');
   expect(
     (await fetch('http://localhost:3000/api/updates/' + saved.item.id)).status,
   ).toBe(404);
   const move = open('Перенести');
   fireEvent.change(move.getByLabelText(/Дата и время публикации/), {
-    target: { value: '2090-01-02T10:00' },
+    target: { value: `${year + 1}-01-02T10:00` },
   });
   server.use(
     http.post(

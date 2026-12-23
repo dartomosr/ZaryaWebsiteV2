@@ -1,3 +1,4 @@
+// Модуль discussion-fixtures.js — операции раздела mocks.
 import { newsArticles } from './news-fixtures.js';
 
 // Только демонстрационные профили и реплики, не цитаты подписчиков.
@@ -328,6 +329,9 @@ const updateComments = {
   ],
 };
 
+// initialComments — готовит исходную ветвь обсуждения.
+// Вход: updates — обновления.
+// Результат: результат операции initialComments.
 /** @param {{id:string,publishedAt:string}[]} updates */
 export function initialComments(updates) {
   const materials = [

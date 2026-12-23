@@ -1,3 +1,4 @@
+-- Модуль ImportLegacy.sql — транзакционный перенос исходных публикаций и изображений.
 -- Run through DatabaseTool, which passes the normalized input as @Payload.
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

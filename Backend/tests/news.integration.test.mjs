@@ -1,3 +1,4 @@
+// Модуль news.integration.test.mjs — автоматические проверки.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -136,6 +137,9 @@ after(async () => {
   }
 });
 
+// get — читает запись из текущего источника.
+// Вход: pathname — Pathname; status — состояние или код ответа.
+// Результат: Promise — значение для вызывающего кода.
 async function get(pathname, status) {
   const response = await fetch(origin + pathname, {
     signal: AbortSignal.timeout(5000),

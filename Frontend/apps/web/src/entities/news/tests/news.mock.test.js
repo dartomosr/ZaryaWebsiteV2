@@ -1,3 +1,4 @@
+// Модуль news.mock.test.js — автоматические проверки.
 import { expect, test, vi } from 'vitest';
 import { HttpNetworkFrame } from 'msw/experimental';
 import { server } from '../../../../../../mocks/server.js';

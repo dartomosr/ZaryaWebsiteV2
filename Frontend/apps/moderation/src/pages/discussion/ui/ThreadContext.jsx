@@ -1,7 +1,11 @@
+// Модуль ThreadContext.jsx — операции раздела ui.
 import { useEffect, useState } from 'react';
 import { contextPage } from '../api/moderation.js';
 import { statuses } from './format.js';
 
+// ThreadContext — отображает контекст сообщения.
+// Вход: row; context.
+// Результат: разметка React для ThreadContext.
 /** @typedef {import('../api/moderation.js').Comment} Comment */
 /** @param {{row:Comment,context:import('../api/moderation.js').Entry[]}} props */
 export function ThreadContext({ row, context }) {

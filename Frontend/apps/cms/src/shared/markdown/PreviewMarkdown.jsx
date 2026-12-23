@@ -1,3 +1,4 @@
+// Модуль PreviewMarkdown.jsx — операции раздела markdown.
 import { createContext, useContext } from 'react';
 import { ArticlePhoto, createMarkdown } from '@zarya/ui/article';
 import { getPreview } from '../media/index.js';
@@ -5,6 +6,9 @@ import { mediaId } from './live.js';
 import { useDirectory } from '../useDirectory.js';
 export const Deny = createContext(/** @type {()=>void} */ (() => {}));
 
+// PreviewImage — отображает предпросмотр изображения.
+// Вход: props — параметры компонента.
+// Результат: разметка React для PreviewImage.
 /** @param {import('@zarya/ui/article').ArticleImageProps} props */
 function PreviewImage(props) {
   const id = props.src && mediaId(props.src);
@@ -20,6 +24,9 @@ function PreviewImage(props) {
   );
 }
 
+// loadPhoto — загружает иллюстрацию.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции loadPhoto.
 /** @param {string} id @param {AbortSignal} signal */
 export async function loadPhoto(id, signal) {
   const blob = await getPreview(id, signal);
@@ -37,6 +44,9 @@ export async function loadPhoto(id, signal) {
   return url;
 }
 
+// ProtectedImage — отображает изображение с ограниченным доступом.
+// Вход: id — ключ записи; alt — текстовое описание; title — заголовок; standalone.
+// Результат: разметка React для ProtectedImage.
 /** @param {import('@zarya/ui/article').ArticleImageProps & {id:string}} props */
 function ProtectedImage({ id, alt, title, standalone }) {
   const deny = useContext(Deny);

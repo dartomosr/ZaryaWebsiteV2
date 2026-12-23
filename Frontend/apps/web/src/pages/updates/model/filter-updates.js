@@ -1,5 +1,9 @@
+// Модуль filter-updates.js — операции раздела model.
 import { versionInfo } from './version-info.js';
 
+// filterUpdates — отбирает выпуски по выбранным критериям.
+// Вход: items — набор записей; search — поисковый запрос; scale — Scale.
+// Результат: результат операции filterUpdates.
 /**
  * @param {import('../../../entities/update/index.js').UpdateListItem[]} items
  * @param {string} search

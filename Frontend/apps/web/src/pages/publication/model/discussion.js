@@ -1,3 +1,4 @@
+// Модуль discussion.js — операции раздела model.
 import { apiBaseUrl } from '../../../shared/config/index.js';
 import { getCsrfToken } from '../../../entities/session/index.js';
 
@@ -23,9 +24,14 @@ import { getCsrfToken } from '../../../entities/session/index.js';
  * }} Change
  */
 
+// Класс Unavailable — возвращает ответ о недоступности требуемой службы.
 export class Unavailable extends Error {}
+// Класс SessionExpired — представление данных сеанс Expired.
 export class SessionExpired extends Error {}
 
+// request — запрашивает ресурс по указанному пути.
+// Вход: path — путь к ресурсу; options — настройки обработки.
+// Результат: Promise — результат операции request.
 /** @param {string} path @param {RequestInit} options */
 async function request(path, options) {
   const response = await fetch(new URL(path, apiBaseUrl()), {
@@ -75,6 +81,9 @@ async function request(path, options) {
   return response;
 }
 
+// saveChange — сохраняет изменение.
+// Вход: path — путь запроса; method; body.
+// Результат: Promise — без возвращаемого значения.
 /** @param {Change} change */
 export async function saveChange({ path, method, body }) {
   const headers = new Headers({ 'X-CSRF-Token': await getCsrfToken() });
@@ -84,12 +93,18 @@ export async function saveChange({ path, method, body }) {
   await request(path, { method, headers, body: JSON.stringify(body) });
 }
 
+// read — читает значение из источника.
+// Вход: path — путь к ресурсу; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции read.
 /** @param {string} path @param {AbortSignal} signal */
 async function read(path, signal) {
   const response = await request(path, { signal });
   return response.json();
 }
 
+// reactions — собирает реакции на новость.
+// Вход: path — путь к ресурсу; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции reactions.
 /** @param {string} path @param {AbortSignal} signal */
 export async function reactions(path, signal) {
   const [catalog, stats] = await Promise.all([
@@ -130,6 +145,9 @@ export async function reactions(path, signal) {
   });
 }
 
+// messages — подготавливает сообщения интерфейса.
+// Вход: path — путь к ресурсу; page — номер страницы от единицы; signal — сигнал отмены загрузки.
+// Результат: Promise — результат операции messages.
 /** @param {string} path @param {number} page @param {AbortSignal} signal
  * @returns {Promise<{items:Message[],nextPage:number|null}>} */
 export async function messages(path, page, signal) {

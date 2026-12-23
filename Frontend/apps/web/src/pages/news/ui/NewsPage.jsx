@@ -1,8 +1,12 @@
+// Модуль NewsPage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useLayoutEffect, useRef } from 'react';
 import { NewsCard, useNewsFeed } from '../../../entities/news/index.js';
 import { PublicationFeed } from '../../../shared/ui/publication-feed/index.js';
 
+// NewsPage — отображает страницу новостей.
+// Вход: scrollPosition; onOpenNews.
+// Результат: разметка React для NewsPage.
 /** @param {{ scrollPosition?: number, onOpenNews?: () => void }} props */
 export default function NewsPage({ scrollPosition, onOpenNews }) {
   usePageMetadata('Новости', 'Публикации проекта «ЗАРЯ: Марш Революции».');

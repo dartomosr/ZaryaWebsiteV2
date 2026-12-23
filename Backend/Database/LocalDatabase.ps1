@@ -1,3 +1,4 @@
+﻿# Модуль LocalDatabase.ps1 — операции раздела Database.
 param(
     [Parameter(Mandatory)]
     [ValidateSet('Setup', 'Run', 'Verify')]
@@ -15,11 +16,17 @@ $runtimeFile = Join-Path $local 'sql-runtime.dpapi'
 $project = Join-Path $root 'Backend/ZaryaWebSiteBackend/ZaryaWebSiteBackend/ZaryaWebSite.WebApi.csproj'
 $tool = Join-Path $root 'Backend/ZaryaWebSiteBackend/ZaryaWebSite.DatabaseTool/ZaryaWebSite.DatabaseTool.csproj'
 
+# Get-Password — пароль текущего пользователя Windows для подключения.
+# Вход: Path — путь к файлу DPAPI.
+# Результат: пароль текущего пользователя Windows для подключения.
 function Get-Password([string] $Path) {
     $saved = (Get-Content -LiteralPath $Path -Raw).Trim() | ConvertTo-SecureString
     return [pscredential]::new('sql', $saved).GetNetworkCredential().Password
 }
 
+# New-Password — новый пароль и сохранённый файл DPAPI.
+# Вход: Path — путь для защищённого файла.
+# Результат: новый пароль и сохранённый файл DPAPI.
 function New-Password([string] $Path) {
     $generated = 'Zr!9' + [guid]::NewGuid().ToString('N') + [guid]::NewGuid().ToString('N')
     ConvertTo-SecureString $generated -AsPlainText -Force |
@@ -27,11 +34,17 @@ function New-Password([string] $Path) {
     return $generated
 }
 
+# Invoke-DatabaseTool — выполнение команды или ошибка процесса.
+# Вход: Command — операция утилиты БД.
+# Результат: выполнение команды или ошибка процесса.
 function Invoke-DatabaseTool([string] $Command) {
     & dotnet run --project $tool -- $Command $root
     if ($LASTEXITCODE) { throw "DatabaseTool failed for $Command." }
 }
 
+# Wait-Database — готовность SQL Server либо ошибка ожидания.
+# Вход: нет параметров.
+# Результат: готовность SQL Server либо ошибка ожидания.
 function Wait-Database {
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         $output = & docker exec $container sh -c 'export SQLCMDPASSWORD=$MSSQL_SA_PASSWORD; exec /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -l 2 -b -Q SELECT/**/1' 2>&1

@@ -1,3 +1,4 @@
+// Модуль SiteLayout.jsx — операции раздела site-layout.
 import { useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import { gameTitle, projectMedia } from '../../config/index.js';
@@ -11,6 +12,9 @@ const navigation = [
   { path: '/login', title: 'Вход' },
 ];
 
+// SiteLayout — отображает общую навигацию и содержимое страницы.
+// Вход: children — вложенные элементы; pressEmail — адрес для прессы; socialUrls — ссылки на сообщества; showProfileLink.
+// Результат: разметка React для SiteLayout.
 /**
  * @param {{
  *   children: import('react').ReactNode,

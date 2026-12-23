@@ -1,3 +1,4 @@
+// Модуль App.test.jsx — автоматические проверки.
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { test, expect, afterEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';
@@ -28,6 +29,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// login — начинает аутентификацию пользователя.
+// Вход: name — имя поля или ресурса.
+// Результат: без возвращаемого значения.
 /** @param {string} name */
 function login(name) {
   startMockLogin(name);

@@ -1,6 +1,10 @@
+// Модуль useDraft.js — отслеживает правки и сохраняет черновик.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
 
+// useDraft — отслеживает правки и сохраняет черновик.
+// Вход: initial; deny; created; unsavedRef.
+// Результат: объект с полями form, change, save, publish, schedule, editorStart, stateActions, canPublish, canSave, notice, error, item.
 /** @typedef {{deny:()=>void,unsavedRef:import('react').RefObject<boolean>,created:(id:string)=>void}} Controls */
 /**
  * @template {{id:string,status:string,scheduledAt:string|null,draft:unknown,published:{coverUrl:string|null}|null}} T
@@ -66,6 +70,9 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
       window.removeEventListener('beforeunload', warn);
     };
   }, [dirty, busy, unsavedRef]);
+  // change — применяет правку пользователя.
+  // Вход: patch — Patch.
+  // Результат: без возвращаемого значения.
   /** @param {Partial<F>|((value:F)=>Partial<F>)} patch */
   function change(patch) {
     setForm((value) => ({
@@ -74,6 +81,9 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
     }));
     setError('');
   }
+  // changeState — выполняет переход материала между состояниями.
+  // Вход: action — выбранное действие.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {'discard'|'unpublish'} action */
   async function changeState(action) {
     if (!current || current.item.status !== 'published' || pending.current) {
@@ -113,6 +123,9 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
       }
     }
   }
+  // handleError — переводит ошибку в сообщение для интерфейса.
+  // Вход: reason — обоснование действия; fallback — Fallback.
+  // Результат: без возвращаемого значения.
   /** @param {unknown} reason @param {string} fallback */
   function handleError(reason, fallback) {
     if (
@@ -132,6 +145,9 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
       setError(reason instanceof AuthError ? reason.message : fallback);
     }
   }
+  // submit — проверяет поля и отправляет форму.
+  // Вход: publish — Publish; time — выбранное время.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {boolean} publish @param {string|null} [time] */
   async function submit(publish, time) {
     const scheduling = time !== undefined;
@@ -318,8 +334,17 @@ export function useDraft({ initial, deny, created, unsavedRef }, options) {
   return {
     form,
     change,
+    // save — сохраняет внесённые изменения.
+    // Вход: нет параметров.
+    // Результат: результат операции save.
     save: () => submit(false),
+    // publish — выпускает подготовленную редакцию.
+    // Вход: нет параметров.
+    // Результат: результат операции publish.
     publish: () => submit(true),
+    // schedule — назначает или отменяет дату выпуска.
+    // Вход: time — выбранное время.
+    // Результат: результат операции schedule.
     schedule: /** @param {string|null} time */ (time) => submit(true, time),
     editorStart,
     stateActions: { changeState, dirty, busy, changing },

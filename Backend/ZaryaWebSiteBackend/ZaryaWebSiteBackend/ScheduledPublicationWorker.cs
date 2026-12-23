@@ -1,7 +1,13 @@
+// Модуль ScheduledPublicationWorker.cs — периодический выпуск запланированных материалов.
 namespace ZaryaWebSite.WebApi;
 
+// Класс ScheduledPublicationWorker — периодический выпуск запланированных материалов.
+// Зависимости: scopeFactory — создание области зависимостей; logger — запись диагностических событий.
 public sealed class ScheduledPublicationWorker(IServiceScopeFactory scopeFactory, ILogger<ScheduledPublicationWorker> logger) : BackgroundService
 {
+    // ExecuteAsync — выполняет цикл проверки расписания до остановки службы.
+    // Вход: stoppingToken — сигнал остановки службы.
+    // Результат: задача без возвращаемого значения.
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         using var timer = new PeriodicTimer(TimeSpan.FromSeconds(15));

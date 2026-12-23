@@ -1,6 +1,10 @@
+// Модуль useDirectory.js — операции раздела shared.
 import { useEffect, useState } from 'react';
 import { AuthError } from '@zarya/auth';
 
+// useDirectory — управляет состоянием каталог.
+// Вход: load — Load; key — ключ поиска; deny — Deny.
+// Результат: объект с полями data, error, retry, update.
 /**
  * @template {string|number} K
  * @template T
@@ -47,9 +51,15 @@ export function useDirectory(load, key, deny) {
   return {
     data: current?.data,
     error: current?.error,
+    // retry — повторяет неудавшуюся операцию.
+    // Вход: нет параметров.
+    // Результат: без возвращаемого значения.
     retry: () => {
       setRevision((value) => value + 1);
     },
+    // update — применяет изменения состояния.
+    // Вход: data — данные для обработки.
+    // Результат: без возвращаемого значения.
     /** @param {T} data */
     update(data) {
       setResponse({ key, revision, data });

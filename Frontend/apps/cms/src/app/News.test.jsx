@@ -1,3 +1,4 @@
+// Модуль News.test.jsx — автоматические проверки.
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { test, expect, beforeEach, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';

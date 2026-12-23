@@ -1,7 +1,11 @@
+// Модуль HomeFaq.jsx — операции раздела ui.
 import { useQuery } from '@tanstack/react-query';
 import { MarkdownContent } from '../../../shared/ui/markdown/MarkdownContent.jsx';
 import { getFaq } from '../api/faq.js';
 
+// HomeFaq — отображает ответы на вопросы.
+// Вход: нет параметров.
+// Результат: разметка React для HomeFaq.
 export default function HomeFaq() {
   const {
     data: items,
@@ -10,6 +14,9 @@ export default function HomeFaq() {
     refetch,
   } = useQuery({
     queryKey: ['faq'],
+    // queryFn — загружает данные для кеша запроса.
+    // Вход: { signal } — поля параметров компонента или запроса.
+    // Результат: результат операции queryFn.
     queryFn: ({ signal }) => {
       return getFaq(signal);
     },

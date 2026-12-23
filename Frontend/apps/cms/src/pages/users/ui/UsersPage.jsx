@@ -1,3 +1,4 @@
+// Модуль UsersPage.jsx — операции раздела ui.
 import { useState } from 'react';
 import { StaffIdentity, StaffIcon } from '@zarya/ui';
 import { roleNames } from '@zarya/auth';
@@ -6,6 +7,9 @@ import { useDirectory } from '../../../shared/useDirectory.js';
 import { UserCard } from './UserCard.jsx';
 import './users.css';
 
+// UsersPage — отображает каталог пользователей.
+// Вход: access — доступные действия.
+// Результат: разметка React для UsersPage.
 /** @param {import('@zarya/ui').StaffContext} access */
 export function UsersPage(access) {
   const [page, setPage] = useState(1);
@@ -34,6 +38,9 @@ export function UsersPage(access) {
   });
   const id =
     filtered.find((item) => item.id === selected)?.id ?? filtered[0]?.id;
+  // navigate — переходит к выбранному элементу.
+  // Вход: value — проверяемое значение.
+  // Результат: без возвращаемого значения.
   /** @param {number} value */
   function navigate(value) {
     setPage(value);
@@ -43,6 +50,9 @@ export function UsersPage(access) {
     setNotice('');
   }
 
+  // renderDirectory — формирует разметку каталог.
+  // Вход: нет параметров.
+  // Результат: результат операции renderDirectory.
   function renderDirectory() {
     if (!data || !id) {
       return <p>Пользователи не найдены.</p>;

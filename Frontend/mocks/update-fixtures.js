@@ -1,3 +1,4 @@
+// Модуль update-fixtures.js — операции раздела mocks.
 export const archive = [
   {
     version: '0.4.2',

@@ -1,3 +1,4 @@
+// Модуль moderation.spec.js — операции раздела discussion.
 import { test, expect } from '@playwright/test';
 
 test('модерация и сайт синхронизируют ветку, запрет и возврат права писать', async ({

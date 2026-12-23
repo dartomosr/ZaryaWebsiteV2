@@ -1,3 +1,4 @@
+// Модуль main.jsx — операции раздела src.
 import { apiBaseUrl } from './shared/config/index.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

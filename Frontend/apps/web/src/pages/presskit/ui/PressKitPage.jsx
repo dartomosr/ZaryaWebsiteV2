@@ -1,3 +1,4 @@
+// Модуль PressKitPage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useState } from 'react';
 import { usePressKit } from '../../../entities/presskit/index.js';
@@ -9,6 +10,9 @@ import {
 import { MediaGallery } from '../../../shared/ui/media-gallery/MediaGallery.jsx';
 import './presskit-page.css';
 
+// PressKitPage — отображает страницу материалов для прессы.
+// Вход: нет параметров.
+// Результат: разметка React для PressKitPage.
 export function PressKitPage() {
   usePageMetadata(
     'Материалы',

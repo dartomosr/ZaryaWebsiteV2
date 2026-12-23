@@ -1,3 +1,4 @@
+// Модуль model.js — операции раздела updates.
 import { mediaId } from '../../shared/markdown/index.js';
 export const sections = [
   { key: 'newFeatures', title: 'Нововведения' },
@@ -15,11 +16,17 @@ export const emptyUpdate = {
   coverMediaId: /** @type {string|null} */ (null),
   sections: /** @type {Record<string,string>} */ ({}),
 };
+// filled — проверяет заполненность поля.
+// Вход: form — значения формы.
+// Результат: результат операции filled.
 /** @typedef {typeof emptyUpdate} Update */
 /** @param {Update} form */
 export function filled(form) {
   return sections.filter(({ key }) => form.sections[key]?.trim());
 }
+// issues — собирает нарушения правил заполнения.
+// Вход: form — значения формы.
+// Результат: результат операции issues.
 /** @param {Update} form */
 export function issues(form) {
   const errors = [];
@@ -43,6 +50,9 @@ export function issues(form) {
   return errors;
 }
 
+// fields — извлекает значения полей.
+// Вход: item — текущая запись.
+// Результат: объект с полями version, title, summary, releaseDate, coverMediaId, sections.
 /** @param {import('./api.js').RecordItem} [item] @returns {Update} */
 export function fields(item) {
   const source = item?.draft ?? item?.published;
@@ -58,6 +68,9 @@ export function fields(item) {
     sections: source?.sections ?? {},
   };
 }
+// equal — сравнивает значения.
+// Вход: a — A; b — B.
+// Результат: результат операции equal.
 /** @param {Update} a @param {Update} b */
 export function equal(a, b) {
   return (
@@ -71,6 +84,9 @@ export function equal(a, b) {
     )
   );
 }
+// hasEdits — проверяет наличие Edits.
+// Вход: item — текущая запись.
+// Результат: результат операции hasEdits.
 /** @param {import('./api.js').RecordItem} item */
 export function hasEdits(item) {
   return Boolean(

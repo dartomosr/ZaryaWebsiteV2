@@ -1,3 +1,4 @@
+// Модуль Moderation.test.jsx — автоматические проверки.
 import { afterEach, test, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
@@ -26,10 +27,16 @@ const message = {
   rootId: null,
   replyToCommentId: null,
 };
+// staff — определяет доступ сотрудника.
+// Вход: нет параметров.
+// Результат: без возвращаемого значения.
 function staff() {
   startMockLogin('moderator');
   passChallenge();
 }
+// read — читает значение из источника.
+// Вход: path — путь к ресурсу.
+// Результат: Promise — результат операции read.
 /** @param {string} path */
 async function read(path) {
   const result = await fetch(base + path);

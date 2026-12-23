@@ -1,12 +1,19 @@
+// Модуль NewsProperties.jsx — операции раздела ui.
 import { useState } from 'react';
 import { PickerDialog, Preview } from '../../../shared/media/index.js';
 import { firstParagraph } from '../model/newsDraft.js';
+// NewsProperties — отображает свойства новости.
+// Вход: form; change; deny.
+// Результат: разметка React для NewsProperties.
 /** @typedef {Pick<ReturnType<typeof import('../model/useNewsEditor.js').useNewsEditor>,'form'|'change'> & {deny:()=>void}} Props */
 /** @param {Props} props */
 export function NewsProperties({ form, change, deny }) {
   const [picker, setPicker] = useState(false);
   const [message, setMessage] = useState('');
   const { coverMediaId, coverAlt, coverCaption, summary, bodyMarkdown } = form;
+  // fill — заполняет данные формы.
+  // Вход: нет параметров.
+  // Результат: Promise — без возвращаемого значения.
   async function fill() {
     const text = await firstParagraph(bodyMarkdown);
     if (!text) {

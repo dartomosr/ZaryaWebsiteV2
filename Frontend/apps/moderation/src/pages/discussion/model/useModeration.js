@@ -1,6 +1,10 @@
+// Модуль useModeration.js — управляет фильтрами, загрузкой и изменениями обсуждений.
 import { useCallback, useEffect, useState } from 'react';
 import { AuthError } from '@zarya/auth';
 import { list } from '../api/moderation.js';
+// useModeration — управляет фильтрами, загрузкой и изменениями обсуждений.
+// Вход: section; changes; access — разрешённые действия.
+// Результат: объект с полями page, filter, data, loading, error, navigate, reload.
 /** @typedef {import('../api/moderation.js').Page} Page */
 /** @typedef {{section:'comments'|'bans',changes?:EventTarget,access:import('@zarya/ui').StaffContext}} Params */
 /** @param {Params} params */
@@ -11,6 +15,9 @@ export function useModeration({ section, changes, access: { deny } }) {
   const [response, setResponse] = useState(
     /** @type {{data?:Page,error?:string,revision:number}|null} */ (null),
   );
+  // reload — увеличивает номер запроса для перезагрузки текущей страницы.
+  // Вход: нет параметров.
+  // Результат: повторный запрос при следующем эффекте.
   const reload = useCallback(() => {
     setRevision((value) => value + 1);
   }, []);
@@ -81,6 +88,9 @@ export function useModeration({ section, changes, access: { deny } }) {
       window.clearTimeout(timer);
     };
   }, [data, reload]);
+  // navigate — переходит к выбранному элементу.
+  // Вход: number — Number; value — проверяемое значение.
+  // Результат: без возвращаемого значения.
   /** @param {number} number @param {string} [value] */
   function navigate(number, value = filter) {
     setPage(number);

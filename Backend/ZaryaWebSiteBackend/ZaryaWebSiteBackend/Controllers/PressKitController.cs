@@ -1,3 +1,4 @@
+// Модуль PressKitController.cs — материалы для прессы.
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -8,11 +9,16 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс PressKitController — материалы для прессы.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvider services, IConfiguration configuration) : ControllerBase
 {
     private readonly PublicationDbContext? database = services.GetService<PublicationDbContext>();
 
+    // Public — выдаёт опубликованную версию ресурса (GET api/presskit).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/presskit")]
     public async Task<IActionResult> Public(CancellationToken cancellationToken)
     {
@@ -24,6 +30,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
             zipUrl = archive is null ? null : $"/api/presskit/archive/{archive.Value.Id}" });
     }
 
+    // DownloadArchive — скачивает архив (GET api/presskit/archive/{snapshotId}).
+    // Вход: snapshotId — ключ для поиска snapshot; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/presskit/archive/{snapshotId}")]
     public async Task<IActionResult> DownloadArchive(string snapshotId, CancellationToken cancellationToken)
     {
@@ -44,6 +53,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         catch (InvalidOperationException) { return StatusCode(500, new { code = "archive_storage_key_invalid" }); }
     }
 
+    // PreviewArchiveManifest — формирует список файлов до сборки архива (GET api/cms/presskit/archive/preview-manifest).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/presskit/archive/preview-manifest")]
     public async Task<IActionResult> PreviewArchiveManifest(CancellationToken cancellationToken)
@@ -62,6 +74,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return Ok(new { items, externalLinks = links, warnings, canBuild = warnings.Count == 0 });
     }
 
+    // Get — получает запрошенную запись (GET api/cms/presskit).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/cms/presskit")]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
@@ -74,6 +89,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return Ok(new { published = published?.Data, draft = draft?.Data, editVersion = version });
     }
 
+    // Save — сохраняет внесённые изменения (PUT api/cms/presskit/draft).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPut("api/cms/presskit/draft")]
     public async Task<IActionResult> Save([FromBody] PressKitContent request, CancellationToken cancellationToken)
@@ -113,6 +131,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return await Get(cancellationToken);
     }
 
+    // Publish — выпускает подготовленную редакцию (POST api/cms/presskit/publish).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPost("api/cms/presskit/publish")]
     public async Task<IActionResult> Publish(CancellationToken cancellationToken)
@@ -146,6 +167,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return await Get(cancellationToken);
     }
 
+    // BuildAndRecordArchive — создаёт архив и регистрирует его в базе.
+    // Вход: resourceId — ключ для поиска resource; token — маркер подтверждения.
+    // Результат: string.
     private async Task<string> BuildAndRecordArchive(long resourceId, CancellationToken token)
     {
         var assets = await GetArchiveAssets(resourceId, "P", token);
@@ -195,6 +219,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         }
     }
 
+    // GetArchiveAssets — получает файлы архива.
+    // Вход: resourceId — ключ для поиска resource; slot — Slot; token — маркер подтверждения.
+    // Результат: ArchiveAsset[].
     private async Task<ArchiveAsset[]> GetArchiveAssets(long resourceId, string slot, CancellationToken token) =>
         await database!.Database.SqlQuery<ArchiveAsset>($"""
             SELECT asset.AssetId, asset.PublicId AS MediaId, asset.OriginalFileName AS FileName, asset.StorageKey,
@@ -204,6 +231,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
             ORDER BY CASE kitMedia.UsageKind WHEN 'logo' THEN 0 WHEN 'screenshot' THEN 1 ELSE 2 END, kitMedia.Position
             """).ToArrayAsync(token);
 
+    // ToManifestItem — описывает файл в перечне содержимого архива.
+    // Вход: asset — медиафайл.
+    // Результат: ArchiveManifestItem.
     private static ArchiveManifestItem ToManifestItem(ArchiveAsset asset)
     {
         var safeName = Path.GetFileName(asset.FileName).Replace('/', '_').Replace('\\', '_');
@@ -215,6 +245,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return new ArchiveManifestItem($"{folder}/{prefix}{safeName}", safeName, asset.MediaId, asset.MimeType, asset.SizeBytes);
     }
 
+    // CurrentArchive — выбирает действующую сборку пресс-кита.
+    // Вход: token — маркер подтверждения.
+    // Результат: (string Id, string Key)? или null при отсутствии данных.
     private async Task<(string Id, string Key)?> CurrentArchive(CancellationToken token)
     {
         var row = await database!.Database.SqlQuery<CurrentArchiveRow>($"""
@@ -227,6 +260,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return row is null ? null : (row.Id, row.Key);
     }
 
+    // ResolveStoragePath — определяет путь внутри хранилища.
+    // Вход: key — ключ поиска.
+    // Результат: string.
     private string ResolveStoragePath(string key)
     {
         var root = Path.GetFullPath(configuration["ImageStorage:Path"] ?? throw new InvalidOperationException("Media storage is not configured."));
@@ -236,6 +272,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return path;
     }
 
+    // CopyRows — переносит связанные строки между редакциями.
+    // Вход: rid — Rid; token — маркер подтверждения.
+    // Результат: задача без возвращаемого значения.
     private async Task CopyRows(long rid, CancellationToken token)
     {
         await database!.Database.ExecuteSqlInterpolatedAsync($"""
@@ -246,6 +285,9 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
             """, token);
     }
 
+    // GetContent — получает содержимое материала.
+    // Вход: slot — Slot; token — маркер подтверждения.
+    // Результат: (PressKitData Data, object[] Media)? или null при отсутствии данных.
     private async Task<(PressKitData Data, object[] Media)?> GetContent(string slot, CancellationToken token)
     {
         var row = await database!.Database.SqlQuery<PressKitRow>($"""
@@ -263,26 +305,72 @@ public sealed class PressKitController(IAntiforgery antiforgery, IServiceProvide
         return (data, assets.Select(a => (object)new { id = a.Id, url = $"/api/images/{a.Id}" }).ToArray());
     }
 
+    // AddMedia — добавляет медиатеку.
+    // Вход: rid — Rid; kind — разновидность объекта; position — Position; id — ключ искомого объекта; token — маркер подтверждения.
+    // Результат: задача без возвращаемого значения.
     private async Task AddMedia(long rid, string kind, int position, string id, CancellationToken token)
     {
         var inserted = await database!.Database.ExecuteSqlInterpolatedAsync($"INSERT site.PressKitMedia (ResourceId, Slot, UsageKind, Position, AssetId) SELECT {rid}, 'D', {kind}, {position}, AssetId FROM media.Asset WHERE PublicId = {id} AND State = 'ready'", token);
         if (inserted == 0) throw new InvalidOperationException("Media reference changed while saving the press kit.");
     }
+    // ResourceId — определяет внутренний ключ ресурса.
+    // Вход: token — маркер подтверждения.
+    // Результат: long.
     private async Task<long> ResourceId(CancellationToken token) => await database!.Database.SqlQuery<long>($"SELECT ResourceId AS Value FROM site.Resource WHERE Kind = 'presskit' AND ResourceKey = N'main'").SingleAsync(token);
+    // ResourceVersion — получает версию для контроля одновременного редактирования.
+    // Вход: token — маркер подтверждения.
+    // Результат: long.
     private async Task<long> ResourceVersion(CancellationToken token) => await database!.Database.SqlQuery<long>($"SELECT EditVersion AS Value FROM site.Resource WHERE Kind = 'presskit' AND ResourceKey = N'main'").SingleAsync(token);
+    // EnsureSlot — обеспечивает наличие записи для выбранной редакции.
+    // Вход: id — ключ искомого объекта; slot — Slot; token — маркер подтверждения.
+    // Результат: int.
     private Task<int> EnsureSlot(long id, string slot, CancellationToken token) => database!.Database.ExecuteSqlInterpolatedAsync($"IF NOT EXISTS (SELECT 1 FROM site.Snapshot WHERE ResourceId = {id} AND Slot = {slot}) INSERT site.Snapshot (ResourceId, Slot) VALUES ({id}, {slot})", token);
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
+    // Version — извлекает версию изменяемого объекта.
+    // Вход: value — проверяемое значение; status — состояние или код ответа.
+    // Результат: true при выполнении условия, иначе false.
     private bool Version(out long value, out int status) { value = 0; status = 400; var header = Request.Headers.IfMatch.ToString(); if (string.IsNullOrWhiteSpace(header)) { status = 428; return false; } return header.Length > 2 && header[0] == '"' && header[^1] == '"' && long.TryParse(header.AsSpan(1, header.Length - 2), out value) && value > 0; }
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync() => (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) && await antiforgery.IsRequestValidAsync(HttpContext);
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // Valid — проверяет допустимость переданных данных.
+    // Вход: x — X.
+    // Результат: true при выполнении условия, иначе false.
     private static bool Valid(PressKitContent x) => x.GameTitle?.Length <= 400 && x.ShortDescription?.Length <= 10000 && x.LongDescription?.Length <= 10000 && x.Genre?.Length <= 300 && x.ReleaseStatus?.Length <= 300 && x.Platforms is not null && x.SocialUrls is not null && x.ScreenshotMediaIds is not null && x.ArtMediaIds is not null;
+    // ValidPublished — проверяет полноту публикуемых данных.
+    // Вход: x — X.
+    // Результат: true при выполнении условия, иначе false.
     private static bool ValidPublished(PressKitData x) => !string.IsNullOrWhiteSpace(x.GameTitle) && !string.IsNullOrWhiteSpace(x.ShortDescription) && !string.IsNullOrWhiteSpace(x.LongDescription) && !string.IsNullOrWhiteSpace(x.Genre) && !string.IsNullOrWhiteSpace(x.ReleaseStatus);
+    // Запись PressKitContent — данные для обмена (PressKit).
+    // Поля: GameTitle, ShortDescription, LongDescription, Genre, ReleaseStatus, Platforms, LogoMediaId, ScreenshotMediaIds, ArtMediaIds, TrailerUrl, PressEmail, SocialUrls.
     public sealed record PressKitContent(string? GameTitle, string? ShortDescription, string? LongDescription, string? Genre, string? ReleaseStatus, string[] Platforms, string? LogoMediaId, string[] ScreenshotMediaIds, string[] ArtMediaIds, string? TrailerUrl, string? PressEmail, string[] SocialUrls);
+    // Запись PressKitData — данные для обмена (PressKit).
+    // Поля: GameTitle, ShortDescription, LongDescription, Genre, ReleaseStatus, Platforms, LogoMediaId, ScreenshotMediaIds, ArtMediaIds, TrailerUrl, PressEmail, SocialUrls.
     private sealed record PressKitData(string? GameTitle, string? ShortDescription, string? LongDescription, string? Genre, string? ReleaseStatus, string[] Platforms, string? LogoMediaId, string[] ScreenshotMediaIds, string[] ArtMediaIds, string? TrailerUrl, string? PressEmail, string[] SocialUrls);
+    // Запись PressKitRow — строка результата SQL (PressKit).
+    // Поля: GameTitle, ShortDescription, LongDescription, Genre, ReleaseStatus, TrailerUrl, PressEmail.
     private sealed record PressKitRow(string? GameTitle, string? ShortDescription, string? LongDescription, string? Genre, string? ReleaseStatus, string? TrailerUrl, string? PressEmail);
+    // Запись PressKitAsset — данные для обмена (PressKit).
+    // Поля: Id, UsageKind, Position.
     private sealed record PressKitAsset(string Id, string UsageKind, int Position);
+    // Запись ArchiveAsset — данные для обмена (PressKit).
+    // Поля: AssetId, MediaId, FileName, StorageKey, MimeType, SizeBytes, UsageKind, Position.
     private sealed record ArchiveAsset(long AssetId, string MediaId, string FileName, string StorageKey, string MimeType, int SizeBytes, string UsageKind, int Position);
+    // Запись ArchiveManifestItem — данные для обмена (PressKit).
+    // Поля: Path, FileName, MediaId, MimeType, SizeBytes.
     private sealed record ArchiveManifestItem(string Path, string FileName, string MediaId, string MimeType, int SizeBytes);
+    // Запись ArchiveRow — строка результата SQL (PressKit).
+    // Поля: StorageKey, SizeBytes, Sha256.
     private sealed record ArchiveRow(string StorageKey, long SizeBytes, byte[] Sha256);
+    // Запись CurrentArchiveRow — строка результата SQL (PressKit).
+    // Поля: Id, Key.
     private sealed record CurrentArchiveRow(string Id, string Key);
 }

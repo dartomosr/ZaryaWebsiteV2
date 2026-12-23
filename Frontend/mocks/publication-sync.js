@@ -1,3 +1,4 @@
+// Модуль publication-sync.js — операции раздела mocks.
 import { publicationTime } from './cms-store.js';
 import { newsArticles } from './news-fixtures.js';
 /** @typedef {import('./cms-store.js').Publication | {kind:'news'|'update',id:string,editVersion:number,images:string[]}} Revision */
@@ -13,6 +14,9 @@ export const publicArticles = newsArticles.map((row) => ({
 const latest = new Map();
 /** @type {Map<string,import('./cms-store.js').Update>} */
 export const publicUpdates = new Map();
+// publicationKey — формирует ключ материала.
+// Вход: row — строка выборки.
+// Результат: результат операции publicationKey.
 /** @param {Revision} row */
 export function publicationKey(row) {
   if ('kind' in row) {
@@ -21,6 +25,9 @@ export function publicationKey(row) {
   return 'update' in row ? 'update:' + row.update.id : 'news:' + row.article.id;
 }
 
+// accept — принимает предложенное изменение.
+// Вход: row — строка выборки.
+// Результат: результат операции accept.
 /** @param {Revision} row */
 function accept(row) {
   const key = publicationKey(row);
@@ -56,6 +63,9 @@ function accept(row) {
   return true;
 }
 
+// isHidden — проверяет условие Hidden.
+// Вход: kind — разновидность объекта; id — ключ искомого объекта.
+// Результат: результат операции isHidden.
 /** @param {string} kind @param {string} id */
 export function isHidden(kind, id) {
   const row = latest.get(kind + ':' + id);
@@ -63,6 +73,9 @@ export function isHidden(kind, id) {
 }
 
 const endpoint = '/__zarya/publications';
+// watchPublications — отслеживает Publications.
+// Вход: refresh — Refresh.
+// Результат: Promise — без возвращаемого значения.
 /** @param {(kind:'updates'|'news')=>void} refresh */
 export async function watchPublications(refresh) {
   const hot = import.meta.hot;
@@ -85,12 +98,18 @@ const timers = new Map();
 /** @type {((pending:boolean)=>void)|undefined} */
 let report;
 
+// restorePublications — восстанавливает Publications.
+// Вход: access — доступные действия; onPending — On Pending.
+// Результат: результат операции restorePublications.
 /** @param {Store} access @param {(pending:boolean)=>void} onPending */
 export function restorePublications(access, onPending) {
   report = onPending;
   return deliverPublications(access);
 }
 
+// deliverPublications — выпускает материалы с наступившим сроком.
+// Вход: access — доступные действия; id — ключ искомого объекта.
+// Результат: Promise — без возвращаемого значения.
 /** @param {Store} access @param {string} [id] */
 export async function deliverPublications(access, id) {
   const state = await access((value) => value);
@@ -173,6 +192,9 @@ export async function deliverPublications(access, id) {
   }
 }
 
+// cancelDelivery — отменяет Delivery.
+// Вход: key — ключ поиска; version — номер версии.
+// Результат: Promise — результат операции cancelDelivery.
 /** @param {string} key @param {number} version */
 export async function cancelDelivery(key, version) {
   const body = new FormData();
@@ -192,6 +214,9 @@ export async function cancelDelivery(key, version) {
   return true;
 }
 
+// forgetPlan — убирает регистрацию отложенного выпуска.
+// Вход: key — ключ поиска.
+// Результат: без возвращаемого значения.
 /** @param {string} key */
 export function forgetPlan(key) {
   window.clearTimeout(timers.get(key));

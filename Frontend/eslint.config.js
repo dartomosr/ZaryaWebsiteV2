@@ -1,3 +1,4 @@
+// Модуль eslint.config.js — операции раздела Frontend.
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -10,9 +11,15 @@ const layers = ['shared', 'entities', 'pages', 'app'];
 
 // Проверяем также реэкспорты и динамические импорты со строковым путём.
 const webImports = {
+  // create — создаёт новую запись.
+  // Вход: context — контекст выполнения операции.
+  // Результат: объект с полями ImportDeclaration, ImportExpression, ExportNamedDeclaration, ExportAllDeclaration.
   create(context) {
     const file = context.filename;
     const [layer, slice] = relative(webRoot, file).split(sep);
+    // check — проверяет допустимость операции.
+    // Вход: source.
+    // Результат: без возвращаемого значения.
     function check({ source }) {
       if (typeof source?.value !== 'string' || !source.value.startsWith('.')) {
         return;

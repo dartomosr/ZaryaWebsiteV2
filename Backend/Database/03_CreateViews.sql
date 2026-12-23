@@ -1,3 +1,4 @@
+-- Модуль 03_CreateViews.sql — представления базы.
 USE [ZaryaWebsite];
 GO
 

@@ -1,5 +1,9 @@
+// Модуль publication.spec.js — операции раздела discussion.
 import { test, expect } from '@playwright/test';
 
+// login — начинает аутентификацию пользователя.
+// Вход: page — номер страницы от единицы; port — Port; role — назначаемая роль.
+// Результат: Promise — без возвращаемого значения.
 async function login(page, port, role) {
   await page.goto('http://127.0.0.1:' + port);
   await page.getByLabel('Тестовый аккаунт').selectOption(role);
@@ -7,6 +11,9 @@ async function login(page, port, role) {
   await page.getByLabel('Код подтверждения').fill('123456');
   await page.getByRole('button', { name: 'Подтвердить' }).click();
 }
+// uploadCover — загружает на сервер обложку.
+// Вход: cms — Cms.
+// Результат: Promise — результат операции uploadCover.
 async function uploadCover(cms) {
   await cms.getByText('Выбрать фото', { exact: false }).first().click();
   await cms.getByRole('button', { name: /Загрузить/ }).click();
@@ -23,6 +30,9 @@ async function uploadCover(cms) {
   return file;
 }
 
+// delayDelivery — откладывает выдачу до выбранного времени.
+// Вход: cms — Cms; confirm — Confirm.
+// Результат: Promise — значение для вызывающего кода.
 async function delayDelivery(cms, confirm) {
   await cms.evaluate(() => {
     const request = window.fetch;
@@ -38,6 +48,9 @@ async function delayDelivery(cms, confirm) {
   await expect(cms.getByText(/Доставка публикаций/)).toBeVisible();
 }
 
+// loseResponse — имитирует потерю ответа сервера.
+// Вход: cms — Cms; confirm — Confirm; area — Area.
+// Результат: Promise — значение для вызывающего кода.
 async function loseResponse(cms, confirm, area) {
   // Сервер завершил публикацию, но клиент потерял ответ.
   await cms.evaluate(() => {

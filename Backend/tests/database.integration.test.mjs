@@ -1,3 +1,4 @@
+// Модуль database.integration.test.mjs — автоматические проверки.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -26,6 +27,9 @@ let container;
 let connection;
 let fixture;
 
+// docker — выполняет команду во временном окружении SQL Server.
+// Вход: ...args — ...args.
+// Результат: значение для вызывающего кода.
 function docker(...args) {
   return execFileSync("docker", args, {
     encoding: "utf8",
@@ -34,6 +38,9 @@ function docker(...args) {
   }).trim();
 }
 
+// query — выполняет запрос к тестовой базе и читает результат.
+// Вход: sql — текст запроса к базе.
+// Результат: значение для вызывающего кода.
 function query(sql) {
   return docker(
     "exec",
@@ -46,6 +53,9 @@ function query(sql) {
   );
 }
 
+// runTool — вызывает утилиту БД и сверяет код завершения с ожидаемым.
+// Вход: action — выбранное действие; input — входные данные; expectedError — ожидаемая причина отказа.
+// Результат: без возвращаемого значения.
 function runTool(action, input = root, expectedError) {
   const result = spawnSync("dotnet", [tool, action, input], {
     encoding: "utf8",
@@ -97,6 +107,25 @@ before(async () => {
   }
   runTool("schema");
   runTool("import");
+  // РЎСЂР°РІРЅРёРІР°РµРј HTTP-РѕС‚РІРµС‚С‹ РґРѕ РёР·РјРµРЅРµРЅРёСЏ С‚РµСЃС‚РѕРІС‹С… РґР°РЅРЅС‹С…, РЅРµ Р·Р°С‚СЂР°РіРёРІР°СЏ СЂР°Р±РѕС‡СѓСЋ Р‘Р”.
+  if (process.env.ZARYA_SQL_TAP) {
+    const runtime = "Zr!9" + randomUUID().replaceAll("-", "");
+    query(`CREATE LOGIN zarya_probe WITH PASSWORD = '${runtime}', DEFAULT_DATABASE = ZaryaWebsite;
+      CREATE USER zarya_probe FOR LOGIN zarya_probe;
+      ALTER ROLE zarya_runtime ADD MEMBER zarya_probe;`);
+    const env = { ...process.env };
+    delete env.NODE_TEST_CONTEXT;
+    const probe = spawnSync(process.execPath, [
+      "--test", "--test-reporter=tap", "--test-reporter-destination=" + process.env.ZARYA_SQL_TAP,
+      join(root, "Backend/tests/sql-public.integration.test.mjs")
+    ], {
+      timeout: 120000, encoding: "utf8",
+      env: { ...env, ConnectionStrings__ZaryaWebsite:
+        `Server=tcp:127.0.0.1,${port};Database=ZaryaWebsite;Encrypt=True;TrustServerCertificate=True;User ID=zarya_probe;Password=${runtime}` }
+    });
+    if (probe.error) throw probe.error;
+    assert.equal(probe.status, 0, "Check sql-public.tap: " + probe.stderr);
+  }
   fixture = await mkdtemp(join(tmpdir(), "zarya-import-"));
   await mkdir(join(fixture, "Backend/Database"), { recursive: true });
   await copyFile(
@@ -122,7 +151,7 @@ test("DB-01 схема и повторный импорт сохраняют з�
        OR (SELECT snapshot_isolation_state FROM sys.databases WHERE name = DB_NAME()) <> 1
        OR (SELECT COUNT(*) FROM content.v_PublicNews) <> 44
        OR (SELECT COUNT(*) FROM content.v_PublicUpdate) <> 3
-       OR (SELECT COUNT(*) FROM media.Asset) <> 42
+       OR (SELECT COUNT(*) FROM media.Asset) <> 44
        OR (SELECT COUNT(*) FROM content.Revision) <> 47
        OR (SELECT COUNT(*) FROM ops.LegacyPublicationImport) <> 47
        OR NOT EXISTS (SELECT 1 FROM site.Resource AS resource
@@ -142,6 +171,8 @@ test("DB-01 схема и повторный импорт сохраняют з�
   runTool("schema");
   runTool("import");
   assert.equal(query(snapshot), first);
+  runTool("reimport");
+  assert.equal(query(snapshot), first);
 });
 
 test("DB-02 конфликт источника отменяет даже вставку нового файла", async () => {
@@ -158,7 +189,7 @@ test("DB-02 конфликт источника отменяет даже вст
     join(fixture, "Storage/Images/news-default.png"),
     join(fixture, "Storage/Images/rollback.png"),
   );
-  runTool("import", fixture, /SQL 51104/);
+  runTool("reimport", fixture, /SQL 51104/);
   assert.equal(
     query(`IF EXISTS (SELECT 1 FROM media.Asset WHERE PublicId = 'rollback')
     THROW 51201, 'Partial import', 1;
@@ -172,18 +203,18 @@ test("DB-03 отсутствующая ссылка, дубликат ID и по
   const original = await readFile(join(root, "Storage/news.json"), "utf8");
   const data = JSON.parse(original.replace(/^\uFEFF/, ""));
   await writeFile(path, JSON.stringify([...data, data[0]]));
-  runTool("import", fixture, /Duplicate news ID/);
+  runTool("reimport", fixture, /Duplicate news ID/);
   data[0].CoverImageId = "missing-cover";
   await writeFile(path, JSON.stringify(data));
-  runTool("import", fixture, /missing cover missing-cover/);
+  runTool("reimport", fixture, /missing cover missing-cover/);
   await writeFile(path, original);
   const image = join(fixture, "Storage/Images/1.jpg");
   const bytes = await readFile(image);
   bytes[bytes.length - 4] ^= 1;
   await writeFile(image, bytes);
-  runTool("import", fixture, /SQL 51102/);
+  runTool("reimport", fixture, /SQL 51102/);
   await writeFile(image, "invalid");
-  runTool("import", fixture, /mismatched image format/);
+  runTool("reimport", fixture, /mismatched image format/);
 });
 
 test("DB-04 видимость новости и обложки зависит от даты, статуса и готовности файла", () => {

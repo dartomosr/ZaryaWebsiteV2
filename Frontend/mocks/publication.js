@@ -1,6 +1,10 @@
+// Модуль publication.js — операции раздела mocks.
 import { HttpResponse } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 
+// publicationResponse — составляет ответ о публикации.
+// Вход: scenario — Scenario; item — текущая запись.
+// Результат: Promise — результат операции publicationResponse.
 /**
  * @template T
  * @param {string} scenario

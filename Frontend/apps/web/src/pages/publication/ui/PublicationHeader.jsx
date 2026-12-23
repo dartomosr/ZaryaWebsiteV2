@@ -1,5 +1,9 @@
+// Модуль PublicationHeader.jsx — операции раздела ui.
 import { publicationDate } from '../../../shared/api/publication.js';
 import { formatArticleText } from '@zarya/ui/article';
+// PublicationHeader — отображает заголовок и дату материала.
+// Вход: item — текущая запись; backLink.
+// Результат: разметка React для PublicationHeader.
 /** @param {{item:import('../model/usePublication.js').Publication,backLink:import('react').ReactElement}} props */
 export function PublicationHeader({ item, backLink }) {
   const publishedDate = (

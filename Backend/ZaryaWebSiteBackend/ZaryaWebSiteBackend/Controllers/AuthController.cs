@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Antiforgery;
+﻿// Модуль AuthController.cs — регистрация, вход, сеансы и профиль.
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
@@ -10,12 +11,17 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс AuthController — регистрация, вход, сеансы и профиль.
+// Зависимости: antiforgery — проверка защитного токена; schemes — Schemes; services — получение зависимостей приложения; configuration — настройки приложения; keycloakAdmin — клиент управления аккаунтами.
 [ApiController]
 public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvider schemes,
     IServiceProvider services, IConfiguration configuration, KeycloakAdminClient keycloakAdmin) : ControllerBase
 {
     private readonly SqlWebsiteFeatures? sqlFeatures = services.GetService<SqlWebsiteFeatures>();
     private readonly AccountOperationStore? accountOperations = services.GetService<AccountOperationStore>();
+    // GetCsrf — выдаёт токен для подтверждения изменяющих запросов (GET api/auth/csrf).
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/auth/csrf")]
     public IActionResult GetCsrf()
     {
@@ -24,6 +30,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return Ok(new { token });
     }
 
+    // GetSession — возвращает текущее состояние входа.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpGet("api/auth/session")]
     public async Task<IActionResult> GetSession()
     {
@@ -32,6 +41,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return Ok(SessionSnapshot.FromPrincipal(User, result.Properties?.ExpiresUtc));
     }
 
+    // Login — начинает вход через поставщика удостоверений (POST api/auth/login).
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/login")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Login()
@@ -66,11 +78,16 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return Ok(new { authorizationUrl });
     }
 
+    // Register — создаёт учётную запись и запускает подтверждение адреса (POST api/auth/register).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/register")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
         if (!await IsValidRequestAsync()) return Forbid();
+        if (request.DisplayName.Trim().Length < 3)
+            return UnprocessableEntity(new { code = "invalid_display_name", message = "Имя должно содержать от 3 до 30 символов без пробелов по краям." });
         if (request.Password.Length < 8 || !request.Password.Any(char.IsLetter) || !request.Password.Any(char.IsDigit))
             return UnprocessableEntity(new { code = "password_policy_failed" });
         if (sqlFeatures is null || accountOperations is null) return StatusCode(503, new { code = "sql_storage_required" });
@@ -90,6 +107,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // ResendVerification — повторно отправляет подтверждение адреса (POST api/auth/email/resend).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize]
     [HttpPost("api/auth/email/resend")]
     [EnableRateLimiting(WebsiteAuthentication.LoginRateLimit)]
@@ -112,6 +132,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (KeycloakAdminException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // Logout — завершает сеанс пользователя (POST api/auth/logout).
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/auth/logout")]
     public async Task<IActionResult> Logout()
     {
@@ -126,6 +149,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return NoContent();
     }
 
+    // GetMe — возвращает профиль текущего пользователя (GET api/me).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpGet("api/me")]
     public async Task<IActionResult> GetMe(CancellationToken cancellationToken)
@@ -148,6 +174,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // UpdateMe — проверяет и сохраняет отображаемое имя пользователя (PATCH api/me).
+    // Вход: request — данные обрабатываемого запроса; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPatch("api/me")]
     public async Task<IActionResult> UpdateMe([FromBody] DisplayNamePatch request, CancellationToken cancellationToken)
@@ -168,6 +197,8 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
             return new EmptyResult();
         }
 
+        if (request.DisplayName.Trim().Length < 3)
+            return UnprocessableEntity(new { code = "invalid_display_name", message = "Имя должно содержать от 3 до 30 символов без пробелов по краям." });
         var displayName = request.DisplayName.Trim();
         var issuer = configuration["Keycloak:Authority"]?.TrimEnd('/');
         if (string.IsNullOrWhiteSpace(issuer))
@@ -186,6 +217,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // UploadAvatar — загружает на сервер аватар (PUT api/me/avatar).
+    // Вход: file — выбранный файл; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpPut("api/me/avatar")]
     [RequestSizeLimit(2 * 1024 * 1024 + 64 * 1024)]
@@ -211,6 +245,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         catch (FeatureStoreException error) { return StatusCode(error.StatusCode, new { code = error.Message }); }
     }
 
+    // DeleteAvatar — удаляет аватар (DELETE api/me/avatar).
+    // Вход: cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
     [HttpDelete("api/me/avatar")]
     public async Task<IActionResult> DeleteAvatar(CancellationToken cancellationToken)
@@ -225,6 +262,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return Ok(profile with { AvatarUrl = null });
     }
 
+    // EnsureSqlAccountAsync — связывает текущий профиль с локальной базой.
+    // Вход: profile — данные учётной записи; issuer — поставщик удостоверения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     private Task<long> EnsureSqlAccountAsync(UserProfile profile, string issuer, CancellationToken cancellationToken)
     {
         var role = User.FindAll("zarya_roles").Select(claim => claim.Value)
@@ -232,6 +272,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return sqlFeatures!.EnsureAccountAsync(issuer, profile.Id, role, profile.DisplayName, cancellationToken);
     }
 
+    // IsValidRequestAsync — проверяет защитный токен запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> IsValidRequestAsync()
     {
         if (Request.Headers.TryGetValue("Origin", out var origin) &&
@@ -243,6 +286,9 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
         return await antiforgery.IsRequestValidAsync(HttpContext);
     }
 
+    // DetectImage — определяет изображение.
+    // Вход: bytes — двоичные данные.
+    // Результат: string? или null при отсутствии данных.
     private static string? DetectImage(ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length >= 3 && bytes[0] == 0xff && bytes[1] == 0xd8 && bytes[2] == 0xff) return "image/jpeg";
@@ -252,9 +298,13 @@ public class AuthController(IAntiforgery antiforgery, IAuthenticationSchemeProvi
     }
 }
 
+// Запись DisplayNamePatch — поля запроса (Auth).
+// Поля: DisplayName.
 public sealed record DisplayNamePatch(
     [param: Required, StringLength(30, MinimumLength = 3)] string DisplayName);
 
+// Запись RegisterRequest — поля запроса (Auth).
+// Поля: Username, DisplayName, Email, Password.
 public sealed record RegisterRequest(
     [param: Required, RegularExpression("^[a-zA-Z0-9_]{3,30}$")] string Username,
     [param: Required, StringLength(30, MinimumLength = 3)] string DisplayName,

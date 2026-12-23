@@ -1,4 +1,8 @@
+// Модуль node-assets.js — операции раздела mocks.
 import { readFile } from 'node:fs/promises';
+// loadAsset — загружает медиафайл.
+// Вход: name — имя поля или ресурса.
+// Результат: Promise — результат операции loadAsset.
 /** @param {string} name */
 export async function loadAsset(name) {
   try {

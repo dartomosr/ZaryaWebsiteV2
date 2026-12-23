@@ -1,3 +1,4 @@
+// Модуль EditorIcon.jsx — операции раздела markdown.
 const paths = {
   bullet: 'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
   numbered: 'M10 7h11M10 17h11M3 5l2-1v6M3 15c1-3 6-1 3 2l-3 3h4',
@@ -12,6 +13,9 @@ const paths = {
   import: 'M12 15V3m-5 7 5 5 5-5M4 15v5h16v-5',
   export: 'M12 3v12M7 8l5-5 5 5M4 15v5h16v-5',
 };
+// EditorIcon — отображает значок команды редактора.
+// Вход: name — имя элемента.
+// Результат: разметка React для EditorIcon.
 /** @param {{name:keyof typeof paths}} props */
 export function EditorIcon({ name }) {
   return (

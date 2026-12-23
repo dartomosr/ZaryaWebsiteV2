@@ -1,3 +1,4 @@
+// Модуль Discussion.jsx — операции раздела ui.
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -16,6 +17,9 @@ import './discussion.css';
 /** @typedef {import('../model/discussion.js').Message} Message */
 /** @typedef {import('../model/useDiscussion.js').Access} Access */
 
+// Discussion — отображает обсуждение публикации.
+// Вход: collection; id — ключ записи; enabled.
+// Результат: разметка React для Discussion.
 /** @param {{ collection: 'news' | 'updates', id: string, enabled: boolean }} props */
 export function Discussion({ collection, id, enabled }) {
   const session = useQuery(sessionQuery);
@@ -108,6 +112,9 @@ export function Discussion({ collection, id, enabled }) {
   );
 }
 
+// Reactions — отображает реакции пользователей.
+// Вход: access — разрешённые действия; allowed; query.
+// Результат: разметка React для Reactions.
 /**
  * @param {{
  *   access: Access,
@@ -165,6 +172,9 @@ function Reactions({ access, allowed, query }) {
   );
 }
 
+// Replies — отображает ответы на сообщение.
+// Вход: access — разрешённые действия; root.
+// Результат: разметка React для Replies.
 /** @param {{ access: Access, root?: Message }} props */
 function Replies({ access, root }) {
   const query = useThread(access, root);
@@ -177,6 +187,9 @@ function Replies({ access, root }) {
   );
 }
 
+// Thread — отображает ветвь комментариев.
+// Вход: access — разрешённые действия; root; query.
+// Результат: разметка React для Thread.
 /** @param {{ access: Access, root?: Message, query: ReturnType<typeof useThread> }} props */
 function Thread({ access, root, query }) {
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
@@ -230,6 +243,9 @@ function Thread({ access, root, query }) {
   );
 }
 
+// Entry — отображает элемент списка.
+// Вход: access — разрешённые действия; item — текущая запись; target.
+// Результат: разметка React для Entry.
 /** @param {{ access: Access, item: Message, target?: Message }} props */
 function Entry({ access, item, target }) {
   const [mode, setMode] = useState('');
@@ -237,6 +253,9 @@ function Entry({ access, item, target }) {
   const remove = useDiscussionChange(access.path);
   const own = Boolean(access.account && access.account === item.author.id);
 
+  // renderComment — формирует разметку комментарий.
+  // Вход: нет параметров.
+  // Результат: результат операции renderComment.
   function renderComment() {
     if (item.isPlaceholder) {
       return <p className="discussion__deleted">Комментарий недоступен</p>;

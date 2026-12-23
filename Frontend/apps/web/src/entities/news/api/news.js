@@ -1,3 +1,4 @@
+// Модуль news.js — операции раздела api.
 import {
   fetchPublicationJson,
   isRecord,
@@ -13,12 +14,15 @@ export { LOAD_ERROR };
 
 const NEWS_FIELDS = ['id', 'title', 'summary', 'publishedAt'];
 
+// getNews — проверяет параметры страницы и загружает карточки новостей.
+// Вход: page — номер страницы от 1 до 2147483647; pageSize — число карточек от 1 до 50; signal — прерывание HTTP-запроса.
+// Результат: Promise — страница карточек публикаций.
 /**
  * @param {{page?: number, pageSize?: number, signal?: AbortSignal}} [options]
  * @returns {Promise<import('./news.contract.js').NewsSummaryDto[]>}
  */
 export async function getNews({ page = 1, pageSize = 12, signal } = {}) {
-  const validPage = Number.isInteger(page) && page >= 1;
+  const validPage = Number.isInteger(page) && page >= 1 && page <= 2147483647;
   const validPageSize =
     Number.isInteger(pageSize) && pageSize >= 1 && pageSize <= 50;
   if (!validPage || !validPageSize) {
@@ -58,6 +62,9 @@ export async function getNews({ page = 1, pageSize = 12, signal } = {}) {
   }
 }
 
+// getNewsPublication — загружает статью и сопоставляет её идентификатор с запросом.
+// Вход: id — ключ искомого объекта; signal — сигнал отмены загрузки.
+// Результат: Promise — данные публикации или null при отсутствии.
 /**
  * @param {string} id
  * @param {AbortSignal} [signal]

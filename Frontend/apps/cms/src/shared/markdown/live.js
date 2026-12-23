@@ -1,3 +1,4 @@
+// Модуль live.js — операции раздела markdown.
 import { syntaxTree } from '@codemirror/language';
 import { StateField } from '@codemirror/state';
 import { Decoration, EditorView, WidgetType } from '@codemirror/view';
@@ -5,6 +6,9 @@ import { AuthError } from '@zarya/auth';
 import { apiBaseUrl } from '../api.js';
 import { getPreview } from '../media/index.js';
 
+// mediaId — извлекает идентификатор медиафайла.
+// Вход: source — исходный объект.
+// Результат: результат операции mediaId.
 /** @param {string} source */
 export function mediaId(source) {
   try {
@@ -27,12 +31,19 @@ export function mediaId(source) {
   }
 }
 
+// unescapeLabel — снимает экранирование подписи.
+// Вход: value — проверяемое значение.
+// Результат: результат операции unescapeLabel.
 /** @param {string} value */
 function unescapeLabel(value) {
   return value.replace(/\\([\\[\]*_\x60"])/g, '$1');
 }
 
+// Класс Photo — представление данных иллюстрацию.
 class Photo extends WidgetType {
+  // constructor — инициализирует объект и его зависимости.
+  // Вход: id — ключ искомого объекта; alt — Alt; caption — Caption; deny — Deny.
+  // Результат: без возвращаемого значения.
   /** @param {string} id @param {string} alt @param {string} caption @param {()=>void} deny */
   constructor(id, alt, caption, deny) {
     super();
@@ -41,6 +52,9 @@ class Photo extends WidgetType {
     this.caption = caption;
     this.deny = deny;
   }
+  // eq — проверяет совпадение значений.
+  // Вход: other — Other.
+  // Результат: результат операции eq.
   /** @param {Photo} other */
   eq(other) {
     return (
@@ -49,6 +63,9 @@ class Photo extends WidgetType {
       this.caption === other.caption
     );
   }
+  // toDOM — формирует представление DOM.
+  // Вход: view — вид отображения.
+  // Результат: результат операции toDOM.
   /** @param {EditorView} view */
   toDOM(view) {
     const figure = document.createElement('figure');
@@ -57,6 +74,9 @@ class Photo extends WidgetType {
     button.type = 'button';
     button.textContent = 'Загрузка фото…';
     button.setAttribute('aria-label', 'Редактировать изображение ' + this.alt);
+    // onclick — обрабатывает нажатие.
+    // Вход: нет параметров.
+    // Результат: без возвращаемого значения.
     button.onclick = () => {
       view.dispatch({
         selection: { anchor: view.posAtDOM(figure) },
@@ -107,6 +127,9 @@ class Photo extends WidgetType {
       });
     return figure;
   }
+  // destroy — освобождает ресурсы обработчика.
+  // Вход: dom — Dom.
+  // Результат: без возвращаемого значения.
   /** @param {HTMLElement} dom */
   destroy(dom) {
     cleanups.get(dom)?.();
@@ -116,7 +139,11 @@ class Photo extends WidgetType {
 // CodeMirror может сохранить DOM старого эквивалентного виджета.
 const cleanups = /** @type {WeakMap<HTMLElement,()=>void>} */ (new WeakMap());
 const hidden = Decoration.replace({});
+// Класс Bullet — представление данных Bullet.
 class Bullet extends WidgetType {
+  // toDOM — формирует представление DOM.
+  // Вход: нет параметров.
+  // Результат: результат операции toDOM.
   toDOM() {
     const mark = document.createElement('span');
     mark.textContent = '•';
@@ -132,12 +159,18 @@ const styles = new Map([
   ['Blockquote', 'md-quote'],
 ]);
 
+// decorate — добавляет визуальное оформление.
+// Вход: state — текущее состояние; deny — Deny.
+// Результат: результат операции decorate.
 /** @param {import('@codemirror/state').EditorState} state @param {()=>void} deny */
 export function decorate(state, deny) {
   const ranges =
     /** @type {import('@codemirror/state').Range<Decoration>[]} */ ([]);
   const { from: start, to: end } = state.selection.main;
   syntaxTree(state).iterate({
+    // enter — обрабатывает вход в элемент.
+    // Вход: { node, from, to, name } — поля параметров компонента или запроса.
+    // Результат: результат операции enter.
     enter({ node, from, to, name }) {
       const active = start <= to && end >= from;
       const style = styles.get(name);
@@ -234,12 +267,21 @@ export function decorate(state, deny) {
   return Decoration.set(ranges, true);
 }
 
+// livePreview — обновляет предпросмотр при редактировании.
+// Вход: deny — Deny.
+// Результат: результат операции livePreview.
 /** @param {()=>void} deny */
 export function livePreview(deny) {
   return StateField.define({
+    // create — создаёт новую запись.
+    // Вход: state — текущее состояние.
+    // Результат: результат операции create.
     create(state) {
       return decorate(state, deny);
     },
+    // update — применяет изменения состояния.
+    // Вход: previous — Previous; tr — Tr.
+    // Результат: результат операции update.
     update(previous, tr) {
       if (
         !tr.docChanged &&
@@ -250,6 +292,9 @@ export function livePreview(deny) {
       }
       return decorate(tr.state, deny);
     },
+    // provide — передаёт данные потребителю.
+    // Вход: field — имя атрибута.
+    // Результат: результат операции provide.
     provide: (field) => {
       return EditorView.decorations.from(field);
     },

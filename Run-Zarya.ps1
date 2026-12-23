@@ -1,5 +1,8 @@
 ﻿$ErrorActionPreference = 'Stop'
 
+# Test-LocalPort — признак доступности порта.
+# Вход: Port — локальный порт.
+# Результат: признак доступности порта.
 function Test-LocalPort([int] $Port) {
     $client = New-Object System.Net.Sockets.TcpClient
     try {
@@ -14,12 +17,18 @@ function Test-LocalPort([int] $Port) {
     }
 }
 
+# Start-VisiblePowerShell — новый процесс PowerShell.
+# Вход: WorkingDirectory — рабочая папка, Command — команда.
+# Результат: новый процесс PowerShell.
 function Start-VisiblePowerShell([string] $WorkingDirectory, [string] $Command) {
     Start-Process -FilePath 'powershell.exe' -WorkingDirectory $WorkingDirectory -ArgumentList @(
         '-NoExit', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', $Command
     ) | Out-Null
 }
 
+# Wait-LocalPort — ожидание запуска либо ошибка по тайм-ауту.
+# Вход: Port — порт, Name — имя службы.
+# Результат: ожидание запуска либо ошибка по тайм-ауту.
 function Wait-LocalPort([int] $Port, [string] $Name) {
     for ($attempt = 0; $attempt -lt 90; $attempt++) {
         if (Test-LocalPort $Port) { return }

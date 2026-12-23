@@ -1,8 +1,12 @@
+// Модуль site-content.js — операции раздела mocks.
 import { http, HttpResponse } from 'msw/http';
 import { demoDescription, faqItems } from './content-fixtures.js';
 import { previewSnapshot } from './presskit-archive.js';
 import { publicationResponse } from './publication.js';
 
+// faqHandler — выдаёт тестовые вопросы и ответы.
+// Вход: baseUrl — Base Url; scenario — Scenario.
+// Результат: результат операции faqHandler.
 /** @param {string} baseUrl @param {string} scenario */
 export function faqHandler(baseUrl, scenario = 'default') {
   return http.get(new URL('faq', baseUrl).href, () => {
@@ -13,6 +17,9 @@ export function faqHandler(baseUrl, scenario = 'default') {
   });
 }
 
+// pressKitHandler — обслуживает запрос пресс-кита.
+// Вход: baseUrl — Base Url; scenario — Scenario.
+// Результат: результат операции pressKitHandler.
 /** @param {string} baseUrl @param {string} scenario */
 export function pressKitHandler(baseUrl, scenario = 'default') {
   return http.get(new URL('presskit', baseUrl).href, () =>

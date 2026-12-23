@@ -1,10 +1,11 @@
+// Модуль Program.cs — создание схемы, импорт и подготовка учётной записи SQL.
 using System.Data;
 using System.Text.RegularExpressions;
 using Microsoft.Data.SqlClient;
 
-if (args is not ([("schema" or "import" or "local-runtime"), var repository]))
+if (args is not ([("schema" or "import" or "reimport" or "local-runtime"), var repository]))
 {
-    Console.Error.WriteLine("Usage: DatabaseTool <schema|import|local-runtime> <repository-root>");
+    Console.Error.WriteLine("Usage: DatabaseTool <schema|import|reimport|local-runtime> <repository-root>");
     return 2;
 }
 
@@ -28,7 +29,8 @@ try
             await ApplySchemaAsync(database, scripts);
             break;
         case "import":
-            if (await LegacyImportCompletedAsync(database))
+        case "reimport":
+            if (args[0] == "import" && await LegacyImportCompletedAsync(database))
             {
                 Console.WriteLine("Legacy publications were already imported; skipping the one-time import.");
                 break;
@@ -60,12 +62,18 @@ catch (Exception error) when (error is IOException or ArgumentException or Inval
     return 1;
 }
 
+// LegacyImportCompletedAsync — проверяет наличие записей первого импорта.
+// Вход: database — подключение к данным.
+// Результат: true при выполнении условия, иначе false.
 static async Task<bool> LegacyImportCompletedAsync(SqlConnection database)
 {
     using var command = new SqlCommand("SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM ops.LegacyPublicationImport) THEN 1 ELSE 0 END AS bit)", database);
     return (bool)(await command.ExecuteScalarAsync() ?? false);
 }
 
+// ApplySchemaAsync — применяет скрипты схемы под блокировкой SQL Server.
+// Вход: database — подключение к данным; scripts — каталог SQL-скриптов.
+// Результат: задача без возвращаемого значения.
 static async Task ApplySchemaAsync(SqlConnection database, string scripts)
 {
     using (var gate = new SqlCommand("""
@@ -112,6 +120,9 @@ static async Task ApplySchemaAsync(SqlConnection database, string scripts)
     }
 }
 
+// PrepareLocalRuntimeAsync — настраивает ограниченные права локального процесса API.
+// Вход: database — подключение к данным; server — адрес или процесс сервера.
+// Результат: задача без возвращаемого значения.
 static async Task PrepareLocalRuntimeAsync(SqlConnection database, string server)
 {
     if (!server.Equals("tcp:127.0.0.1,14333", StringComparison.OrdinalIgnoreCase))

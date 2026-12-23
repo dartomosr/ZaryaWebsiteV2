@@ -1,3 +1,4 @@
+// Модуль cms-media.js — операции раздела mocks.
 import { createCmsStore } from './cms-store.js';
 import { cmsUpdateHandlers } from './cms-updates.js';
 import { cmsNewsHandlers } from './cms-news.js';
@@ -9,6 +10,9 @@ import { newsArticles } from './news-fixtures.js';
 import { previewSnapshot } from './presskit-archive.js';
 import { updateSamples } from './updates.js';
 
+// fixtures — подготавливает набор тестовых данных.
+// Вход: baseUrl — Base Url.
+// Результат: результат операции fixtures.
 /** @typedef {{kind:string,scope:string,resourceId:string,title:string}} Reference */
 /** @typedef {{id:string,fileName:string,mimeType:string,createdAt:string,references:Reference[],bytes?:ArrayBuffer,blob?:Blob}} Entry */
 
@@ -77,6 +81,9 @@ function fixtures(baseUrl) {
   return [...items.values()];
 }
 
+// denied — обрабатывает отказ в доступе.
+// Вход: request — данные обрабатываемого запроса.
+// Результат: результат операции denied.
 /** @param {Request} request */
 function denied(request) {
   const session = snapshot();
@@ -92,6 +99,9 @@ function denied(request) {
   }
 }
 
+// imageType — определяет формат изображения.
+// Вход: bytes — двоичные данные.
+// Результат: результат операции imageType.
 /** @param {ArrayBuffer} bytes */
 function imageType(bytes) {
   const header = String.fromCharCode(
@@ -108,6 +118,9 @@ function imageType(bytes) {
   }
 }
 
+// cmsMediaHandlers — обслуживает тестовые запросы медиатеки.
+// Вход: baseUrl — Base Url; loadAsset — Load медиафайл.
+// Результат: результат операции cmsMediaHandlers.
 /** @param {string} baseUrl @param {import('./media.js').LoadMockAsset} loadAsset */
 export function cmsMediaHandlers(baseUrl, loadAsset) {
   const list = new URL('cms/media', baseUrl).href;
@@ -115,6 +128,9 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
   const original = fixtures(baseUrl);
   const assets = new Map(original.map((file) => [file.id, file]));
   const access = createCmsStore();
+  // entries — перечисляет записи набора.
+  // Вход: state — текущее состояние.
+  // Результат: результат операции entries.
   /** @param {import('./cms-store.js').State} state */
   function entries(state) {
     const revisions = [...state.revisions, ...state.updateRevisions];
@@ -175,6 +191,9 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
     }
     return items;
   }
+  // content — извлекает содержимое материала.
+  // Вход: item — текущая запись.
+  // Результат: Promise — результат операции content.
   /** @param {Entry} item */
   async function content(item) {
     if (item.blob) {
@@ -187,6 +206,9 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
     source.bytes ??= await loadAsset(source.fileName);
     return source.bytes;
   }
+  // metadata — формирует метаданные элемента.
+  // Вход: item — текущая запись.
+  // Результат: Promise — объект с полями id, url, fileName, mimeType, createdAt, usageCount, sizeBytes.
   /** @param {Entry} item */
   async function metadata(item) {
     const { id, fileName, mimeType, createdAt, references } = item;
@@ -204,6 +226,9 @@ export function cmsMediaHandlers(baseUrl, loadAsset) {
       sizeBytes,
     };
   }
+  // withEntry — добавляет запись в набор.
+  // Вход: request — данные обрабатываемого запроса; id — ключ искомого объекта; action — выбранное действие.
+  // Результат: Promise — результат операции withEntry.
   /** @param {Request} request @param {unknown} id @param {(entry:Entry)=>Response|Promise<Response>} action */
   async function withEntry(request, id, action) {
     const error = denied(request);

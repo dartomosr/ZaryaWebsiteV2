@@ -1,3 +1,4 @@
+// Модуль discussion.js — операции раздела mocks.
 import { state, commit, status, visibleReplies } from './discussion-state.js';
 import { commentsEnabled, updateSamples } from './updates.js';
 import { discussions } from './discussion-fixtures.js';
@@ -18,6 +19,9 @@ const types = [
   { id: 'dislike', label: 'Не нравится', iconKey: 'dislike' },
 ];
 
+// failure — преобразует ошибочный ответ в сообщение для клиента.
+// Вход: status — состояние или код ответа.
+// Результат: результат операции failure.
 /** @param {number} status */
 function failure(status) {
   return HttpResponse.json(
@@ -25,6 +29,9 @@ function failure(status) {
     { status, headers },
   );
 }
+// denied — обрабатывает отказ в доступе.
+// Вход: request — данные обрабатываемого запроса.
+// Результат: результат операции denied.
 /** @param {Request} request */
 function denied(request) {
   if (snapshot().state !== 'active') {
@@ -48,6 +55,9 @@ function denied(request) {
   return null;
 }
 
+// page — выбирает страницу результатов.
+// Вход: request — данные обрабатываемого запроса; list — список.
+// Результат: результат операции page.
 /** @param {Request} request @param {object[]} list */
 function page(request, list) {
   const query = new URL(request.url).searchParams;
@@ -70,12 +80,18 @@ function page(request, list) {
   });
 }
 
+// discussionHandlers — подготавливает имитацию обсуждения.
+// Вход: baseUrl — Base Url.
+// Результат: объект с полями handlers, deleteContributions.
 /** @param {string} baseUrl */
 export function discussionHandlers(baseUrl) {
   const news = new URL('news/:id', baseUrl).href;
   const comment = new URL('comments/:id', baseUrl).href;
   /** @type {Map<string,Map<string,string>>} */
   const votes = new Map();
+  // myVotes — извлекает реакции текущего пользователя.
+  // Вход: нет параметров.
+  // Результат: результат операции myVotes.
   function myVotes() {
     const id = snapshot().user?.id ?? '';
     let selected = votes.get(id);
@@ -87,6 +103,9 @@ export function discussionHandlers(baseUrl) {
   }
   /** @typedef {import('./discussion-state.js').Row} Row */
   const updates = updateSamples(baseUrl);
+  // publicComments — отбирает видимые сообщения.
+  // Вход: list — список.
+  // Результат: результат операции publicComments.
   /** @param {Row[]} list */
   function publicComments(list) {
     return list.flatMap((source) => {
@@ -114,10 +133,16 @@ export function discussionHandlers(baseUrl) {
       };
     });
   }
+  // exists — проверяет существование объекта.
+  // Вход: id — ключ искомого объекта.
+  // Результат: результат операции exists.
   /** @param {unknown} id */
   function exists(id) {
     return newsArticles.some((article) => article.id === id);
   }
+  // counts — подсчитывает элементы по группам.
+  // Вход: id — ключ искомого объекта.
+  // Результат: результат операции counts.
   /** @param {string} id */
   function counts(id) {
     const selected = myVotes().get(id) ?? null;
@@ -135,6 +160,9 @@ export function discussionHandlers(baseUrl) {
       { headers },
     );
   }
+  // find — находит запись по условию.
+  // Вход: id — ключ искомого объекта.
+  // Результат: результат операции find.
   /** @param {unknown} id */
   function find(id) {
     const row = state.rows.find((item) => item.id === id);
@@ -142,6 +170,9 @@ export function discussionHandlers(baseUrl) {
       return row;
     }
   }
+  // valid — проверяет допустимость переданных данных.
+  // Вход: value — проверяемое значение.
+  // Результат: результат операции valid.
   /** @param {unknown} value @returns {value is string} */
   function valid(value) {
     return (
@@ -150,12 +181,18 @@ export function discussionHandlers(baseUrl) {
       value.length <= 1000
     );
   }
+  // commentHandlers — обслуживает тестовые операции комментариев.
+  // Вход: materialType — материал Type.
+  // Результат: результат операции commentHandlers.
   /** @param {'news'|'update'} materialType */
   function commentHandlers(materialType) {
     const endpoint = new URL(
       materialType === 'news' ? 'news/:id/comments' : 'updates/:id/comments',
       baseUrl,
     ).href;
+    // available — проверяет доступность операции.
+    // Вход: id — ключ искомого объекта.
+    // Результат: результат операции available.
     /** @param {unknown} id */
     function available(id) {
       if (isHidden(materialType, String(id))) {
@@ -253,6 +290,9 @@ export function discussionHandlers(baseUrl) {
       }),
     ];
   }
+  // deleteContributions — удаляет Contributions.
+  // Вход: id — ключ искомого объекта; erase — Erase.
+  // Результат: Promise — результат операции deleteContributions.
   /** @param {string} id @param {boolean} erase */
   async function deleteContributions(id, erase) {
     const next = structuredClone(state);

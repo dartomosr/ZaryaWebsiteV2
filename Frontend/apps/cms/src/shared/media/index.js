@@ -1,3 +1,4 @@
+// Модуль index.js — операции раздела media.
 export { MediaPicker } from './ui/MediaPicker.jsx';
 export { getPreview } from './api/media.js';
 export { MediaDialog } from './ui/MediaDialog.jsx';

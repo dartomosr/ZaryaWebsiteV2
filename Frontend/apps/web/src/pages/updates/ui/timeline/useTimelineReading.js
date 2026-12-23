@@ -1,5 +1,9 @@
+// Модуль useTimelineReading.js — операции раздела timeline.
 import { useEffect, useRef, useState } from 'react';
 
+// scrollBehavior — выбирает режим прокрутки.
+// Вход: нет параметров.
+// Результат: результат операции scrollBehavior.
 export function scrollBehavior() {
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     return 'instant';
@@ -8,6 +12,9 @@ export function scrollBehavior() {
   return 'smooth';
 }
 
+// readingIndex — определяет индекс читаемого выпуска.
+// Вход: entries — список элементов; center — Center.
+// Результат: результат операции readingIndex.
 // Card heights vary. Locate the first bottom below the reading line, then check
 // the gap above that card. Only logarithmically many DOM reads are needed.
 /** @param {HTMLCollection} entries @param {number} center */
@@ -34,6 +41,9 @@ function readingIndex(entries, center) {
   return low;
 }
 
+// useTimelineReading — управляет состоянием Timeline Reading.
+// Вход: items — набор записей; browsing — Browsing; detailed — Detailed.
+// Результат: объект с полями list, rail, detail, mobile, activeId.
 /**
  * @param {import('../../../../entities/update/index.js').UpdateListItem[]} items
  * @param {boolean} browsing

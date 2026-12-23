@@ -1,3 +1,4 @@
+// Модуль UpdatesPage.jsx — операции раздела updates.
 import { useMemo, useState } from 'react';
 import { MarkdownEditor } from '../../shared/markdown/index.js';
 import { PickerDialog, Preview } from '../../shared/media/index.js';
@@ -29,6 +30,9 @@ import {
 } from './api.js';
 import { UpdatesList } from './UpdatesList.jsx';
 import { useDirectory } from '../../shared/useDirectory.js';
+// UpdatesPage — отображает страницу обновлений.
+// Вход: route; controls.
+// Результат: разметка React для UpdatesPage.
 /** @typedef {import('../../shared/useDraft.js').Controls} Controls */
 /** @param {Controls & {route:string}} props */
 export default function UpdatesPage({ route, ...controls }) {
@@ -51,6 +55,9 @@ export default function UpdatesPage({ route, ...controls }) {
     />
   );
 }
+// Existing — отображает ранее сохранённую запись.
+// Вход: id — ключ записи; controls.
+// Результат: разметка React для Existing.
 /** @param {Controls & {id:string}} props */
 function Existing({ id, ...controls }) {
   const { data, error, retry } = useDirectory(getUpdate, id, controls.deny);
@@ -82,6 +89,9 @@ function Existing({ id, ...controls }) {
     </>
   );
 }
+// UpdateEditor — отображает редактор выпуска.
+// Вход: props — параметры компонента.
+// Результат: разметка React для UpdateEditor.
 /** @param {Controls & {initial?:Awaited<ReturnType<typeof getUpdate>>}} props */
 function UpdateEditor(props) {
   const { deny } = props;
@@ -120,11 +130,20 @@ function UpdateEditor(props) {
     get: getUpdate,
     schedule: scheduleUpdate,
     changeState: changeUpdateState,
+    // ready — проверяет готовность к операции.
+    // Вход: form — значения формы.
+    // Результат: результат операции ready.
     publication: { ...publication, ready: (form) => !issues(form).length },
     conflict:
       'Обновление изменено в другой вкладке. Скопируйте свои правки и откройте выпуск заново.',
+    // valid — проверяет допустимость переданных данных.
+    // Вход: form — значения формы.
+    // Результат: результат операции valid.
     valid: (form) =>
       sections.every(({ key }) => (form.sections[key]?.length ?? 0) <= limit),
+    // hasContent — проверяет наличие содержимое материала.
+    // Вход: form — значения формы.
+    // Результат: результат операции hasContent.
     hasContent: (form) =>
       Boolean(
         form.version.trim() ||

@@ -1,9 +1,13 @@
+// Модуль profile-query.js — операции раздела model.
 import { queryOptions, skipToken } from '@tanstack/react-query';
 import { getProfile, ProfileAccessError } from '../api/session.js';
 import { sessionQuery } from './session-query.js';
 
 export const profileQueryKey = ['auth', 'profile'];
 
+// profileQuery — настраивает получение профиля.
+// Вход: userId — ключ пользователя.
+// Результат: результат операции profileQuery.
 /** @param {string | undefined} userId */
 export function profileQuery(userId) {
   return queryOptions({
@@ -13,6 +17,9 @@ export function profileQuery(userId) {
   });
 }
 
+// loadProfile — загружает профиль.
+// Вход: userId — ключ пользователя.
+// Результат: результат операции loadProfile.
 /** @param {string} userId */
 function loadProfile(userId) {
   /** @param {import('@tanstack/react-query').QueryFunctionContext} context */

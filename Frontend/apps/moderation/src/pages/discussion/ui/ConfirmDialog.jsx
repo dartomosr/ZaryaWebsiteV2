@@ -1,3 +1,4 @@
+// Модуль ConfirmDialog.jsx — операции раздела ui.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AuthError, ProfileAccessError } from '@zarya/auth';
 import { BanDeadline } from './BanDeadline.jsx';
@@ -13,6 +14,9 @@ const labels = {
   ban: ['Запрет на комментирование', 'Выдать запрет', 'Запрет установлен.'],
   remove: ['Снять запрет', 'Снять запрет', 'Запрет снят.'],
 };
+// ConfirmDialog — отображает подтверждение решения модератора.
+// Вход: action — команда; stale — устаревшее состояние; access — разрешённые действия; cancel — отмена действия; done — уведомление об успехе.
+// Результат: разметка React для ConfirmDialog.
 /** @typedef {import('../api/moderation.js').Action} Action */
 /** @param {{action:Action,stale:boolean,access:import('@zarya/ui').StaffContext,cancel:()=>void,done:(message:string)=>void}} props */
 export function ConfirmDialog({ action, stale, access, cancel, done }) {
@@ -30,6 +34,9 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
     };
   }, []);
 
+  // submit — проверяет поля и отправляет форму.
+  // Вход: event — событие интерфейса.
+  // Результат: Promise — без возвращаемого значения.
   /** @param {import('react').SubmitEvent<HTMLFormElement>} event */
   async function submit(event) {
     event.preventDefault();
@@ -51,6 +58,12 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
         const time = Date.parse(String(fields.get('expires')));
         if (!(time > Date.now())) {
           setError('Укажите дату и время в будущем.');
+          return;
+        }
+        if (time > Date.now() + 3650 * 86400000) {
+          setError(
+            'Выберите срок до 3650 дней или установите бессрочный запрет.',
+          );
           return;
         }
         expiresAt = new Date(time).toISOString();
@@ -87,6 +100,9 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
     }
   }
 
+  // renderConfirmation — формирует разметку подтверждение действия.
+  // Вход: нет параметров.
+  // Результат: результат операции renderConfirmation.
   function renderConfirmation() {
     if (stale) {
       return (
@@ -104,6 +120,9 @@ export function ConfirmDialog({ action, stale, access, cancel, done }) {
       );
     }
 
+    // renderBanTarget — формирует разметку Ban Target.
+    // Вход: нет параметров.
+    // Результат: результат операции renderBanTarget.
     function renderBanTarget() {
       if (action.kind !== 'ban') {
         return null;

@@ -1,3 +1,4 @@
+// Модуль TwoFactor.jsx — операции раздела ui.
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { accountApi } from '../api/account.js';
@@ -9,6 +10,9 @@ import {
   proof,
 } from './AccountForm.jsx';
 
+// TwoFactor — отображает настройку второго фактора.
+// Вход: mode — режим работы; done — уведомление об успехе; cancel — отмена действия; hint.
+// Результат: разметка React для TwoFactor.
 /** @param {{mode:'setup'|'rotate'|'disable',done:()=>void,cancel:()=>void,hint?:string}} props */
 export function TwoFactor({ mode, done, cancel, hint }) {
   const [setup, setSetup] = useState(

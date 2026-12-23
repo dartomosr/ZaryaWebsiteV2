@@ -1,6 +1,10 @@
+// Модуль MarkdownContent.jsx — операции раздела markdown.
 import { Link } from 'react-router';
 import { apiBaseUrl } from '../../config/index.js';
 import { ArticlePhoto, createMarkdown } from '@zarya/ui/article';
+// resolveArticleImage — определяет Article изображение.
+// Вход: src — Src.
+// Результат: результат операции resolveArticleImage.
 /** @param {string | undefined} src */
 function resolveArticleImage(src) {
   if (src?.startsWith('/api/images/')) {
@@ -9,6 +13,9 @@ function resolveArticleImage(src) {
   return src;
 }
 
+// PublicImage — отображает общедоступное изображение.
+// Вход: src — адрес файла; alt — текстовое описание; title — заголовок; standalone.
+// Результат: разметка React для PublicImage.
 /** @param {import('@zarya/ui/article').ArticleImageProps} props */
 function PublicImage({ src, alt, title, standalone }) {
   const url = resolveArticleImage(src);

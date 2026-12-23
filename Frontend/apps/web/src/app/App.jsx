@@ -1,3 +1,4 @@
+// Модуль App.jsx — операции раздела app.
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -20,6 +21,9 @@ import { UpdatesPage } from '../pages/updates/index.js';
 import { SiteLayout } from '../shared/ui/site-layout/index.js';
 import { useScrollbarWidth } from './useScrollbarWidth.js';
 
+// App — отображает корневой экран приложения.
+// Вход: mockAuth.
+// Результат: разметка React для App.
 /** @param {import('react').ComponentProps<typeof LoginPage>} props */
 export default function App({ mockAuth }) {
   useScrollbarWidth();
@@ -37,6 +41,9 @@ export default function App({ mockAuth }) {
   const newsScrollPosition =
     navigationType === 'POP' ? newsScrollPositions[key] : undefined;
 
+  // rememberNewsScroll — сохраняет позицию прокрутки ленты.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function rememberNewsScroll() {
     const scrollY = window.scrollY;
     setNewsScrollPositions((positions) => ({

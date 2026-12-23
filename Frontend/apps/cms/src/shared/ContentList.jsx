@@ -1,6 +1,10 @@
+// Модуль ContentList.jsx — операции раздела shared.
 import { useEffect, useState } from 'react';
 import { useDirectory } from './useDirectory.js';
 import './content.css';
+// ContentList — отображает список материалов с фильтрами.
+// Вход: deny; area; load; renderItem.
+// Результат: разметка React для ContentList.
 /** @template {{scheduledAt:string|null}} T
  * @param {{deny:()=>void,area:'news'|'updates',load:(query:string,signal:AbortSignal)=>Promise<{items:T[],nextPage:number|null}>,renderItem:(item:T)=>import('react').ReactNode}} props */
 export function ContentList({ deny, area, load, renderItem }) {

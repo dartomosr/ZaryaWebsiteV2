@@ -1,3 +1,4 @@
+// Модуль ProfilePage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from 'react-router';
@@ -10,6 +11,9 @@ import {
 import '../../../shared/ui/account-page/account-page.css';
 import { ProfileDetails } from './ProfileDetails.jsx';
 import './profile-page.css';
+// ProfilePage — отображает профиль пользователя.
+// Вход: signOut; hint.
+// Результат: разметка React для ProfilePage.
 /** @param {{ signOut?: () => void,hint?:string }} props */
 export function ProfilePage({ signOut, hint }) {
   usePageMetadata('Профиль', 'Профиль пользователя ЗАРЯ.');

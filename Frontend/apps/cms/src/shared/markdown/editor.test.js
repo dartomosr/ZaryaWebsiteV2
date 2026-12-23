@@ -1,3 +1,4 @@
+// Модуль editor.test.js — автоматические проверки.
 import { afterEach, expect, test, vi } from 'vitest';
 import { undo, redo } from '@codemirror/commands';
 import { createEditor, mode, sourceMode, visualMode } from './editor.js';
@@ -13,6 +14,9 @@ import {
 import { mediaId } from './live.js';
 
 const views = /** @type {import('@codemirror/view').EditorView[]} */ ([]);
+// openEditor — открывает редактор.
+// Вход: doc — Doc.
+// Результат: результат операции openEditor.
 /** @param {string} doc */
 function openEditor(doc) {
   const view = createEditor(document.body, doc, vi.fn(), vi.fn());

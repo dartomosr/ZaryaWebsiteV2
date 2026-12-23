@@ -1,3 +1,4 @@
+// Модуль cms-state.js — операции раздела mocks.
 import { http } from 'msw/http';
 import { fail } from './account-handlers.js';
 import {
@@ -6,6 +7,9 @@ import {
   deliverPublications,
 } from './publication-sync.js';
 
+// stateHandlers — обслуживает запросы состояния.
+// Вход: target — целевой объект; kind — разновидность объекта; access — доступные действия; denied — Denied; record — запись для клиента; detail — Detail.
+// Результат: результат операции stateHandlers.
 /** @typedef {import('./cms-store.js').State} State */
 /** @template {{status:string, draft:unknown, published:unknown,editVersion:number}} T
  * @param {string} target
@@ -15,6 +19,9 @@ import {
  * @param {(state:State,id:string)=>T|null} record
  * @param {(item:T|null)=>Response} detail */
 export function stateHandlers(target, kind, access, denied, record, detail) {
+  // change — применяет правку пользователя.
+  // Вход: request — данные обрабатываемого запроса; id — ключ искомого объекта; action — выбранное действие.
+  // Результат: Promise — результат операции change.
   /** @param {Request} request @param {string} id @param {'discard'|'unpublish'|'unschedule'} action */
   async function change(request, id, action) {
     const error = denied(request);

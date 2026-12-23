@@ -1,3 +1,4 @@
+-- Модуль 05_SeedCatalogs.sql — начальные значения справочников.
 USE [ZaryaWebsite];
 GO
 

@@ -1,7 +1,11 @@
+// Модуль WorldMachineTerminal.jsx — операции раздела ui.
 import { useRef } from 'react';
 import { gameDescription, gameTitle } from '../../../shared/config/index.js';
 import './world-machine-terminal.css';
 
+// WorldMachineTerminal — отображает текстовые разделы игрового мира.
+// Вход: нет параметров.
+// Результат: разметка React для WorldMachineTerminal.
 export default function WorldMachineTerminal() {
   const dialogRef = useRef(/** @type {HTMLDialogElement | null} */ (null));
   const triggerRef = useRef(/** @type {HTMLButtonElement | null} */ (null));

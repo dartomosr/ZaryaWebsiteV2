@@ -1,3 +1,4 @@
+-- Модуль 01_CreateSchema.sql — таблицы и ограничения целостности.
 USE [ZaryaWebsite];
 GO
 

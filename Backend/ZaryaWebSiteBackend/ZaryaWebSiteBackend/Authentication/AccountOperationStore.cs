@@ -1,3 +1,4 @@
+// Модуль AccountOperationStore.cs — хранение и погашение одноразовых подтверждений аккаунта.
 using System.Net;
 using System.Net.Mail;
 using System.Security.Cryptography;
@@ -8,8 +9,13 @@ using ZaryaWebSite.StorageProvider;
 
 namespace ZaryaWebSite.WebApi.Authentication;
 
+// Класс AccountOperationStore — хранение и погашение одноразовых подтверждений аккаунта.
+// Зависимости: database — подключение к данным; configuration — настройки приложения.
 public sealed class AccountOperationStore(PublicationDbContext database, IConfiguration configuration)
 {
+    // CreateTokenAsync — создаёт токен подтверждения.
+    // Вход: userId — ключ пользователя; kind — разновидность объекта; recipient — Recipient; cancellationToken — отмена запроса вызывающей стороной; requestedEmail — Requested почтовый адрес; requestedBy — Requested By; lifetimeMinutes — Lifetime Minutes.
+    // Результат: string.
     public async Task<string> CreateTokenAsync(long userId, string kind, string recipient, CancellationToken cancellationToken,
         string? requestedEmail = null, long? requestedBy = null, int lifetimeMinutes = 30)
     {
@@ -48,6 +54,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         return token;
     }
 
+    // ConsumeAsync — погашает одноразовое подтверждение после проверки.
+    // Вход: token — маркер подтверждения; expectedKind — ожидаемый тип объекта; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (long UserId, string Kind, string? RequestedEmail) или null при отсутствии данных.
     public async Task<(long UserId, string Kind, string? RequestedEmail)> ConsumeAsync(string token, string? expectedKind,
         CancellationToken cancellationToken)
     {
@@ -66,6 +75,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         return (record.TargetUserId.Value, record.Kind, record.RequestedEmail);
     }
 
+    // InspectAsync — проверяет метаданные и содержимое файла перед импортом.
+    // Вход: token — маркер подтверждения; expectedKind — ожидаемый тип объекта; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (long UserId, string Kind, string? RequestedEmail) или null при отсутствии данных.
     public async Task<(long UserId, string Kind, string? RequestedEmail)> InspectAsync(string token, string expectedKind,
         CancellationToken cancellationToken)
     {
@@ -75,6 +87,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         return (record.TargetUserId.Value, record.Kind, record.RequestedEmail);
     }
 
+    // FindAsync — ищет действующую операцию по подтверждению.
+    // Вход: digest — Digest; expectedKind — ожидаемый тип объекта; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: OperationRow? или null при отсутствии данных.
     private Task<OperationRow?> FindAsync(byte[] digest, string? expectedKind, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<OperationRow>($"""
             SELECT operation.TargetUserId, operation.OperationId, operation.Kind, pending.RequestedEmail
@@ -86,14 +101,23 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
               AND operation.ExpiresAtUtc > SYSUTCDATETIME() AND ({expectedKind} IS NULL OR operation.Kind = {expectedKind})
             """).SingleOrDefaultAsync(cancellationToken);
 
+    // GetPendingEmailAsync — получает адрес, ожидающий подтверждения.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetPendingEmailAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"SELECT RequestedEmail AS Value FROM [account].PendingEmailChange WHERE UserId = {userId}")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // GetSubjectAsync — определяет внешний идентификатор пользователя.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetSubjectAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"SELECT Subject AS Value FROM [account].UserAccount WHERE UserId = {userId} AND [Status] = 'active'")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // GetUserIdAsync — определяет внутренний ключ текущего пользователя.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> GetUserIdAsync(string issuer, string subject, CancellationToken cancellationToken)
     {
         var id = await database.Database.SqlQuery<long>($"""
@@ -104,13 +128,22 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         return id == 0 ? throw new FeatureStoreException(404, "account_not_found") : id;
     }
 
+    // GetRoleAsync — определяет роль по учётной записи.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string? или null при отсутствии данных.
     public Task<string?> GetRoleAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<string?>($"SELECT RoleCode AS Value FROM [account].UserAccount WHERE UserId = {userId} AND [Status] = 'active'")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // ClearPendingEmailAsync — очищает адрес, ожидающий подтверждения.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public Task ClearPendingEmailAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM [account].PendingEmailChange WHERE UserId = {userId};", cancellationToken);
 
+    // DeleteAccountAsync — удаляет учётную запись.
+    // Вход: userId — ключ пользователя; commentAction — комментарий команду; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task DeleteAccountAsync(long userId, string commentAction, CancellationToken cancellationToken)
     {
         var role = await GetRoleAsync(userId, cancellationToken);
@@ -139,6 +172,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         await tx.CommitAsync(cancellationToken);
     }
 
+    // TransferOwnershipAsync — передаёт права владельца выбранной учётной записи.
+    // Вход: ownerUserId — ключ для поиска ownerUser; targetUserId — ключ для поиска targetUser; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task TransferOwnershipAsync(long ownerUserId, long targetUserId, CancellationToken cancellationToken)
     {
         if (ownerUserId == targetUserId) throw new FeatureStoreException(409, "cannot_transfer_ownership_to_self");
@@ -171,6 +207,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         await tx.CommitAsync(cancellationToken);
     }
 
+    // CancelPendingEmailAsync — отменяет адрес, ожидающий подтверждения.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task CancelPendingEmailAsync(long userId, CancellationToken cancellationToken)
     {
         await using var tx = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -188,6 +227,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         await tx.CommitAsync(cancellationToken);
     }
 
+    // RevokeUserOperationsAsync — отменяет незавершённые операции пользователя.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task RevokeUserOperationsAsync(long userId, CancellationToken cancellationToken)
     {
         await database.Database.ExecuteSqlInterpolatedAsync($"""
@@ -200,6 +242,9 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
             """, cancellationToken);
     }
 
+    // SendAsync — отправляет данные и проверяет ответ.
+    // Вход: recipient — Recipient; kind — разновидность объекта; token — маркер подтверждения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     private async Task SendAsync(string recipient, string kind, string token, CancellationToken cancellationToken)
     {
         var host = configuration["Mail:Smtp:Host"];
@@ -226,6 +271,7 @@ public sealed class AccountOperationStore(PublicationDbContext database, IConfig
         { throw new FeatureStoreException(503, "mail_delivery_failed"); }
     }
 
+    // Класс OperationRow — представление данных Operation строку SQL.
     private sealed class OperationRow
     {
         public long? TargetUserId { get; init; }

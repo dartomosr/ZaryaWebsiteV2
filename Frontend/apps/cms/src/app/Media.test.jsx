@@ -1,3 +1,4 @@
+// Модуль Media.test.jsx — автоматические проверки.
 import { saveUpdate } from '../pages/updates/api.js';
 import { File as NodeFile } from 'node:buffer';
 import {

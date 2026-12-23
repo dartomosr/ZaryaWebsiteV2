@@ -1,3 +1,4 @@
+// Модуль PublicationBatchController.cs — групповой выпуск материалов.
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -11,6 +12,8 @@ using ZaryaWebSite.WebApi.Authentication;
 
 namespace ZaryaWebSite.WebApi.Controllers;
 
+// Класс PublicationBatchController — групповой выпуск материалов.
+// Зависимости: antiforgery — проверка защитного токена; services — получение зависимостей приложения; configuration — настройки приложения.
 [ApiController]
 [Authorize(Policy = WebsiteAuthentication.ActiveAccount)]
 public sealed class PublicationBatchController(IAntiforgery antiforgery, IServiceProvider services,
@@ -19,6 +22,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
     private readonly PublicationDbContext? database = services.GetService<PublicationDbContext>();
     private readonly SqlWebsiteFeatures? store = services.GetService<SqlWebsiteFeatures>();
 
+    // Validate — проверяет входные поля по правилам операции (POST api/cms/publication-batches/validate).
+    // Вход: request — данные обрабатываемого запроса; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/publication-batches/validate")]
     public async Task<IActionResult> Validate([FromBody] BatchRequest request, CancellationToken token)
     {
@@ -32,6 +38,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         return Ok(new { canPublish = checks.All(check => check.Ready), items = checks });
     }
 
+    // Publish — выпускает подготовленную редакцию (POST api/cms/publication-batches/publish).
+    // Вход: request — данные обрабатываемого запроса; token — маркер подтверждения.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     [HttpPost("api/cms/publication-batches/publish")]
     public async Task<IActionResult> Publish([FromBody] BatchRequest request, CancellationToken token)
     {
@@ -144,6 +153,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         }
     }
 
+    // Check — проверяет допустимость операции.
+    // Вход: item — текущая запись; token — маркер подтверждения; lockResource — Lock Resource.
+    // Результат: BatchCheck.
     private async Task<BatchCheck> Check(BatchItem item, CancellationToken token, bool lockResource = false)
     {
         var (kind, resourceKey) = ToResource(item);
@@ -160,6 +172,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         return new(item.Type, item.ResourceKey, issues.Count == 0, issues.ToArray());
     }
 
+    // DraftReady — проверяет заполнение обязательных полей черновика.
+    // Вход: type — вид данных; id — ключ искомого объекта; token — маркер подтверждения; issues — Issues.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> DraftReady(string type, long id, CancellationToken token, List<BatchIssue> issues)
     {
         bool ready;
@@ -190,6 +205,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         return ready;
     }
 
+    // PublishItem — публикует элемент списка.
+    // Вход: item — текущая запись; id — ключ искомого объекта; token — маркер подтверждения; archiveFiles — архив Files.
+    // Результат: задача без возвращаемого значения.
     private async Task PublishItem(BatchItem item, long id, CancellationToken token, List<string> archiveFiles)
     {
         switch (item.Type)
@@ -239,6 +257,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         }
     }
 
+    // CopySlot — копирует содержимое между редакциями.
+    // Вход: id — ключ искомого объекта; table — Table; columns — Columns; token — маркер подтверждения.
+    // Результат: задача без возвращаемого значения.
     private async Task CopySlot(long id, string table, string columns, CancellationToken token)
     {
         // Table and column names are selected exclusively from this private allowlist.
@@ -246,6 +267,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         await database!.Database.ExecuteSqlRawAsync(sql, new object[] { id }, token);
     }
 
+    // BuildArchive — собирает архив материалов пресс-кита.
+    // Вход: id — ключ искомого объекта; token — маркер подтверждения.
+    // Результат: string.
     private async Task<string> BuildArchive(long id, CancellationToken token)
     {
         var root = Path.GetFullPath(configuration["ImageStorage:Path"] ?? throw new InvalidOperationException("Image storage path is missing."));
@@ -284,6 +308,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         catch { if (System.IO.File.Exists(file)) System.IO.File.Delete(file); throw; }
     }
 
+    // PressKitFilesExist — проверяет наличие файлов архива для прессы.
+    // Вход: id — ключ искомого объекта; token — маркер подтверждения.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> PressKitFilesExist(long id, CancellationToken token)
     {
         var root = configuration["ImageStorage:Path"];
@@ -292,17 +319,38 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         try { return files.All(key => System.IO.File.Exists(SafePath(Path.GetFullPath(root), key))); } catch { return false; }
     }
 
+    // ResourceId — определяет внутренний ключ ресурса.
+    // Вход: kind — разновидность объекта; key — ключ поиска; token — маркер подтверждения.
+    // Результат: long.
     private async Task<long> ResourceId(string kind, string key, CancellationToken token) =>
         await database!.Database.SqlQuery<long>($"SELECT ResourceId AS Value FROM site.Resource WHERE Kind = {kind} AND ResourceKey = {key}").SingleAsync(token);
+    // ToResource — сопоставляет элемент с ресурсом сайта.
+    // Вход: item — текущая запись.
+    // Результат: (string Kind, string Key).
     private static (string Kind, string Key) ToResource(BatchItem item) => item.Type switch
     {
         "faqItem" => ("faqItem", item.ResourceKey), "faqOrder" => ("faqOrder", "main"), "presskit" => ("presskit", "main"),
         "gameSummary" => ("gameSummary", "main"), "worldMachineText" => ("worldMachineText", item.ResourceKey), _ => throw new ArgumentOutOfRangeException(nameof(item.Type))
     };
+    // FromResourceKind — определяет вид элемента по типу ресурса.
+    // Вход: kind — разновидность объекта.
+    // Результат: string.
     private static string FromResourceKind(string kind) => kind switch { "faqItem" => "faqItem", "faqOrder" => "faqOrder", "presskit" => "presskit", "gameSummary" => "gameSummary", "worldMachineText" => "worldMachineText", _ => kind };
+    // FromResourceKey — определяет элемент по ключу ресурса.
+    // Вход: type — вид данных; key — ключ поиска.
+    // Результат: string.
     private static string FromResourceKey(string type, string key) => type switch { "faqOrder" => "faq-order", "presskit" => "presskit", "gameSummary" => "game-summary", _ => key };
+    // CanEdit — проверяет право редактирования материала.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private bool CanEdit() => SessionSnapshot.ReadProfile(User)?.Role is "admin" or "owner";
+    // Unavailable — возвращает ответ о недоступности требуемой службы.
+    // Вход: нет параметров.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult Unavailable() => StatusCode(503, new { code = "sql_storage_required" });
+    // ValidationFailure — возвращает описание нарушенного ограничения.
+    // Вход: checks — Checks.
+    // Результат: HTTP-ответ с кодом операции и данными либо описанием ошибки.
     private IActionResult ValidationFailure(List<BatchCheck> checks)
     {
         if (checks.SelectMany(check => check.Issues).Any(issue => issue.Code == "edit_version_stale"))
@@ -311,7 +359,13 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
             return NotFound(new { code = "resource_not_found", items = checks });
         return UnprocessableEntity(new { code = "batch_validation_failed", items = checks });
     }
+    // ValidRequest — проверяет допустимость параметров запроса.
+    // Вход: нет параметров.
+    // Результат: true при выполнении условия, иначе false.
     private async Task<bool> ValidRequest() => (!Request.Headers.TryGetValue("Origin", out var origin) || string.Equals(origin, $"{Request.Scheme}://{Request.Host}", StringComparison.OrdinalIgnoreCase)) && await antiforgery.IsRequestValidAsync(HttpContext);
+    // ValidItems — проверяет состав пакетной операции.
+    // Вход: request — данные обрабатываемого запроса; code — код операции или подтверждения.
+    // Результат: true при выполнении условия, иначе false.
     private static bool ValidItems(BatchRequest request, out string code)
     {
         code = "invalid_batch";
@@ -321,6 +375,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         if (request.Items.Select(item => (item.Type, item.ResourceKey)).Distinct().Count() != request.Items.Length) { code = "duplicate_batch_item"; return false; }
         return true;
     }
+    // SafePath — проверяет принадлежность пути разрешённому каталогу.
+    // Вход: root — корневой каталог или узел; key — ключ поиска.
+    // Результат: string.
     private static string SafePath(string root, string key)
     {
         var fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
@@ -328,6 +385,9 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         if (!fullPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Storage key outside root.");
         return fullPath;
     }
+    // ToEntry — формирует представление элемент списка.
+    // Вход: asset — медиафайл.
+    // Результат: ArchiveEntry.
     private static ArchiveEntry ToEntry(ArchiveAsset asset)
     {
         var name = Path.GetFileName(asset.FileName).Replace('/', '_').Replace('\\', '_');
@@ -338,15 +398,33 @@ public sealed class PublicationBatchController(IAntiforgery antiforgery, IServic
         if (name.Length > maxNameLength) name = name[^maxNameLength..];
         return new($"{folder}/{prefix}{name}", name, asset.AssetId);
     }
+    // Запись ResourceRow — строка результата SQL (PublicationBatch).
+    // Поля: ResourceId, EditVersion.
     private sealed record ResourceRow(long ResourceId, long EditVersion);
+    // Запись BatchPrior — данные для обмена (PublicationBatch).
+    // Поля: BatchId, RequestHash, State, CompletedAt, LeaseUntil.
     private sealed record BatchPrior(Guid BatchId, byte[] RequestHash, string State, DateTime? CompletedAt, DateTime? LeaseUntil);
+    // Запись BatchSavedItem — данные для обмена (PublicationBatch).
+    // Поля: Type, ResourceKey, NewEditVersion.
     private sealed record BatchSavedItem(string Type, string ResourceKey, long NewEditVersion);
+    // Запись BatchCheck — данные для обмена (PublicationBatch).
+    // Поля: Type, ResourceKey, Ready, Issues.
     private sealed record BatchCheck(string Type, string ResourceKey, bool Ready, BatchIssue[] Issues);
+    // Запись BatchIssue — данные для обмена (PublicationBatch).
+    // Поля: Code, Message, FieldPath.
     private sealed record BatchIssue(string Code, string Message, string? FieldPath = null);
+    // Запись ArchiveAsset — данные для обмена (PublicationBatch).
+    // Поля: AssetId, MediaId, FileName, StorageKey, MimeType, SizeBytes, UsageKind, Position.
     private sealed record ArchiveAsset(long AssetId, string MediaId, string FileName, string StorageKey, string MimeType, int SizeBytes, string UsageKind, int Position);
+    // Запись ArchiveEntry — данные для обмена (PublicationBatch).
+    // Поля: Path, FileName, AssetId.
     private sealed record ArchiveEntry(string Path, string FileName, long AssetId);
+    // Запись BatchItem — данные для обмена (PublicationBatch).
+    // Поля: Type, ResourceKey, ExpectedEditVersion.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed record BatchItem(string Type, string ResourceKey, long ExpectedEditVersion);
+    // Запись BatchRequest — поля запроса (PublicationBatch).
+    // Поля: Items.
     [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
     public sealed record BatchRequest(BatchItem[] Items);
 }

@@ -1,3 +1,7 @@
+// Модуль format.js — форматирует значение для отображения.
+// date — форматирует дату.
+// Вход: iso — Iso; year — Year.
+// Результат: результат операции date.
 /** @param {string} iso @param {boolean} [year] */
 export function date(iso, year = false) {
   return new Date(iso).toLocaleString('ru-RU', {

@@ -1,3 +1,4 @@
+// Модуль UpdatesPage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { useUpdateFilters } from '../model/useUpdateFilters.js';
 import { useUpdateView } from '../model/useUpdateView.js';
@@ -8,6 +9,9 @@ import './updates-page.css';
 import './controls/update-controls.css';
 import './timeline/timeline.css';
 import './timeline/version-rail.css';
+// UpdatesPage — отображает страницу обновлений.
+// Вход: restoreId; onOpenUpdate.
+// Результат: разметка React для UpdatesPage.
 /** @param {{restoreId?: string, onOpenUpdate?: (id: string) => void}} props */
 export default function UpdatesPage({ restoreId, onOpenUpdate }) {
   usePageMetadata(

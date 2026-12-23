@@ -1,3 +1,4 @@
+// Модуль NewsPage.test.jsx — автоматические проверки.
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { http, HttpResponse } from 'msw/http';
@@ -10,6 +11,9 @@ import { news, newsHandlers } from '../../../../../../mocks/news.js';
 
 const base = 'http://localhost:3000/api/';
 
+// useScenario — управляет состоянием Scenario.
+// Вход: name — имя поля или ресурса.
+// Результат: без возвращаемого значения.
 /** @param {string} name */
 function useScenario(name) {
   server.use(...newsHandlers(base, name));

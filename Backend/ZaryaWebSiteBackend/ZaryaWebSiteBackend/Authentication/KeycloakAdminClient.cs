@@ -1,3 +1,4 @@
+// Модуль KeycloakAdminClient.cs — операции с пользователями через Keycloak Admin API.
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -5,8 +6,13 @@ using System.Text.Json.Serialization;
 
 namespace ZaryaWebSite.WebApi.Authentication;
 
+// Класс KeycloakAdminClient — операции с пользователями через Keycloak Admin API.
+// Зависимости: clients — фабрика HTTP-клиентов; configuration — настройки приложения.
 public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfiguration configuration)
 {
+    // RegisterAsync — создаёт учётную запись и запускает подтверждение адреса.
+    // Вход: username — логин пользователя; displayName — имя для отображения; email — почтовый адрес; password — пароль для проверки; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string.
     public async Task<string> RegisterAsync(string username, string displayName, string email, string password,
         CancellationToken cancellationToken)
     {
@@ -27,6 +33,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return Uri.UnescapeDataString(userId);
     }
 
+    // ResendVerificationAsync — повторно отправляет подтверждение адреса.
+    // Вход: subject — идентификатор у поставщика входа; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task ResendVerificationAsync(string subject, CancellationToken cancellationToken)
     {
         var target = Realm();
@@ -40,6 +49,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         if (!response.IsSuccessStatusCode) throw new KeycloakAdminException(503, "verification_email_unavailable");
     }
 
+    // ListUsersAsync — выбирает список пользователей.
+    // Вход: first — начальная позиция; max — верхняя граница; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: KeycloakDirectoryUser[].
     public async Task<KeycloakDirectoryUser[]> ListUsersAsync(int first, int max, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -49,6 +61,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return await response.Content.ReadFromJsonAsync<KeycloakDirectoryUser[]>(cancellationToken: cancellationToken) ?? [];
     }
 
+    // GetUserAsync — получает пользователя.
+    // Вход: id — ключ искомого объекта; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: KeycloakDirectoryUser.
     public async Task<KeycloakDirectoryUser> GetUserAsync(string id, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -60,6 +75,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
             ?? throw new KeycloakAdminException(503, "keycloak_user_response_invalid");
     }
 
+    // FindByEmailAsync — ищет учётную запись по адресу почты.
+    // Вход: email — почтовый адрес; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: KeycloakDirectoryUser? или null при отсутствии данных.
     public async Task<KeycloakDirectoryUser?> FindByEmailAsync(string email, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -71,6 +89,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return users.Length == 1 ? users[0] : null;
     }
 
+    // UpdateEmailAsync — обновляет почтовый адрес.
+    // Вход: userId — ключ пользователя; email — почтовый адрес; verified — Verified; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task UpdateEmailAsync(string userId, string email, bool verified, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -81,6 +102,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await EnsureSuccess(response);
     }
 
+    // SetPasswordAsync — устанавливает пароль.
+    // Вход: userId — ключ пользователя; password — пароль для проверки; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task SetPasswordAsync(string userId, string password, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -92,6 +116,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await LogoutUserAsync(userId, target, token, cancellationToken);
     }
 
+    // DeleteUserAsync — удаляет пользователя.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task DeleteUserAsync(string userId, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -102,12 +129,18 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await EnsureSuccess(response);
     }
 
+    // LogoutUserAsync — завершает сеансы пользователя в Keycloak.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task LogoutUserAsync(string userId, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
         await LogoutUserAsync(userId, target, token, cancellationToken);
     }
 
+    // GetRealmRoleNamesAsync — читает названия ролей пользователя в Keycloak.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string[].
     public async Task<string[]> GetRealmRoleNamesAsync(string userId, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -118,6 +151,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return roles.Select(role => role.Name).ToArray();
     }
 
+    // HasTotpAsync — проверяет наличие настроенного одноразового кода.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> HasTotpAsync(string userId, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -128,6 +164,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return credentials.Any(credential => string.Equals(credential.Type, "otp", StringComparison.OrdinalIgnoreCase));
     }
 
+    // RemoveTotpCredentialsAsync — сбрасывает привязку приложения-аутентификатора.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task RemoveTotpCredentialsAsync(string userId, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -146,6 +185,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await LogoutUserAsync(userId, target, token, cancellationToken);
     }
 
+    // SendActionsEmailAsync — отправляет пользователю письмо для выполнения действий с аккаунтом.
+    // Вход: userId — ключ пользователя; actions — Actions; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task SendActionsEmailAsync(string userId, string[] actions, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -156,6 +198,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await EnsureSuccess(response);
     }
 
+    // SetRoleAsync — устанавливает роль.
+    // Вход: userId — ключ пользователя; roleName — название роли; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task SetRoleAsync(string userId, string? roleName, CancellationToken cancellationToken)
     {
         var target = Realm(); var token = await GetToken(target, cancellationToken);
@@ -196,6 +241,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await LogoutUserAsync(userId, target, token, cancellationToken);
     }
 
+    // LogoutUserAsync — завершает сеансы пользователя в Keycloak.
+    // Вход: userId — ключ пользователя; target — целевой объект; token — маркер подтверждения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     private async Task LogoutUserAsync(string userId, KeycloakTarget target, string token, CancellationToken cancellationToken)
     {
         using var logout = Authorized(HttpMethod.Post, target,
@@ -204,6 +252,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         await EnsureSuccess(logoutResponse);
     }
 
+    // Authorized — проверяет полномочия пользователя.
+    // Вход: method — способ выполнения запроса; target — целевой объект; relativePath — Relative Path; token — маркер подтверждения.
+    // Результат: HttpRequestMessage.
     private HttpRequestMessage Authorized(HttpMethod method, KeycloakTarget target, string relativePath, string token)
     {
         var request = new HttpRequestMessage(method, new Uri(target.AdminBase, relativePath));
@@ -211,6 +262,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return request;
     }
 
+    // EnsureSuccess — проверяет ответ внешней службы и сообщает о сбое.
+    // Вход: response — полученный ответ.
+    // Результат: задача без возвращаемого значения.
     private static async Task EnsureSuccess(HttpResponseMessage response)
     {
         if (response.StatusCode == HttpStatusCode.Forbidden) throw new KeycloakAdminException(503, "keycloak_admin_permissions_missing");
@@ -218,6 +272,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         if (!response.IsSuccessStatusCode) throw new KeycloakAdminException(503, "keycloak_admin_operation_failed");
     }
 
+    // GetToken — получает токен доступа для последующего запроса.
+    // Вход: target — целевой объект; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string.
     private async Task<string> GetToken(KeycloakTarget target, CancellationToken cancellationToken)
     {
         var clientId = configuration["Keycloak:ClientId"];
@@ -237,6 +294,9 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return body?.AccessToken ?? throw new KeycloakAdminException(503, "keycloak_admin_token_missing");
     }
 
+    // Realm — определяет область пользователей Keycloak.
+    // Вход: нет параметров.
+    // Результат: KeycloakTarget.
     private KeycloakTarget Realm()
     {
         var authority = configuration["Keycloak:Authority"]?.TrimEnd('/');
@@ -249,8 +309,14 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         return new KeycloakTarget(baseUri, realm);
     }
 
+    // Запись KeycloakTarget — данные для обмена (KeycloakAdminClient).
+    // Поля: AdminBase, Realm.
     private sealed record KeycloakTarget(Uri AdminBase, string Realm);
+    // Запись TokenResponse — данные для обмена (KeycloakAdminClient).
+    // Поля: AccessToken.
     private sealed record TokenResponse([property: JsonPropertyName("access_token")] string? AccessToken);
+    // Запись KeycloakDirectoryUser — данные для обмена (KeycloakAdminClient).
+    // Поля: Id, Username, Email, FirstName, Enabled, EmailVerified, CreatedTimestamp, Attributes.
     public sealed record KeycloakDirectoryUser(
         [property: JsonPropertyName("id")] string Id,
         [property: JsonPropertyName("username")] string Username,
@@ -260,12 +326,20 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
         [property: JsonPropertyName("emailVerified")] bool EmailVerified,
         [property: JsonPropertyName("createdTimestamp")] long? CreatedTimestamp,
         [property: JsonPropertyName("attributes")] Dictionary<string, JsonElement>? Attributes);
+    // Запись KeycloakRealmRole — данные для обмена (KeycloakAdminClient).
+    // Поля: Id, Name.
     private sealed record KeycloakRealmRole(
         [property: JsonPropertyName("id")] string Id,
         [property: JsonPropertyName("name")] string Name);
+    // Запись KeycloakCredential — данные для обмена (KeycloakAdminClient).
+    // Поля: Type, Id.
     private sealed record KeycloakCredential([property: JsonPropertyName("type")] string Type, [property: JsonPropertyName("id")] string Id);
+    // Класс KeycloakUser — описывает пользователя поставщика идентификации.
     private sealed class KeycloakUser
     {
+        // KeycloakUser — описывает пользователя поставщика идентификации.
+        // Вход: username — логин пользователя; email — почтовый адрес; displayName — имя для отображения; password — пароль для проверки.
+        // Результат: инициализированный экземпляр.
         public KeycloakUser(string username, string email, string displayName, string password)
         { Username = username; Email = email; DisplayName = displayName; Password = password; }
         [JsonPropertyName("username")] public string Username { get; }
@@ -279,6 +353,8 @@ public sealed class KeycloakAdminClient(IHttpClientFactory clients, IConfigurati
     }
 }
 
+// Класс KeycloakAdminException — представление данных Keycloak Admin Exception.
+// Зависимости: statusCode — код ответа HTTP; code — код операции или подтверждения.
 public sealed class KeycloakAdminException(int statusCode, string code) : Exception(code)
 {
     public int StatusCode { get; } = statusCode;

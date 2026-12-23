@@ -1,3 +1,4 @@
+// Модуль PublicationPage.jsx — операции раздела ui.
 import { usePageMetadata } from '../../../shared/lib/usePageMetadata.js';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { LOAD_ERROR } from '../../../shared/api/publication.js';
@@ -9,6 +10,9 @@ import { NewsContinuation } from './NewsContinuation.jsx';
 import { UpdateContinuation } from './UpdateContinuation.jsx';
 import '@zarya/ui/article.css';
 
+// PublicationPage — отображает страницу материала.
+// Вход: collection.
+// Результат: разметка React для PublicationPage.
 /** @param {{ collection: 'news' | 'updates' }} props */
 export function PublicationPage({ collection }) {
   const { id = '' } = useParams();
@@ -25,6 +29,9 @@ export function PublicationPage({ collection }) {
     item?.summary || item?.title || fallback,
   );
   const Content = isNews ? NewsContent : UpdateContent;
+  // returnToFeed — возвращает к списку публикаций.
+  // Вход: event — событие интерфейса.
+  // Результат: без возвращаемого значения.
   /** @param {import('react').MouseEvent<HTMLAnchorElement>} event */
   function returnToFeed(event) {
     if (

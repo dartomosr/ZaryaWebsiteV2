@@ -1,3 +1,7 @@
+// Модуль DiscussionIcons.jsx — операции раздела ui.
+// VoteIcon — отображает значок реакции.
+// Вход: iconKey.
+// Результат: разметка React для VoteIcon.
 /** @param {{iconKey:string}} props */
 export function VoteIcon({ iconKey }) {
   if (iconKey !== 'like' && iconKey !== 'dislike') {

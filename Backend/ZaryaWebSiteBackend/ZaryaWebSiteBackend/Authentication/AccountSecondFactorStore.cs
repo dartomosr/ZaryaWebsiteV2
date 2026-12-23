@@ -1,3 +1,4 @@
+// Модуль AccountSecondFactorStore.cs — хранение второго фактора и резервных кодов.
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -7,10 +8,15 @@ using ZaryaWebSite.StorageProvider;
 
 namespace ZaryaWebSite.WebApi.Authentication;
 
+// Класс AccountSecondFactorStore — хранение второго фактора и резервных кодов.
+// Зависимости: database — подключение к данным; protection — защита данных сеанса.
 public sealed class AccountSecondFactorStore(PublicationDbContext database, IDataProtectionProvider protection)
 {
     private readonly IDataProtector protector = protection.CreateProtector("ZaryaWebsite.AccountSecondFactor.v1");
 
+    // GetUserIdAsync — определяет внутренний ключ текущего пользователя.
+    // Вход: issuer — поставщик удостоверения; subject — идентификатор у поставщика входа; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: long.
     public async Task<long> GetUserIdAsync(string issuer, string subject, CancellationToken cancellationToken)
     {
         var id = await database.Database.SqlQuery<long>($"""
@@ -21,6 +27,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return id == 0 ? throw new FeatureStoreException(404, "account_not_found") : id;
     }
 
+    // StartSetupAsync — начинает подключение второго фактора.
+    // Вход: userId — ключ пользователя; binding — привязка подтверждения; username — логин пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string Secret, string OtpauthUrl).
     public async Task<(string Secret, string OtpauthUrl)> StartSetupAsync(long userId, string binding, string username,
         CancellationToken cancellationToken)
     {
@@ -43,6 +52,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return (encoded, $"otpauth://totp/{label}?secret={encoded}&issuer={issuer}&algorithm=SHA1&digits=6&period=30");
     }
 
+    // ConfirmSetupAsync — проверяет код и завершает настройку второго фактора.
+    // Вход: userId — ключ пользователя; binding — привязка подтверждения; code — код операции или подтверждения; isOwner — Is владельца; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: (string[] RecoveryCodes, string? EmergencyKey) или null при отсутствии данных.
     public async Task<(string[] RecoveryCodes, string? EmergencyKey)> ConfirmSetupAsync(long userId, string binding, string code, bool isOwner,
         CancellationToken cancellationToken)
     {
@@ -82,10 +94,16 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return (codes, ownerKey);
     }
 
+    // IsEnabledAsync — проверяет, подключён ли второй фактор.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> IsEnabledAsync(long userId, CancellationToken cancellationToken) =>
         await database.Database.SqlQuery<bool>($"SELECT CAST(CASE WHEN SecretCipher IS NULL THEN 0 ELSE 1 END AS bit) AS Value FROM [account].SecondFactor WHERE UserId = {userId}")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // VerifyAndConsumeAsync — проверяет подтверждение и исключает его повторное использование.
+    // Вход: userId — ключ пользователя; method — способ выполнения запроса; code — код операции или подтверждения; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task VerifyAndConsumeAsync(long userId, string method, string code, CancellationToken cancellationToken)
     {
         var row = await GetFactorAsync(userId, cancellationToken) ?? throw new FeatureStoreException(409, "two_factor_not_enabled");
@@ -110,6 +128,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         if (changed == 0) throw new FeatureStoreException(401, "invalid_two_factor_proof");
     }
 
+    // RotateRecoveryCodesAsync — заменяет резервные коды.
+    // Вход: userId — ключ пользователя; method — способ выполнения запроса; proof — подтверждение второго фактора; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string[].
     public async Task<string[]> RotateRecoveryCodesAsync(long userId, string method, string proof, CancellationToken cancellationToken)
     {
         await using var tx = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -125,6 +146,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return codes;
     }
 
+    // DisableAsync — отключает второй фактор учётной записи.
+    // Вход: userId — ключ пользователя; method — способ выполнения запроса; proof — подтверждение второго фактора; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task DisableAsync(long userId, string method, string proof, CancellationToken cancellationToken)
     {
         await using var tx = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -138,6 +162,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         await tx.CommitAsync(cancellationToken);
     }
 
+    // ResetForAssistedRecoveryAsync — сбрасывает второй фактор при восстановлении через администратора.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string.
     public async Task<string> ResetForAssistedRecoveryAsync(long userId, CancellationToken cancellationToken)
     {
         var role = await database.Database.SqlQuery<string>($"SELECT RoleCode AS Value FROM [account].UserAccount WHERE UserId = {userId} AND [Status] = 'active'")
@@ -153,6 +180,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return role;
     }
 
+    // VerifyEmergencyKeyAsync — проверяет аварийный ключ.
+    // Вход: userId — ключ пользователя; key — ключ поиска; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public async Task<bool> VerifyEmergencyKeyAsync(long userId, string key, CancellationToken cancellationToken)
     {
         var digest = await database.Database.SqlQuery<byte[]>($"SELECT KeyDigest AS Value FROM [account].OwnerEmergencyKey WHERE UserId = {userId} AND RevokedAtUtc IS NULL")
@@ -160,10 +190,16 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return digest is not null && CryptographicOperations.FixedTimeEquals(digest, SHA256.HashData(Encoding.UTF8.GetBytes(key)));
     }
 
+    // HasEmergencyKeyAsync — проверяет наличие аварийный ключ.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: true при выполнении условия, иначе false.
     public Task<bool> HasEmergencyKeyAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<bool>($"SELECT CAST(CASE WHEN EXISTS (SELECT 1 FROM [account].OwnerEmergencyKey WHERE UserId = {userId} AND RevokedAtUtc IS NULL) THEN 1 ELSE 0 END AS bit) AS Value")
             .SingleAsync(cancellationToken);
 
+    // RotateEmergencyKeyAsync — заменяет аварийный ключ.
+    // Вход: userId — ключ пользователя; totpCode — Totp Code; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string.
     public async Task<string> RotateEmergencyKeyAsync(long userId, string totpCode, CancellationToken cancellationToken)
     {
         await using var tx = await database.Database.BeginTransactionAsync(cancellationToken);
@@ -179,6 +215,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return key;
     }
 
+    // RotateEmergencyKeyAfterExternalProofAsync — перевыпускает аварийный ключ после внешнего подтверждения.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: string.
     public async Task<string> RotateEmergencyKeyAfterExternalProofAsync(long userId, CancellationToken cancellationToken)
     {
         var role = await database.Database.SqlQuery<string>($"SELECT RoleCode AS Value FROM [account].UserAccount WHERE UserId = {userId} AND [Status] = 'active'")
@@ -194,6 +233,9 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return key;
     }
 
+    // ResetOwnerForEmergencyRecoveryAsync — подготавливает аварийное восстановление владельца.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: задача без возвращаемого значения.
     public async Task ResetOwnerForEmergencyRecoveryAsync(long userId, CancellationToken cancellationToken)
     {
         var role = await database.Database.SqlQuery<string>($"SELECT RoleCode AS Value FROM [account].UserAccount WHERE UserId = {userId} AND [Status] = 'active'")
@@ -210,12 +252,21 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         await tx.CommitAsync(cancellationToken);
     }
 
+    // GetFactorAsync — получает второй фактор.
+    // Вход: userId — ключ пользователя; cancellationToken — отмена запроса вызывающей стороной.
+    // Результат: FactorRow? или null при отсутствии данных.
     private Task<FactorRow?> GetFactorAsync(long userId, CancellationToken cancellationToken) =>
         database.Database.SqlQuery<FactorRow>($"SELECT SecretCipher, PendingSecretCipher, PendingExpiresAtUtc, PendingSessionDigest, LastCounter FROM [account].SecondFactor WHERE UserId = {userId}")
             .SingleOrDefaultAsync(cancellationToken);
 
+    // VerifyTotp — проверяет одноразовый код приложения-аутентификатора.
+    // Вход: secret — секрет для подтверждения; code — код операции или подтверждения.
+    // Результат: true при выполнении условия, иначе false.
     public static bool VerifyTotp(byte[] secret, string code) => MatchTotpCounter(secret, code) is not null;
 
+    // MatchTotpCounter — ищет временной интервал, которому соответствует одноразовый код.
+    // Вход: secret — секрет для подтверждения; code — код операции или подтверждения.
+    // Результат: long? или null при отсутствии данных.
     private static long? MatchTotpCounter(byte[] secret, string code)
     {
         if (code.Length != 6 || !code.All(char.IsAsciiDigit)) return null;
@@ -232,6 +283,7 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         return null;
     }
 
+    // Класс FactorRow — представление данных второй фактор строку SQL.
     private sealed class FactorRow
     {
         public byte[]? SecretCipher { get; init; }
@@ -241,9 +293,13 @@ public sealed class AccountSecondFactorStore(PublicationDbContext database, IDat
         public long? LastCounter { get; init; }
     }
 
+    // Класс Base32 — представление данных Base 32.
     private static class Base32
     {
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+        // Encode — кодирует переданные байты.
+        // Вход: data — данные для обработки.
+        // Результат: string.
         public static string Encode(ReadOnlySpan<byte> data)
         {
             var output = new StringBuilder((data.Length * 8 + 4) / 5);

@@ -1,6 +1,10 @@
+// Модуль NewsCard.jsx — операции раздела ui.
 import { Link } from 'react-router';
 import { publicationDate } from '../../../shared/api/publication.js';
 import { NewsCardView } from '@zarya/ui/news-card';
+// NewsCard — отображает карточку новости.
+// Вход: item — текущая запись; headingLevel; linkProps.
+// Результат: разметка React для NewsCard.
 /**
  * @param {{
  *   item: import('../api/news.contract.js').NewsSummaryDto,

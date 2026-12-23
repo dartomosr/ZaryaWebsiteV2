@@ -1,9 +1,16 @@
+// Модуль discussion-sync.js — операции раздела mocks.
 import { connect, replaceState, state, active } from './discussion-state.js';
 /** @typedef {import('./discussion-state.js').DiscussionState} DiscussionState */
 
+// watchDiscussion — отслеживает обсуждение.
+// Вход: refresh — Refresh.
+// Результат: Promise — без возвращаемого значения.
 /** @param {()=>void} refresh */
 export async function watchDiscussion(refresh) {
   let timer = 0;
+  // schedule — назначает или отменяет дату выпуска.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function schedule() {
     window.clearTimeout(timer);
     const next = Math.min(
@@ -30,6 +37,9 @@ export async function watchDiscussion(refresh) {
   let revision = -1;
   /** @type {Map<string,(success:boolean)=>void>} */
   const pending = new Map();
+  // request — запрашивает ресурс по указанному пути.
+  // Вход: value — проверяемое значение.
+  // Результат: результат операции request.
   /** @param {DiscussionState} [value] @returns {Promise<boolean>} */
   function request(value) {
     const id = crypto.randomUUID();

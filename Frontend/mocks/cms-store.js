@@ -1,3 +1,4 @@
+// Модуль cms-store.js — операции раздела mocks.
 /** @typedef {{id:string, editVersion:number, draft:import('./cms-news.js').Draft, images:string[]}} Saved */
 /** @typedef {{id:string,title:string,summary:string,bodyMarkdown:string,coverId:string|null,coverAlt?:string,coverCaption?:string,publishedAt:string,editedAt:string|null}} Article */
 /** @typedef {{article:Article, images:string[],editVersion:number}} Revision */
@@ -7,6 +8,9 @@
 /** @typedef {{kind:'news'|'update',id:string,editVersion:number,hidden:boolean}} MaterialState */
 /** @typedef {{schedules:Record<string,Publication>,materials:Record<string,MaterialState>,updateRevisions:UpdateRevision[],updateDrafts:import("./cms-updates.js").Saved[],drafts: Saved[], revisions:Revision[],uploads: import('./cms-media.js').Entry[]}} State */
 
+// createCmsStore — создаёт Cms Store.
+// Вход: нет параметров.
+// Результат: результат операции createCmsStore.
 export function createCmsStore() {
   /** @type {State} */
   const memory = {
@@ -20,6 +24,9 @@ export function createCmsStore() {
   };
   /** @type {Promise<IDBDatabase>|undefined} */
   let database;
+  // open — открывает диалог для текущего объекта.
+  // Вход: нет параметров.
+  // Результат: результат операции open.
   function open() {
     return new Promise(
       /** @param {(db:IDBDatabase)=>void} resolve */ (resolve, reject) => {
@@ -74,11 +81,17 @@ export function createCmsStore() {
   };
 }
 
+// publicationTime — определяет время выхода материала.
+// Вход: row — строка выборки.
+// Результат: результат операции publicationTime.
 /** @param {Publication} row */
 export function publicationTime(row) {
   return 'article' in row ? row.article.publishedAt : row.update.publishedAt;
 }
 
+// commitPublication — переносит готовую редакцию в опубликованные материалы.
+// Вход: state — текущее состояние; row — строка выборки.
+// Результат: без возвращаемого значения.
 /** @param {State} state @param {Publication} row */
 export function commitPublication(state, row) {
   if ('article' in row) {
@@ -94,6 +107,9 @@ export function commitPublication(state, row) {
   }
 }
 
+// publishDue — публикует Due.
+// Вход: state — текущее состояние.
+// Результат: результат операции publishDue.
 // Сверяем срок и версию в той же транзакции, что и запрос CMS.
 // После закрытия вкладок первая операция догоняет пропущенные сроки.
 /** @param {State} state */
@@ -127,6 +143,9 @@ function publishDue(state) {
   return changed;
 }
 
+// planPublication — назначает отложенный выпуск.
+// Вход: state — текущее состояние; row — строка выборки.
+// Результат: результат операции planPublication.
 /** @param {State} state @param {Publication} row */
 export function planPublication(state, row) {
   const news = 'article' in row;

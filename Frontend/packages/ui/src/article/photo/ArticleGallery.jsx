@@ -1,3 +1,4 @@
+// Модуль ArticleGallery.jsx — операции раздела photo.
 import { createContext, useCallback, useMemo, useRef, useState } from 'react';
 import { ArticleGalleryDialog } from './ArticleGalleryDialog.jsx';
 import './article-photo.css';
@@ -12,6 +13,9 @@ export const ArticleGalleryContext = createContext(
   /** @type {Gallery | null} */ (null),
 );
 
+// orderedFrames — упорядочивает кадры галереи.
+// Вход: photos — Photos.
+// Результат: результат операции orderedFrames.
 /** @param {PhotoTriggers} photos */
 function orderedFrames(photos) {
   // Markdown can mount after the cover. Read the actual article order.
@@ -28,6 +32,9 @@ function orderedFrames(photos) {
     .map(([trigger, photo]) => ({ trigger, photo }));
 }
 
+// ArticleGallery — отображает галерею статьи.
+// Вход: children — вложенные элементы; allowDownload.
+// Результат: разметка React для ArticleGallery.
 /** @param {{ allowDownload?: boolean, children: import('react').ReactNode }} props */
 export function ArticleGallery({ children, allowDownload = false }) {
   const photos = useRef(/** @type {PhotoTriggers} */ (new Map()));
@@ -41,6 +48,9 @@ export function ArticleGallery({ children, allowDownload = false }) {
     session: 0,
   });
 
+  // syncOpenGallery — согласует открытый просмотр со списком доступных кадров.
+  // Вход: нет параметров.
+  // Результат: изменение состояния галереи.
   const syncOpenGallery = useCallback(() => {
     if (!dialog.current?.open || syncPending.current) {
       return;
@@ -79,6 +89,9 @@ export function ArticleGallery({ children, allowDownload = false }) {
     });
   }, []);
 
+  // register — связывает кнопку с фотографией и обновляет галерею.
+  // Вход: trigger — кнопка, photo — данные снимка.
+  // Результат: функция удаления связи.
   /** @type {Gallery['register']} */
   const register = useCallback(
     (trigger, photo) => {
@@ -93,6 +106,9 @@ export function ArticleGallery({ children, allowDownload = false }) {
     [syncOpenGallery],
   );
 
+  // open — находит выбранный кадр и открывает диалог галереи.
+  // Вход: trigger — кнопка выбранного изображения.
+  // Результат: обновлённое состояние просмотра.
   /** @type {Gallery['open']} */
   const open = useCallback((trigger) => {
     if (!dialog.current || dialog.current.open) {
@@ -118,6 +134,9 @@ export function ArticleGallery({ children, allowDownload = false }) {
   }, []);
   const gallery = useMemo(() => ({ register, open }), [register, open]);
 
+  // move — перемещает фокус по клавишам навигации.
+  // Вход: step — Step.
+  // Результат: значение для вызывающего кода.
   /** @param {-1 | 1} step */
   function move(step) {
     setView((current) => {
@@ -132,6 +151,9 @@ export function ArticleGallery({ children, allowDownload = false }) {
   const { frames, index, direction, session } = view;
   const frame = frames[index];
 
+  // restoreFocus — восстанавливает Focus.
+  // Вход: нет параметров.
+  // Результат: без возвращаемого значения.
   function restoreFocus() {
     if (opener.current?.isConnected) {
       opener.current.focus({ preventScroll: true });

@@ -1,3 +1,4 @@
+// Модуль AccountRemoval.jsx — операции раздела ui.
 import { useState } from 'react';
 import {
   AccountForm,
@@ -8,6 +9,9 @@ import {
   proof,
 } from '../../../entities/session/index.js';
 
+// AccountRemoval — отображает форму удаления аккаунта.
+// Вход: twoFactor; done — уведомление об успехе; cancel — отмена действия; hint.
+// Результат: разметка React для AccountRemoval.
 /** @param {{twoFactor:boolean,done:()=>void,cancel:()=>void,hint?:string}} props */
 export function AccountRemoval({ twoFactor, done, cancel, hint }) {
   const [choice, setChoice] = useState('');

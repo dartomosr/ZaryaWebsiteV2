@@ -1,3 +1,4 @@
+// Модуль Comments.jsx — операции раздела ui.
 import { AuthError } from '@zarya/auth';
 import { ThreadContext } from './ThreadContext.jsx';
 import { useState, useEffect } from 'react';
@@ -5,6 +6,9 @@ import { StaffIcon } from '@zarya/ui';
 import { date, statuses } from './format.js';
 import { materialPath, publicationTitle } from '../api/moderation.js';
 
+// Comments — отображает список комментариев.
+// Вход: items — коллекция для отображения; context; open.
+// Результат: разметка React для Comments.
 /** @typedef {import('../api/moderation.js').Entry} Entry */
 /** @param {{items:Entry[],context:Entry[],open:import('./format.js').Open}} props */
 export function Comments({ items, context, open }) {
@@ -14,6 +18,9 @@ export function Comments({ items, context, open }) {
   const author = comment.author;
   const path = materialPath(comment);
 
+  // renderModerationAction — формирует разметку Moderation команду.
+  // Вход: нет параметров.
+  // Результат: результат операции renderModerationAction.
   function renderModerationAction() {
     if (moderationStatus === 'visible') {
       return (
@@ -136,6 +143,9 @@ export function Comments({ items, context, open }) {
   );
 }
 
+// Publication — отображает материал обсуждения.
+// Вход: path — путь запроса; comment.
+// Результат: разметка React для Publication.
 /** @param {{path:string,comment:Entry["comment"]}} props */
 function Publication({ path, comment }) {
   const [title, setTitle] = useState(/** @type {string|null} */ (''));

@@ -1,3 +1,4 @@
+// Модуль presskit-download.js — операции раздела mocks.
 import { loadAsset } from './node-assets.js';
 import {
   archiveHeaders,
@@ -6,11 +7,17 @@ import {
 } from './presskit-archive.js';
 
 // Браузер скачивает <a download> вне перехвата fetch в MSW.
+// pressKitDownload — отдаёт архив для прессы.
+// Вход: нет параметров.
+// Результат: объект с полями name, apply, configureServer.
 /** @returns {import('vite').Plugin} */
 export function pressKitDownload() {
   return {
     name: 'zarya-presskit-download',
     apply: 'serve',
+    // configureServer — подключает обработчики к серверу разработки.
+    // Вход: { middlewares, config: { env } } — поля параметров компонента или запроса.
+    // Результат: значение для вызывающего кода.
     configureServer({ middlewares, config: { env } }) {
       if (env.VITE_ENABLE_MOCKS !== 'true') {
         return;

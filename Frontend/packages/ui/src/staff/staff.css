@@ -585,3 +585,14 @@ dialog .plain {
     animation: zarya-fade 0.18s ease-out;
   }
 }
+
+body [role='alert'] {
+  font-size: max(16px, 1rem);
+  line-height: 1.5;
+  font-weight: 600;
+  color: #ffe4ce;
+  background: #48221d;
+  border-inline-start: 4px solid #ffab83;
+  padding: 0.65rem 0.9rem;
+  overflow-wrap: anywhere;
+}

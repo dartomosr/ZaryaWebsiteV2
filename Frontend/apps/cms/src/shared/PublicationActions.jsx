@@ -1,6 +1,10 @@
+// Модуль PublicationActions.jsx — операции раздела shared.
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+// PublicationActions — отображает действия с публикацией.
+// Вход: title — заголовок; hasDraft; dirty; busy — операция ещё выполняется; changeState.
+// Результат: разметка React для PublicationActions.
 /** @param {{title:string,hasDraft:boolean,dirty:boolean,busy:boolean,changeState:(action:'unpublish'|'discard')=>Promise<void>}} props */
 export function PublicationActions({
   title,
@@ -12,6 +16,9 @@ export function PublicationActions({
   const dialog = useRef(/** @type {HTMLDialogElement|null} */ (null));
   const [discard, setDiscard] = useState(false);
   const label = discard ? 'Отбросить правки' : 'Снять с публикации';
+  // open — открывает диалог для текущего объекта.
+  // Вход: discard — Discard.
+  // Результат: без возвращаемого значения.
   function open(discard = false) {
     setDiscard(discard);
     dialog.current?.showModal();
