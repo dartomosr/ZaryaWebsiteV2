@@ -1,5 +1,11 @@
 // Модуль useStaffSession.js — операции раздела staff.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { AuthError } from '@zarya/auth';
 
 // useStaffSession — перепроверяет служебную сессию при возврате в окно и по сроку действия.

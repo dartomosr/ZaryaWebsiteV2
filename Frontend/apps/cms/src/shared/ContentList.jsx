@@ -1,11 +1,12 @@
 // Модуль ContentList.jsx — операции раздела shared.
+import { Management } from './Management.jsx';
 import { useEffect, useState } from 'react';
 import { useDirectory } from './useDirectory.js';
 import './content.css';
 // ContentList — отображает список материалов с фильтрами.
 // Вход: deny; area; load; renderItem.
 // Результат: разметка React для ContentList.
-/** @template {{scheduledAt:string|null}} T
+/** @template {{scheduledAt:string|null,id:string,status:string,commentsEnabled:boolean,editVersion:number,draft:unknown}} T
  * @param {{deny:()=>void,area:'news'|'updates',load:(query:string,signal:AbortSignal)=>Promise<{items:T[],nextPage:number|null}>,renderItem:(item:T)=>import('react').ReactNode}} props */
 export function ContentList({ deny, area, load, renderItem }) {
   const news = area === 'news';
@@ -15,6 +16,7 @@ export function ContentList({ deny, area, load, renderItem }) {
     scheduled: 'Запланированные',
     published: 'Опубликованные',
     unpublished: 'Снятые',
+    trashed: 'Корзина',
   };
   const [status, setStatus] = useState('all');
   const [page, setPage] = useState(1);
@@ -90,7 +92,17 @@ export function ContentList({ deny, area, load, renderItem }) {
           {!data.items.length && (
             <p>В этом разделе пока нет {news ? 'новостей' : 'обновлений'}.</p>
           )}
-          {data.items.map(renderItem)}
+          {data.items.map((item) => (
+            <div key={item.id + ':' + item.editVersion}>
+              {renderItem(item)}
+              <Management
+                area={area}
+                item={item}
+                refresh={retry}
+                deny={deny}
+              />
+            </div>
+          ))}
 
           {(page > 1 || data.nextPage) && (
             <div className="news-pages">

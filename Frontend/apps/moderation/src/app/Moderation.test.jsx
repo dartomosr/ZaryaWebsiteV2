@@ -3,6 +3,7 @@ import { afterEach, test, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw/http';
 import { server } from '../../../../mocks/staff-server.js';
+import * as publications from '../../../../mocks/publication-sync.js';
 import {
   startMockLogin,
   passChallenge,
@@ -59,6 +60,40 @@ test('прямой запрос проверяет роль, 2FA и CSRF', async
   expect((await fetch(base + feed + '?status=other')).status).toBe(400);
   expect((await fetch(base + feed + '?pageSize=51')).status).toBe(400);
 });
+test('после удаления материала его комментарии недоступны в списке и по ID', async () => {
+  staff();
+  const path = feed + '/' + root;
+  const visible = 'news-telegram-74-comment-0';
+  const other = 'news-telegram-73-comment-0';
+  const state = initialState();
+  state.rows = state.rows.filter((row) =>
+    [root, visible, other].includes(row.id),
+  );
+  replaceState(state);
+  await auth.send(path + '/hide', 204, { reason: null });
+  const deleted = vi
+    .spyOn(publications, 'isDeleted')
+    .mockImplementation((kind, id) => kind === 'news' && id === 'telegram-74');
+
+  for (const status of ['all', 'visible', 'hidden']) {
+    const page = await read(feed + '?status=' + status + '&pageSize=1');
+    expect(page.nextPage).toBeNull();
+    expect(page.items).toMatchObject(
+      status === 'hidden' ? [] : [{ comment: { id: other } }],
+    );
+  }
+  await expect(auth.send(path + '/restore', 204)).rejects.toMatchObject({
+    status: 404,
+  });
+  await expect(
+    auth.send(feed + '/' + visible + '/hide', 204, { reason: null }),
+  ).rejects.toMatchObject({ status: 404 });
+  await auth.send(feed + '/' + other + '/hide', 204, { reason: null });
+  await auth.send(feed + '/' + other + '/restore', 204);
+  deleted.mockRestore();
+  await auth.send(path + '/restore', 204);
+});
+
 test('скрытие корня оставляет ответы, причина не попадает на сайт, восстановление возвращает текст', async () => {
   staff();
   const path = feed + '/' + root;

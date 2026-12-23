@@ -1,5 +1,6 @@
 // Модуль moderation-handlers.js — операции раздела mocks.
 import { http } from 'msw/http';
+import { isDeleted } from './publication-sync.js';
 import { snapshot, csrf, accounts } from './login-session.js';
 import { state, status, active, commit } from './discussion-state.js';
 import { fail, ok, empty } from './account-handlers.js';
@@ -109,7 +110,11 @@ export function moderationHandlers(baseUrl) {
         if (error) {
           return error;
         }
-        const row = state.rows.find((item) => item.id === params.id);
+        const row = state.rows.find(
+          (item) =>
+            item.id === params.id &&
+            !isDeleted(item.materialType, item.materialId),
+        );
         if (!row) {
           return fail(404, 'Комментарий не найден.');
         }
@@ -152,6 +157,7 @@ export function moderationHandlers(baseUrl) {
         return fail(400, 'Неизвестный статус.');
       }
       const list = state.rows
+        .filter((item) => !isDeleted(item.materialType, item.materialId))
         .filter((item) => filter === 'all' || status(item) === filter)
         .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
       return page(query, list.map(entry));
