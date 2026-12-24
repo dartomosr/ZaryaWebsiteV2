@@ -283,7 +283,12 @@ function makeIndex() {
     brush.fillStyle = 'rgb(' + (index + 1) * 70 + ',0,0)';
     brush.fill(path);
   });
-  return brush.getImageData(0, 0, 2400, 1280).data;
+  const pixels = brush.getImageData(0, 0, canvas.width, canvas.height).data;
+  const indices = new Uint8Array(canvas.width * canvas.height);
+  for (let i = 0; i < indices.length; i++) {
+    indices[i] = Math.round(pixels[i * 4] / 70);
+  }
+  return indices;
 }
 const indexMap = makeIndex();
 /** @param {import('./atlas.js').Point} point */
@@ -291,8 +296,8 @@ export function territory({ x, y }) {
   if (x < 0 || y < 0 || x >= 1200 || y >= 640) {
     return undefined;
   }
-  const offset = (Math.floor(y * 2) * 2400 + Math.floor(x * 2)) * 4;
-  return zones[Math.round(indexMap[offset] / 70) - 1];
+  const offset = Math.floor(y * 2) * 2400 + Math.floor(x * 2);
+  return zones[indexMap[offset] - 1];
 }
 /** @param {Brush} ctx @param {number} index */
 export function illuminate(ctx, index) {
@@ -384,8 +389,18 @@ const ranges = [
     [334, 305],
   ],
 ];
+// Рельеф и изолинии одинаковы при каждом открытии терминала в этой вкладке.
+/** @type {HTMLCanvasElement | undefined} */
+let terrainCache;
 /** @param {Brush} ctx */
 function shade(ctx) {
+  terrainCache ??= buildTerrain();
+  if (terrainCache) {
+    ctx.drawImage(terrainCache, 0, 0, 1200, 640);
+  }
+}
+
+function buildTerrain() {
   const width = 1800,
     height = 960;
   const terrain = document.createElement('canvas');
@@ -461,7 +476,7 @@ function shade(ctx) {
   }
   contours = isolines(heightMap, width, height);
   brush.putImageData(pixels, 0, 0);
-  ctx.drawImage(terrain, 0, 0, 1200, 640);
+  return terrain;
 }
 
 export let contours = new Path2D();

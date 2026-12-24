@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   arrange,
   focusPanel,
@@ -42,6 +42,7 @@ export function useExplorer(size) {
   const [warning, warn] = useState(false);
   const [phase, setPhase] = useState('');
   const motion = useRef(0);
+  const inputFrame = useRef(0);
   const reset = useRef(0);
   const switching = useRef(0);
   const lastWheel = useRef(0);
@@ -52,30 +53,54 @@ export function useExplorer(size) {
   const tap = useRef(/** @type {Point|null} */ (null));
   const current = useRef(camera);
   const { space } = state;
-  const view = project(camera, size);
+  const view = useMemo(() => project(camera, size), [camera, size]);
   const reduced = () =>
     window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   useEffect(
     () => () => {
       cancelAnimationFrame(motion.current);
+      cancelAnimationFrame(inputFrame.current);
       window.clearTimeout(reset.current);
       window.clearTimeout(switching.current);
     },
     [],
   );
-  /** @param {Camera} next */
-  function display(next) {
+  /** @param {Camera} next @param {boolean} [batch] */
+  function display(next, batch = false) {
+    const before = current.current;
+    if (
+      before.x === next.x &&
+      before.y === next.y &&
+      before.zoom === next.zoom
+    ) {
+      return;
+    }
     current.current = next;
-    setCamera(next);
+    if (!batch) {
+      setCamera(next);
+      return;
+    }
+    // Учитываем каждую дельту жеста, но обновляем React один раз за кадр.
+    if (!inputFrame.current) {
+      inputFrame.current = requestAnimationFrame(() => {
+        inputFrame.current = 0;
+        setCamera(current.current);
+      });
+    }
   }
-  /** @param {Camera} next @param {boolean} [animate] */
-  function move(next, animate = false) {
+  /** @param {Camera} next @param {'animate'|'instant'|'gesture'} mode */
+  function move(next, mode) {
     cancelAnimationFrame(motion.current);
     const cameras = [...saved.cameras];
     cameras[saved.space] = next;
     saved = { ...saved, cameras };
-    if (!animate || reduced()) {
-      display(next);
+    if (mode !== 'gesture' && inputFrame.current) {
+      cancelAnimationFrame(inputFrame.current);
+      inputFrame.current = 0;
+      setCamera(current.current);
+    }
+    if (mode !== 'animate' || reduced()) {
+      display(next, mode === 'gesture');
       return;
     }
     const start = current.current;
@@ -117,7 +142,7 @@ export function useExplorer(size) {
     function commit() {
       saved = next;
       setState(next);
-      move(next.cameras[next.space], !change);
+      move(next.cameras[next.space], change ? 'instant' : 'animate');
     }
     if (!change || reduced()) {
       commit();
@@ -167,12 +192,13 @@ export function useExplorer(size) {
     saved = next;
     setState(next);
   }
-  /** @param {number} factor @param {Point} [at] @param {boolean} [intent] @param {Point} [to] */
+  /** @param {number} factor @param {Point} [at] @param {boolean} [intent] @param {Point} [to] @param {boolean} [batch] */
   function zoom(
     factor,
     at = { x: size.width / 2, y: size.height / 2 },
     intent = true,
     to,
+    batch = false,
   ) {
     if (switching.current) {
       return;
@@ -198,7 +224,7 @@ export function useExplorer(size) {
     const next = zoomAt(before, size, factor, at, to);
     // Сохраняем масштаб исследования перед выходом за пределы обзора.
     lastExplored.current = next.zoom === 1 && before.zoom > 1 ? before : null;
-    move(next);
+    move(next, batch ? 'gesture' : 'instant');
   }
   /** @param {WheelEvent} event @param {DOMRect} rect */
   function wheel(event, rect) {
@@ -213,6 +239,8 @@ export function useExplorer(size) {
       Math.exp(-Math.sign(delta) * Math.min(0.3, Math.abs(delta) * 0.002)),
       { x: event.clientX - rect.x, y: event.clientY - rect.y },
       intent,
+      undefined,
+      true,
     );
   }
   /** @param {Pointer} event */
@@ -257,6 +285,7 @@ export function useExplorer(size) {
       before,
       pinch && freshPinch.current,
       after,
+      true,
     );
     if (pinch && after.distance < before.distance) {
       freshPinch.current = false;

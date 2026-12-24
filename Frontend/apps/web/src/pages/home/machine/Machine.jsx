@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  memo,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createProjection } from './projection.js';
 import { entries, hubs, lookup, names, zones } from './atlas.js';
 import { screen, overview, readingZoom, clamp, fit } from './camera.js';
@@ -8,7 +15,7 @@ import './machine.css';
 /** @typedef {ReturnType<typeof useExplorer>} Explorer */
 
 /** @param {{name:string}} props */
-function Seal({ name }) {
+function SealIcon({ name }) {
   const icons = /** @type {Record<string,string>} */ ({
     star: 'M20 2 24 14 37 14 27 22 31 35 20 27 9 35 13 22 3 14 16 14Z M20 11V24L12 30M20 24 28 30',
     sun: 'M2 25H38 M6 30H34 M13 35H27 M10 24A10 10 0 0 1 30 24 M20 4V11 M6 10 11 15 M34 10 29 15 M2 18 7 20 M38 18 33 20',
@@ -31,6 +38,8 @@ function Seal({ name }) {
     </svg>
   );
 }
+
+const Seal = memo(SealIcon);
 
 /** @param {{explorer:Explorer}} props */
 function Objects({ explorer }) {
@@ -401,18 +410,29 @@ export default function Machine({ onError }) {
   );
   const explorer = useExplorer(size);
   const { view, space, hover, wheel, keys, phase } = explorer;
+  const handleWheel = useEffectEvent(wheel);
   useEffect(() => {
     const el = container.current,
       canvas = host.current;
     if (!el || !canvas) {
       return;
     }
-    const observer = new ResizeObserver(() =>
-      resize({ width: el.clientWidth, height: el.clientHeight }),
-    );
+    const observer = new ResizeObserver(() => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      resize((last) => {
+        if (last.width === width && last.height === height) {
+          return last;
+        }
+        return { width, height };
+      });
+    });
     observer.observe(el);
     let dead = false;
-    const pending = createProjection(canvas);
+    // StrictMode сразу снимает первый эффект. Не создаём для него второй WebGL-контекст.
+    const pending = Promise.resolve().then(() =>
+      dead ? null : createProjection(canvas),
+    );
     pending
       .then((value) => {
         if (!dead) {
@@ -428,7 +448,7 @@ export default function Machine({ onError }) {
       dead = true;
       observer.disconnect();
       pending.then(
-        (s) => s.destroy(),
+        (s) => s?.destroy(),
         () => {},
       );
     };
@@ -451,7 +471,7 @@ export default function Machine({ onError }) {
         return;
       }
       event.preventDefault();
-      wheel(
+      handleWheel(
         event,
         /** @type {HTMLElement} */ (
           event.currentTarget
@@ -460,7 +480,7 @@ export default function Machine({ onError }) {
     }
     el.addEventListener('wheel', handle, { passive: false });
     return () => el.removeEventListener('wheel', handle);
-  }, [wheel]);
+  }, []);
   useEffect(() => {
     if (scene) {
       container.current?.focus({ preventScroll: true });

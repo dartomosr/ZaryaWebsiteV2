@@ -263,20 +263,25 @@ for (let i = 0; i < 850; i++) {
   }
   let nearest = towns[0],
     second = towns[1];
+  let nearestDistance = Infinity;
+  let secondDistance = Infinity;
   for (const p of towns) {
-    if (distance(node, p) < distance(node, nearest)) {
+    const d = distance(node, p);
+    if (d < nearestDistance) {
       second = nearest;
+      secondDistance = nearestDistance;
       nearest = p;
-    } else if (p !== nearest && distance(node, p) < distance(node, second)) {
+      nearestDistance = d;
+    } else if (d < secondDistance) {
       second = p;
+      secondDistance = d;
     }
   }
-  const d = distance(node, nearest);
-  if (d < 9 || d > 64) {
+  if (nearestDistance < 9 || nearestDistance > 64) {
     continue;
   }
   for (const dest of [nearest, second]) {
-    if (dest === second && (distance(node, dest) > 48 || random() < 0.38)) {
+    if (dest === second && (secondDistance > 48 || random() < 0.38)) {
       break;
     }
     const link = displace(
@@ -330,10 +335,42 @@ for (const [id, { x, y }] of towns.entries()) {
   }
   streets.addPath(plan, local);
 }
+// Способ сглаживания зависит от реализации Canvas. Сравниваем два ряда
+// точек один раз перед первым кадром, пока холст ещё пуст.
+/** @param {Brush} g */
+function supportsGroupedDots(g) {
+  if (g.canvas.width < 128 || g.canvas.height < 8) {
+    return false;
+  }
+  const dots = new Path2D();
+  for (let i = 0; i < 16; i++) {
+    const x = 4 + i * 8 + i / 16;
+    g.beginPath();
+    g.arc(x, 2, 0.92, 0, Math.PI * 2);
+    g.fill();
+    dots.moveTo(x + 0.92, 6);
+    dots.arc(x, 6, 0.92, 0, Math.PI * 2);
+  }
+  g.fill(dots);
+  const pixels = g.getImageData(0, 0, 128, 8).data;
+  const half = pixels.length / 2;
+  for (let i = 3; i < half; i += 4) {
+    if (pixels[i] !== pixels[i + half]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/** @type {WeakMap<Brush, boolean>} */
+const groupedDots = new WeakMap();
 /** @param {Brush} g @param {View} view */
 export function drawMap(g, { scale, x, y, width, height }) {
   const ratio = g.canvas.width / width;
   g.resetTransform();
+  if (!groupedDots.has(g)) {
+    groupedDots.set(g, supportsGroupedDots(g));
+  }
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.setTransform(scale * ratio, 0, 0, scale * ratio, x * ratio, y * ratio);
   g.lineCap = 'round';
@@ -372,19 +409,31 @@ export function drawMap(g, { scale, x, y, width, height }) {
   stroke(roads, '#111a22ac', 2.2);
   stroke(roads, '#edc78bbd', clamp(scale, 0.56, 1) + detail * 0.54);
   g.fillStyle = '#ffdea2';
-  for (const [id, p] of towns.entries()) {
-    if (id < 2 || (scale < 0.62 && id > 74)) {
-      continue;
-    }
+  const radius = clamp(scale, 0.62, 1);
+  const large = (1.52 * radius) / scale;
+  const small = (0.92 * radius) / scale;
+  const firstSmall = 75;
+  const end = scale < 0.62 ? Math.min(firstSmall, towns.length) : towns.length;
+  const dots = end > firstSmall && groupedDots.get(g) ? new Path2D() : null;
+  for (let id = 2; id < end; id++) {
+    const p = towns[id];
     const px = x + p.x * scale,
       py = y + p.y * scale;
     if (px < 0 || py < 0 || px > width || py > height) {
       continue;
     }
-    const r = ((id < 75 ? 1.52 : 0.92) * clamp(scale, 0.62, 1)) / scale;
-    g.beginPath();
-    g.arc(p.x, p.y, r, 0, Math.PI * 2);
-    g.fill();
+    // У крупных точек общий путь меняет сглаживание краёв.
+    if (id < firstSmall || !dots) {
+      g.beginPath();
+      g.arc(p.x, p.y, id < firstSmall ? large : small, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      dots.moveTo(p.x + small, p.y);
+      dots.arc(p.x, p.y, small, 0, Math.PI * 2);
+    }
+  }
+  if (dots) {
+    g.fill(dots);
   }
   g.fillStyle = '#091928';
   g.fill(lake);

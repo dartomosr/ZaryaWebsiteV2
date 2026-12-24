@@ -145,7 +145,11 @@ export default function WorldMachineTerminal() {
           event.preventDefault();
           close();
         }}
-        onClose={() => {
+        onClose={(event) => {
+          // Событие закрытия может прийти уже после повторного запуска.
+          if (event.currentTarget.open) {
+            return;
+          }
           attempt.current++;
           setMachine(null);
           setFailed(false);
