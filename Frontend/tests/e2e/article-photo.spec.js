@@ -1,6 +1,6 @@
 // Модуль article-photo.spec.js — операции раздела e2e.
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { newsArticles } from '../../mocks/news-fixtures.js';
 
 // Название: галерея сохраняет положение статьи и листается на компьютере и телефоне.

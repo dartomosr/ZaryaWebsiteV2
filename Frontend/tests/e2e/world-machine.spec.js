@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 
 test.use({ channel: process.env.PLAYWRIGHT_CHANNEL, reducedMotion: 'reduce' });
 

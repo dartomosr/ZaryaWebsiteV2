@@ -1,5 +1,5 @@
 // Модуль shells.spec.js — операции раздела e2e.
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures.js';
 for (const width of [320, 768, 1024, 1440]) {
   // Название: Публичная оболочка при ширине .
   // Что делает: выполняет пользовательский сценарий в браузере и проверяет состояние страницы.

@@ -1,5 +1,5 @@
 // Модуль scrollbar.spec.js — операции раздела e2e.
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 
 test.use({
   launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },

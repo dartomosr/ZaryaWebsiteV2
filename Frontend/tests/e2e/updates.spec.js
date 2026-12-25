@@ -1,6 +1,6 @@
 // Модуль updates.spec.js — операции раздела e2e.
 import { fileURLToPath } from 'node:url';
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.js';
 import { getResponse } from 'msw';
 import { discussionHandlers } from '../../mocks/discussion.js';
 import { updatesHandlers } from '../../mocks/updates.js';
