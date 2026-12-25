@@ -72,8 +72,13 @@ test('короткая страница заполняет окно без сд�
   expect(login.canScroll).toBe(false);
   expect(login.hasHorizontalOverflow).toBe(false);
   expect(login.fillsWindow).toBe(true);
-  expect(login.navigationRight).toBe(news.navigationRight);
-  expect(login.contentCenter).toBe(news.contentCenter);
+  // При смене полосы прокрутки браузер округляет границы до долей CSS-пикселя.
+  expect(
+    Math.abs(login.navigationRight - news.navigationRight),
+  ).toBeLessThanOrEqual(0.5);
+  expect(
+    Math.abs(login.contentCenter - news.contentCenter),
+  ).toBeLessThanOrEqual(0.5);
 
   await navigation.getByRole('link', { name: 'Новости' }).click();
   await expect(page.getByRole('link', { name: 'Новость 9' })).toBeVisible();

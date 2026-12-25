@@ -104,7 +104,7 @@ export async function createProjection(host) {
     preference: ['webgl', 'canvas'],
     backgroundAlpha: 0,
     autoDensity: true,
-    resolution: Math.min(devicePixelRatio, 2),
+    resolution: Math.max(1, Math.min(devicePixelRatio, 2)),
     width: 1,
     height: 1,
   });
@@ -126,18 +126,21 @@ export async function createProjection(host) {
   return {
     /** @param {{width:number,height:number,x:number,y:number,scale:number,space:number,hover:string}} view */
     draw({ width, height, x, y, scale, space, hover }) {
+      // Размер буфера в физических пикселях. Координаты сцены остаются в CSS-пикселях.
+      const pixelWidth = Math.round(width * renderer.resolution);
+      const pixelHeight = Math.round(height * renderer.resolution);
       if (
-        renderer.width !== Math.round(width * renderer.resolution) ||
-        renderer.height !== Math.round(height * renderer.resolution)
+        renderer.canvas.width !== pixelWidth ||
+        renderer.canvas.height !== pixelHeight
       ) {
         renderer.resize(width, height);
       }
       ink.hidden = space !== 0;
       const frame = [width, height, x, y, scale].join('/');
       if (!space && frame !== previous) {
-        if (ink.width !== renderer.width || ink.height !== renderer.height) {
-          ink.width = renderer.width;
-          ink.height = renderer.height;
+        if (ink.width !== pixelWidth || ink.height !== pixelHeight) {
+          ink.width = pixelWidth;
+          ink.height = pixelHeight;
         }
         drawMap(ctx, { width, height, x, y, scale });
         previous = frame;

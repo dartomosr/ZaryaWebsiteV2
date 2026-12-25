@@ -61,7 +61,12 @@ test('галерея сохраняет положение статьи и ли�
       heading.getBoundingClientRect().left,
       window.scrollY,
     ]);
-  const before = await headingPosition();
+  const [leftBefore, scrollBefore] = await headingPosition();
+  async function expectStablePosition() {
+    const [left, scroll] = await headingPosition();
+    expect(Math.abs(left - leftBefore)).toBeLessThanOrEqual(0.5);
+    expect(scroll).toBe(scrollBefore);
+  }
   await trigger.click();
 
   const dialog = page.getByRole('dialog', { name: 'Просмотр фотографий' });
@@ -70,7 +75,7 @@ test('галерея сохраняет положение статьи и ли�
   await expect
     .poll(() => opened.evaluate((image) => image.offsetHeight))
     .toBeGreaterThan(600);
-  expect(await headingPosition()).toEqual(before);
+  await expectStablePosition();
   await expect(dialog.getByRole('status')).toHaveText('1 / 8');
 
   await page.keyboard.press('ArrowRight');
@@ -78,12 +83,12 @@ test('галерея сохраняет положение статьи и ли�
   await expect(
     dialog.getByText('Активность в канале за 2025 год'),
   ).toBeVisible();
-  expect(await headingPosition()).toEqual(before);
+  await expectStablePosition();
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
-  expect(await headingPosition()).toEqual(before);
+  await expectStablePosition();
 
   await page.setViewportSize({ width: 360, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
